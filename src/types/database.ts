@@ -1,0 +1,406 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type UserRole =
+  | 'student'
+  | 'teacher'
+  | 'administrator'
+  | 'principal'
+  | 'counsellor'
+  | 'super_admin';
+
+export type AccountStatus = 'pending' | 'active' | 'suspended' | 'inactive';
+
+export type EnrollmentStatus =
+  | 'active'
+  | 'promoted'
+  | 'transferred'
+  | 'withdrawn'
+  | 'graduated';
+
+export type GrievanceCategory =
+  | 'bullying_harassment'
+  | 'school_facilities'
+  | 'teacher_related'
+  | 'general_complaints'
+  | 'academic_concerns'
+  | 'unfair_treatment'
+  | 'transport_safety'
+  | 'suggestions_improvements';
+
+export type GrievanceStatus =
+  | 'submitted'
+  | 'in_progress'
+  | 'resolved'
+  | 'invalid_closed';
+
+export type Database = {
+  public: {
+    Tables: {
+      schools: {
+        Row: {
+          id: string;
+          name: string;
+          school_code: string;
+          logo_url: string | null;
+          preferred_language: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          school_code: string;
+          logo_url?: string | null;
+          preferred_language?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          school_code?: string;
+          logo_url?: string | null;
+          preferred_language?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      profiles: {
+        Row: {
+          id: string;
+          school_id: string | null;
+          school_user_id: string | null;
+          full_name: string;
+          email: string;
+          role: UserRole;
+          account_status: AccountStatus;
+          can_access_grievances: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          school_id?: string | null;
+          school_user_id?: string | null;
+          full_name?: string;
+          email?: string;
+          role?: UserRole;
+          account_status?: AccountStatus;
+          can_access_grievances?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          school_id?: string | null;
+          school_user_id?: string | null;
+          full_name?: string;
+          email?: string;
+          role?: UserRole;
+          account_status?: AccountStatus;
+          can_access_grievances?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'profiles_school_id_fkey';
+            columns: ['school_id'];
+            isOneToOne: false;
+            referencedRelation: 'schools';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      academic_years: {
+        Row: {
+          id: string;
+          school_id: string;
+          year_name: string;
+          start_date: string;
+          end_date: string;
+          is_active: boolean;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          year_name: string;
+          start_date: string;
+          end_date: string;
+          is_active?: boolean;
+        };
+        Update: {
+          id?: string;
+          school_id?: string;
+          year_name?: string;
+          start_date?: string;
+          end_date?: string;
+          is_active?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'academic_years_school_id_fkey';
+            columns: ['school_id'];
+            isOneToOne: false;
+            referencedRelation: 'schools';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      student_enrollments: {
+        Row: {
+          id: string;
+          school_id: string;
+          student_id: string;
+          academic_year_id: string;
+          class_name: string;
+          section: string;
+          roll_number: string;
+          enrollment_status: EnrollmentStatus;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          student_id: string;
+          academic_year_id: string;
+          class_name: string;
+          section?: string;
+          roll_number: string;
+          enrollment_status?: EnrollmentStatus;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          school_id?: string;
+          student_id?: string;
+          academic_year_id?: string;
+          class_name?: string;
+          section?: string;
+          roll_number?: string;
+          enrollment_status?: EnrollmentStatus;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'student_enrollments_school_id_fkey';
+            columns: ['school_id'];
+            isOneToOne: false;
+            referencedRelation: 'schools';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'student_enrollments_student_id_fkey';
+            columns: ['student_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'student_enrollments_academic_year_id_fkey';
+            columns: ['academic_year_id'];
+            isOneToOne: false;
+            referencedRelation: 'academic_years';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      grievances: {
+        Row: {
+          id: string;
+          school_id: string;
+          academic_year_id: string | null;
+          tracking_code: string;
+          reporter_id: string | null;
+          reporter_hash: string;
+          is_anonymous: boolean;
+          is_sensitive: boolean;
+          category: GrievanceCategory;
+          title: string;
+          description: string;
+          status: GrievanceStatus;
+          assigned_to: string | null;
+          duplicate_of: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          academic_year_id?: string | null;
+          tracking_code: string;
+          reporter_id?: string | null;
+          reporter_hash: string;
+          is_anonymous?: boolean;
+          is_sensitive?: boolean;
+          category: GrievanceCategory;
+          title: string;
+          description: string;
+          status?: GrievanceStatus;
+          assigned_to?: string | null;
+          duplicate_of?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          status?: GrievanceStatus;
+          assigned_to?: string | null;
+          duplicate_of?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'grievances_school_id_fkey';
+            columns: ['school_id'];
+            isOneToOne: false;
+            referencedRelation: 'schools';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'grievances_academic_year_id_fkey';
+            columns: ['academic_year_id'];
+            isOneToOne: false;
+            referencedRelation: 'academic_years';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'grievances_reporter_id_fkey';
+            columns: ['reporter_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'grievances_assigned_to_fkey';
+            columns: ['assigned_to'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      grievance_history: {
+        Row: {
+          id: string;
+          grievance_id: string;
+          changed_by: string | null;
+          old_status: GrievanceStatus | null;
+          new_status: GrievanceStatus;
+          note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          grievance_id: string;
+          changed_by?: string | null;
+          old_status?: GrievanceStatus | null;
+          new_status: GrievanceStatus;
+          note?: string | null;
+          created_at?: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: 'grievance_history_grievance_id_fkey';
+            columns: ['grievance_id'];
+            isOneToOne: false;
+            referencedRelation: 'grievances';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'grievance_history_changed_by_fkey';
+            columns: ['changed_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+    };
+    Views: Record<string, never>;
+    Functions: {
+      current_user_school_id: {
+        Args: Record<PropertyKey, never>;
+        Returns: string | null;
+      };
+      current_user_role: {
+        Args: Record<PropertyKey, never>;
+        Returns: UserRole | null;
+      };
+      current_user_account_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: AccountStatus | null;
+      };
+      current_user_is_active: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      is_super_admin: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      is_school_admin: {
+        Args: { target_school_id: string };
+        Returns: boolean;
+      };
+      is_school_staff: {
+        Args: { target_school_id: string };
+        Returns: boolean;
+      };
+      has_grievance_queue_access: {
+        Args: { target_school_id: string };
+        Returns: boolean;
+      };
+      set_active_academic_year: {
+        Args: { target_school_id: string; target_year_id: string };
+        Returns: Database['public']['Tables']['academic_years']['Row'];
+      };
+      get_student_grievances: {
+        Args: { p_reporter_hash: string };
+        Returns: Database['public']['Tables']['grievances']['Row'][];
+      };
+      get_student_grievance_history: {
+        Args: { p_reporter_hash: string };
+        Returns: Database['public']['Tables']['grievance_history']['Row'][];
+      };
+    };
+    Enums: {
+      user_role: UserRole;
+      account_status: AccountStatus;
+      enrollment_status: EnrollmentStatus;
+      grievance_category: GrievanceCategory;
+      grievance_status: GrievanceStatus;
+    };
+    CompositeTypes: Record<string, never>;
+  };
+};
+
+export type PublicSchema = Database['public'];
+export type TableName = keyof PublicSchema['Tables'];
+
+export type School = PublicSchema['Tables']['schools']['Row'];
+export type SchoolInsert = PublicSchema['Tables']['schools']['Insert'];
+export type SchoolUpdate = PublicSchema['Tables']['schools']['Update'];
+
+export type Profile = PublicSchema['Tables']['profiles']['Row'];
+export type ProfileInsert = PublicSchema['Tables']['profiles']['Insert'];
+export type ProfileUpdate = PublicSchema['Tables']['profiles']['Update'];
+
+export type AcademicYear = PublicSchema['Tables']['academic_years']['Row'];
+export type AcademicYearInsert = PublicSchema['Tables']['academic_years']['Insert'];
+export type AcademicYearUpdate = PublicSchema['Tables']['academic_years']['Update'];
+
+export type StudentEnrollment = PublicSchema['Tables']['student_enrollments']['Row'];
+export type StudentEnrollmentInsert = PublicSchema['Tables']['student_enrollments']['Insert'];
+export type StudentEnrollmentUpdate = PublicSchema['Tables']['student_enrollments']['Update'];
+
+export type Grievance = PublicSchema['Tables']['grievances']['Row'];
+export type GrievanceInsert = PublicSchema['Tables']['grievances']['Insert'];
+export type GrievanceUpdate = PublicSchema['Tables']['grievances']['Update'];
+
+export type GrievanceHistoryEntry = PublicSchema['Tables']['grievance_history']['Row'];
+export type GrievanceHistoryInsert = PublicSchema['Tables']['grievance_history']['Insert'];

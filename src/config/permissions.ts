@@ -1,0 +1,91 @@
+import type { Profile, UserRole } from '../types/database';
+import type { NavRouteId } from '../types/dashboard';
+
+export interface PermissionContext {
+  role: UserRole;
+  canAccessGrievances: boolean;
+  isActive: boolean;
+}
+
+/**
+ * Derives effective permission context strictly from a verified database profile.
+ * Never trusts client-supplied role overrides or local storage for real access.
+ */
+export function buildPermissionContext(profile: Profile | null): PermissionContext | null {
+  if (!profile || profile.account_status !== 'active') {
+    return null;
+  }
+
+  return {
+    role: profile.role,
+    canAccessGrievances: Boolean(profile.can_access_grievances),
+    isActive: true,
+  };
+}
+
+/**
+ * Explicit route authorization matrix.
+ * Administrative roles do NOT automatically receive grievance queue access unless
+ * `canAccessGrievances` is explicitly enabled on their verified profile.
+ */
+export function canAccessRoute(
+  route: NavRouteId,
+  permissions: PermissionContext,
+): boolean {
+  if (!permissions.isActive) {
+    return false;
+  }
+
+  const { role, canAccessGrievances } = permissions;
+
+  switch (route) {
+    case 'dashboard':
+    case 'settings':
+      return true;
+
+    case 'grievances':
+      if (role === 'student') return true;
+      if (role === 'counsellor' || role === 'administrator' || role === 'principal') {
+        return canAccessGrievances;
+      }
+      return false;
+
+    case 'case-management':
+      return role === 'counsellor' && canAccessGrievances;
+
+    case 'support-sessions':
+      return role === 'counsellor';
+
+    case 'community':
+      return role === 'student' || role === 'teacher' || role === 'administrator';
+
+    case 'announcements':
+    case 'polls':
+    case 'events':
+      return (
+        role === 'student' ||
+        role === 'teacher' ||
+        role === 'administrator' ||
+        role === 'principal'
+      );
+
+    case 'academic-years':
+      return role === 'administrator';
+
+    case 'users':
+      return role === 'administrator' || role === 'super_admin';
+
+    case 'insights':
+      return role === 'principal';
+
+    case 'schools':
+    case 'platform-config':
+      return role === 'super_admin';
+
+    case 'relay-ai':
+      return role !== 'super_admin';
+
+    default:
+      return false;
+  }
+}

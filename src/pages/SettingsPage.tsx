@@ -1,0 +1,256 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Shield, User } from 'lucide-react';
+import { ROLE_META } from '../config/navigation';
+import { useAuth } from '../context/AuthContext';
+import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
+import { feedbackVariants } from '../lib/motion';
+import { updateOwnProfile } from '../services';
+import { Badge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
+import { Switch } from '../components/ui/Switch';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
+
+export function SettingsPage() {
+  const {
+    profile,
+    school,
+    activeAcademicYear,
+    reloadProfile,
+  } = useAuth();
+  const { activeRole, isAuthenticated, permissions } = useWorkspaceIdentity();
+
+  const [fullNameInput, setFullNameInput] = useState(profile?.full_name ?? '');
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+
+  const [emailAlertsEnabled, setEmailAlertsEnabled] = useState(true);
+  const [grievanceUpdatesEnabled, setGrievanceUpdatesEnabled] = useState(true);
+
+  useEffect(() => {
+    setFullNameInput(profile?.full_name ?? '');
+  }, [profile?.full_name]);
+
+  const roleMeta = ROLE_META[activeRole];
+
+  const handleProfileSave = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaveMessage(null);
+    setSaveError(null);
+    setIsSaved(false);
+
+    if (!fullNameInput.trim()) {
+      setSaveError('Display name cannot be blank.');
+      return;
+    }
+
+    setIsSaving(true);
+    const result = await updateOwnProfile({ full_name: fullNameInput });
+    setIsSaving(false);
+
+    if (result.error) {
+      setSaveError(result.error.message);
+      return;
+    }
+
+    setIsSaved(true);
+    setSaveMessage('Display name saved.');
+    await reloadProfile();
+    globalThis.setTimeout(() => setIsSaved(false), 2000);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
+          Settings
+        </h2>
+        <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          Display preferences, account profile, and role permissions.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-7">
+          {/* Theme & Notifications */}
+          <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
+            <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-[#27272A]">
+              <div>
+                <h3 className="text-xs font-semibold text-zinc-900 dark:text-[#FAFAFA]">
+                  Appearance
+                </h3>
+                <p className="text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+                  Light, dark, or system theme.
+                </p>
+              </div>
+              <ThemeToggle />
+            </div>
+
+            <div className="divide-y divide-zinc-200 dark:divide-[#27272A]">
+              <div className="px-4 py-3">
+                <Switch
+                  checked={emailAlertsEnabled}
+                  onChange={setEmailAlertsEnabled}
+                  label="Notice email digests"
+                  description="Send daily summary for new school bulletins."
+                />
+              </div>
+              <div className="px-4 py-3">
+                <Switch
+                  checked={grievanceUpdatesEnabled}
+                  onChange={setGrievanceUpdatesEnabled}
+                  label="Case status alerts"
+                  description="Highlight updates inside notifications."
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Account Details */}
+          <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
+            <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-2.5 dark:border-[#27272A]">
+              <div className="flex items-center gap-2">
+                <User className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+                <h3 className="text-xs font-semibold text-zinc-900 dark:text-[#FAFAFA]">
+                  Account Information
+                </h3>
+              </div>
+              <span className="font-mono text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+                {isAuthenticated ? 'VERIFIED' : 'PREVIEW'}
+              </span>
+            </div>
+
+            <dl className="divide-y divide-zinc-200 text-xs dark:divide-[#27272A]">
+              <div className="flex items-center justify-between px-4 py-2">
+                <dt className="text-zinc-500 dark:text-[#A1A1AA]">Email</dt>
+                <dd className="font-mono text-zinc-900 dark:text-[#FAFAFA]">
+                  {profile?.email || '—'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between px-4 py-2">
+                <dt className="text-zinc-500 dark:text-[#A1A1AA]">School User ID</dt>
+                <dd className="font-mono text-zinc-900 dark:text-[#FAFAFA]">
+                  {profile?.school_user_id ?? '—'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between px-4 py-2">
+                <dt className="text-zinc-500 dark:text-[#A1A1AA]">Role</dt>
+                <dd className="font-mono text-zinc-900 dark:text-[#FAFAFA]">
+                  {roleMeta.label}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between px-4 py-2">
+                <dt className="text-zinc-500 dark:text-[#A1A1AA]">School</dt>
+                <dd className="font-mono text-zinc-900 dark:text-[#FAFAFA]">
+                  {school ? `${school.name} (${school.school_code})` : '—'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between px-4 py-2">
+                <dt className="text-zinc-500 dark:text-[#A1A1AA]">Academic Year</dt>
+                <dd className="font-mono text-zinc-900 dark:text-[#FAFAFA]">
+                  {activeAcademicYear?.year_name ?? '—'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between px-4 py-2">
+                <dt className="text-zinc-500 dark:text-[#A1A1AA]">Account Status</dt>
+                <dd className="font-mono text-zinc-900 dark:text-[#FAFAFA]">
+                  {profile?.account_status ?? 'preview'}
+                </dd>
+              </div>
+            </dl>
+
+            {isAuthenticated && (
+              <form
+                onSubmit={(e) => void handleProfileSave(e)}
+                className="space-y-2.5 border-t border-zinc-200 p-4 dark:border-[#27272A]"
+              >
+                <label
+                  htmlFor="settings-full-name"
+                  className="block text-xs font-medium text-zinc-700 dark:text-[#FAFAFA]"
+                >
+                  Display Name
+                </label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    id="settings-full-name"
+                    type="text"
+                    value={fullNameInput}
+                    onChange={(e) => setFullNameInput(e.target.value)}
+                    placeholder="Full name"
+                    className="h-8 flex-1 rounded-md border border-zinc-200 bg-white px-3 text-xs text-zinc-900 focus:border-zinc-400 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]"
+                  />
+                  <Button
+                    type="submit"
+                    isLoading={isSaving}
+                    loadingText="Saving…"
+                    isSuccess={isSaved}
+                    successText="Saved"
+                  >
+                    Save Name
+                  </Button>
+                </div>
+
+                <AnimatePresence>
+                  {saveMessage && (
+                    <motion.p
+                      variants={feedbackVariants}
+                      initial="hidden"
+                      animate="visible"
+                      exit="exit"
+                      className="overflow-hidden text-xs text-emerald-600 dark:text-emerald-400"
+                    >
+                      {saveMessage}
+                    </motion.p>
+                  )}
+                  {saveError && (
+                    <motion.p
+                      variants={feedbackVariants}
+                      initial="hidden"
+                      animate="visible"
+                      exit="exit"
+                      className="overflow-hidden text-xs text-rose-600 dark:text-rose-400"
+                    >
+                      {saveError}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+              </form>
+            )}
+          </div>
+        </div>
+
+        {/* Role Scope */}
+        <div className="space-y-4 lg:col-span-5">
+          <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
+            <div className="flex items-center gap-2 border-b border-zinc-200 px-4 py-2.5 dark:border-[#27272A]">
+              <Shield className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
+              <h3 className="text-xs font-semibold text-zinc-900 dark:text-[#FAFAFA]">
+                Role Permissions
+              </h3>
+            </div>
+            <div className="space-y-2.5 p-4">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge variant="neutral">{roleMeta.label}</Badge>
+                {(activeRole === 'counsellor' ||
+                  activeRole === 'administrator' ||
+                  activeRole === 'principal') && (
+                  <Badge
+                    variant={permissions.canAccessGrievances ? 'emerald' : 'neutral'}
+                  >
+                    GRIEVANCES:{' '}
+                    {permissions.canAccessGrievances ? 'ALLOWED' : 'RESTRICTED'}
+                  </Badge>
+                )}
+              </div>
+              <p className="text-xs leading-relaxed text-zinc-500 dark:text-[#A1A1AA]">
+                {roleMeta.permissionSummary}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

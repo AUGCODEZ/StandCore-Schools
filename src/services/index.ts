@@ -1,0 +1,85 @@
+export {
+  type ServiceError,
+  type ServiceResult,
+} from './base';
+
+export {
+  getCurrentSession,
+  getCurrentUser,
+  listenToAuthChanges,
+  refreshSession,
+  requestPasswordReset,
+  signIn,
+  type SignInCredentials,
+  type SignInResult,
+  signOut,
+  updatePassword,
+  validatePasswordStrength,
+} from './auth.service';
+
+export {
+  createSchool,
+  getSchoolByCode,
+  getSchoolById,
+  listSchools,
+  updateSchool,
+} from './schools.service';
+
+export {
+  getCurrentUserProfile,
+  getProfileById,
+  listSchoolProfiles,
+  type SchoolUserAdminUpdate,
+  type SelfProfileUpdate,
+  updateOwnProfile,
+  updateSchoolUserProfile,
+} from './profiles.service';
+
+export {
+  createAcademicYear,
+  getActiveAcademicYear,
+  listAcademicYearsBySchool,
+  setActiveAcademicYear,
+  updateAcademicYear,
+} from './academicYears.service';
+
+export {
+  createStudentEnrollment,
+  type EnrollmentFilters,
+  listEnrollmentsBySchool,
+  listStudentEnrollments,
+  updateStudentEnrollment,
+} from './enrollments.service';
+
+export {
+  type BulkOnboardingCandidate,
+  type BulkOnboardingValidationResult,
+  provisionSchoolAccount,
+  type ProvisionUserInput,
+  validateCsvOnboardingRows,
+} from './provisioning.service';
+
+export {
+  type RelayChatMessage,
+  type RelayChatResponse,
+  sendRelayAiMessage,
+} from './relayAi.service';
+
+export {
+  computeReporterHash,
+  generateGrievanceTrackingCode,
+  getGrievanceCategoryLabel,
+  getGrievanceStatusMeta,
+  GRIEVANCE_CATEGORIES,
+  GRIEVANCE_STATUS_OPTIONS,
+  type GrievanceCategoryOption,
+  type GrievanceWithHistory,
+  isSensitiveGrievanceCategory,
+  listGrievancesForRole,
+  mapRelayCategoryToGrievanceCategory,
+  submitGrievance,
+  type SubmitGrievanceInput,
+  type SubmitGrievanceResponse,
+  subscribeDemoGrievances,
+  updateGrievanceStatus,
+} from './grievances.service';

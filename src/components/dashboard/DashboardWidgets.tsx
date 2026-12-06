@@ -1,0 +1,356 @@
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  Activity,
+  ArrowUpRight,
+  Bot,
+  CalendarDays,
+  Lock,
+  Megaphone,
+  ShieldAlert,
+  Users,
+} from 'lucide-react';
+import { getQuickActionsForRole } from '../../config/navigation';
+import { useAuth } from '../../context/AuthContext';
+import { useWorkspaceIdentity } from '../../hooks/useWorkspaceIdentity';
+import { FAST_TRANSITION } from '../../lib/motion';
+import {
+  listGrievancesForRole,
+  subscribeDemoGrievances,
+} from '../../services';
+import type { NavRouteId } from '../../types/dashboard';
+import { MiniBarChart, type BarSeriesItem } from '../ui/MiniBarChart';
+
+interface WidgetNavigationProps {
+  onNavigate: (route: NavRouteId) => void;
+}
+
+export function QuickActionsBar({ onNavigate }: WidgetNavigationProps) {
+  const { activeRole, permissions } = useWorkspaceIdentity();
+  const actions = getQuickActionsForRole(
+    activeRole,
+    permissions.canAccessGrievances,
+  );
+
+  return (
+    <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
+      {actions.map((action) => (
+        <motion.button
+          key={action.id}
+          type="button"
+          whileTap={{ scale: 0.995 }}
+          transition={FAST_TRANSITION}
+          onClick={() => onNavigate(action.targetRoute)}
+          className="group flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500 dark:hover:bg-[#18181B]"
+        >
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-900 dark:text-[#FAFAFA]">
+              {action.accent && (
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500"
+                />
+              )}
+              <span className="truncate">{action.label}</span>
+            </div>
+            <p className="mt-0.5 truncate text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+              {action.description}
+            </p>
+          </div>
+          <ArrowUpRight
+            className="h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-[#FAFAFA]"
+            aria-hidden="true"
+          />
+        </motion.button>
+      ))}
+    </div>
+  );
+}
+
+export function GrievanceStatusCard({
+  onNavigate,
+  variant,
+}: WidgetNavigationProps & {
+  variant: 'student' | 'admin' | 'principal' | 'counsellor';
+}) {
+  const { user, school } = useAuth();
+  const { activeRole, permissions, isPreviewActive, canMutateRealData } =
+    useWorkspaceIdentity();
+  const hasPermission =
+    variant === 'student' ? true : permissions.canAccessGrievances;
+
+  const [counts, setCounts] = useState({
+    submitted: 0,
+    inProgress: 0,
+    resolved: 0,
+  });
+
+  useEffect(() => {
+    if (!hasPermission) return;
+    const useDemoFallback = !canMutateRealData && isPreviewActive;
+    let cancelled = false;
+
+    const load = () => {
+      void listGrievancesForRole({
+        role: activeRole,
+        canAccessGrievances: permissions.canAccessGrievances,
+        userId: user?.id ?? null,
+        schoolId: school?.id ?? null,
+        useDemoFallback,
+      }).then((res) => {
+        if (cancelled || res.error) return;
+        let submitted = 0;
+        let inProgress = 0;
+        let resolved = 0;
+        for (const { grievance } of res.data) {
+          if (grievance.status === 'submitted') submitted += 1;
+          else if (grievance.status === 'in_progress') inProgress += 1;
+          else if (grievance.status === 'resolved') resolved += 1;
+        }
+        setCounts({ submitted, inProgress, resolved });
+      });
+    };
+
+    load();
+    if (!useDemoFallback) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const unsub = subscribeDemoGrievances(load);
+    return () => {
+      cancelled = true;
+      unsub();
+    };
+  }, [
+    hasPermission,
+    activeRole,
+    permissions.canAccessGrievances,
+    user?.id,
+    school?.id,
+    canMutateRealData,
+    isPreviewActive,
+  ]);
+
+  const titles: Record<typeof variant, string> = {
+    student: 'My Grievances',
+    admin: 'Grievance Queue',
+    principal: 'Grievance Oversight',
+    counsellor: 'Assigned Cases',
+  };
+
+  const series: BarSeriesItem[] = [
+    { label: 'Submitted', value: counts.submitted, tone: 'sky' },
+    { label: 'In Progress', value: counts.inProgress, tone: 'amber' },
+    { label: 'Resolved', value: counts.resolved, tone: 'emerald' },
+  ];
+
+  return (
+    <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
+      <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
+        <div className="flex items-center gap-2">
+          <ShieldAlert
+            className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500"
+            aria-hidden="true"
+          />
+          <h3 className="text-xs font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
+            {titles[variant]}
+          </h3>
+        </div>
+        <span className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+          <Lock className="h-3 w-3" aria-hidden="true" />
+          {hasPermission ? 'RLS' : 'RESTRICTED'}
+        </span>
+      </div>
+
+      <div className="p-3.5">
+        {hasPermission ? (
+          <MiniBarChart
+            items={series}
+            emptyCaption="No grievance records filed yet."
+          />
+        ) : (
+          <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+            Requires <code className="font-mono">can_access_grievances</code>{' '}
+            permission on your profile.
+          </p>
+        )}
+      </div>
+
+      {hasPermission && (
+        <div className="flex items-center justify-between border-t border-zinc-200 px-3.5 py-2 text-xs dark:border-[#27272A]">
+          <span className="text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+            {variant === 'student' ? 'Private to you & support staff' : 'School-scoped'}
+          </span>
+          <button
+            type="button"
+            onClick={() => onNavigate('grievances')}
+            className="cursor-pointer font-mono text-[11px] text-emerald-600 transition-colors hover:text-emerald-500 dark:text-emerald-400"
+          >
+            Open &rarr;
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AnnouncementsCard({ onNavigate }: WidgetNavigationProps) {
+  return (
+    <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
+      <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
+        <div className="flex items-center gap-2">
+          <Megaphone
+            className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500"
+            aria-hidden="true"
+          />
+          <h3 className="text-xs font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
+            Announcements
+          </h3>
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('announcements')}
+          className="cursor-pointer font-mono text-[11px] text-zinc-500 transition-colors hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
+        >
+          View all &rarr;
+        </button>
+      </div>
+
+      <div className="px-3.5 py-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
+        No school notices posted yet.
+      </div>
+    </div>
+  );
+}
+
+export function UpcomingEventsCard({ onNavigate }: WidgetNavigationProps) {
+  return (
+    <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
+      <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
+        <div className="flex items-center gap-2">
+          <CalendarDays
+            className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500"
+            aria-hidden="true"
+          />
+          <h3 className="text-xs font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
+            Upcoming Events
+          </h3>
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('events')}
+          className="cursor-pointer font-mono text-[11px] text-zinc-500 transition-colors hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
+        >
+          Calendar &rarr;
+        </button>
+      </div>
+
+      <div className="px-3.5 py-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
+        No upcoming school events scheduled.
+      </div>
+    </div>
+  );
+}
+
+export function RecentActivityCard() {
+  return (
+    <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
+      <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
+        <div className="flex items-center gap-2">
+          <Activity
+            className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500"
+            aria-hidden="true"
+          />
+          <h3 className="text-xs font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
+            Recent Activity
+          </h3>
+        </div>
+        <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
+          LOG
+        </span>
+      </div>
+
+      <div className="px-3.5 py-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
+        No recent activity recorded.
+      </div>
+    </div>
+  );
+}
+
+export function CommunityActivityCard({ onNavigate }: WidgetNavigationProps) {
+  const activitySeries: BarSeriesItem[] = [
+    { label: 'Discussions', value: 0, tone: 'emerald' },
+    { label: 'Poll Votes', value: 0, tone: 'sky' },
+    { label: 'Club Posts', value: 0, tone: 'slate' },
+  ];
+
+  return (
+    <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
+      <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
+        <div className="flex items-center gap-2">
+          <Users
+            className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500"
+            aria-hidden="true"
+          />
+          <h3 className="text-xs font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
+            Community Activity
+          </h3>
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('community')}
+          className="cursor-pointer font-mono text-[11px] text-zinc-500 transition-colors hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
+        >
+          Channels &rarr;
+        </button>
+      </div>
+
+      <div className="p-3.5">
+        <MiniBarChart
+          items={activitySeries}
+          emptyCaption="No community posts yet."
+        />
+      </div>
+    </div>
+  );
+}
+
+export function RelayAiSpotlightCard({ onNavigate }: WidgetNavigationProps) {
+  const { activeRole } = useWorkspaceIdentity();
+  const promptHint: Record<string, string> = {
+    student: 'Ask about school policies, deadlines, or grievance steps.',
+    teacher: 'Draft class notices, parent updates, or feedback polls.',
+    administrator: 'Prepare operational checklists and school bulletins.',
+    principal: 'Draft school-wide communications and term memos.',
+    counsellor: 'Draft student check-in notes and support guides.',
+  };
+
+  return (
+    <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
+      <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
+        <div className="flex items-center gap-2">
+          <Bot
+            className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500"
+            aria-hidden="true"
+          />
+          <h3 className="text-xs font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
+            Relay AI
+          </h3>
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('relay-ai')}
+          className="cursor-pointer font-mono text-[11px] text-emerald-600 transition-colors hover:text-emerald-500 dark:text-emerald-400"
+        >
+          Open &rarr;
+        </button>
+      </div>
+
+      <div className="px-3.5 py-3 text-xs text-zinc-500 dark:text-[#A1A1AA]">
+        {promptHint[activeRole] ?? promptHint.student}
+      </div>
+    </div>
+  );
+}

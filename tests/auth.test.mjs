@@ -1,0 +1,650 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createServer } from 'vite';
+
+let server;
+let permissionsMod;
+let navigationMod;
+let authServiceMod;
+let provisioningMod;
+let appMod;
+
+test.before(async () => {
+  server = await createServer({
+    server: { middlewareMode: true },
+    appType: 'custom',
+  });
+  permissionsMod = await server.ssrLoadModule('/src/config/permissions.ts');
+  navigationMod = await server.ssrLoadModule('/src/config/navigation.ts');
+  authServiceMod = await server.ssrLoadModule('/src/services/auth.service.ts');
+  provisioningMod = await server.ssrLoadModule('/src/services/provisioning.service.ts');
+  appMod = await server.ssrLoadModule('/src/App.tsx');
+});
+
+test.after(async () => {
+  await server?.close();
+});
+
+function makeProfile(overrides = {}) {
+  return {
+    id: '00000000-0000-0000-0000-000000000001',
+    school_id: '00000000-0000-0000-0000-000000000010',
+    school_user_id: 'USR-001',
+    full_name: 'Test Account',
+    email: 'test@example.edu',
+    role: 'student',
+    account_status: 'active',
+    can_access_grievances: false,
+    created_at: '2026-12-05T00:00:00Z',
+    updated_at: '2026-12-05T00:00:00Z',
+    ...overrides,
+  };
+}
+
+test('buildPermissionContext rejects null, pending, suspended, and inactive profiles', () => {
+  assert.equal(permissionsMod.buildPermissionContext(null), null);
+  assert.equal(
+    permissionsMod.buildPermissionContext(makeProfile({ account_status: 'pending' })),
+    null,
+  );
+  assert.equal(
+    permissionsMod.buildPermissionContext(makeProfile({ account_status: 'suspended' })),
+    null,
+  );
+  assert.equal(
+    permissionsMod.buildPermissionContext(makeProfile({ account_status: 'inactive' })),
+    null,
+  );
+
+  const active = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'administrator', can_access_grievances: true }),
+  );
+  assert.deepEqual(active, {
+    role: 'administrator',
+    canAccessGrievances: true,
+    isActive: true,
+  });
+});
+
+test('role-based route access enforces strict isolation and explicit grievance permissions', () => {
+  const studentPerms = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'student' }),
+  );
+  assert.equal(permissionsMod.canAccessRoute('grievances', studentPerms), true);
+  assert.equal(permissionsMod.canAccessRoute('users', studentPerms), false);
+  assert.equal(permissionsMod.canAccessRoute('academic-years', studentPerms), false);
+  assert.equal(permissionsMod.canAccessRoute('schools', studentPerms), false);
+
+  const teacherPerms = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'teacher', can_access_grievances: false }),
+  );
+  assert.equal(permissionsMod.canAccessRoute('grievances', teacherPerms), false);
+  assert.equal(permissionsMod.canAccessRoute('announcements', teacherPerms), true);
+  assert.equal(permissionsMod.canAccessRoute('users', teacherPerms), false);
+
+  const adminWithoutGrievance = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'administrator', can_access_grievances: false }),
+  );
+  assert.equal(permissionsMod.canAccessRoute('grievances', adminWithoutGrievance), false);
+  assert.equal(permissionsMod.canAccessRoute('users', adminWithoutGrievance), true);
+  assert.equal(permissionsMod.canAccessRoute('academic-years', adminWithoutGrievance), true);
+
+  const adminWithGrievance = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'administrator', can_access_grievances: true }),
+  );
+  assert.equal(permissionsMod.canAccessRoute('grievances', adminWithGrievance), true);
+
+  const principalWithoutGrievance = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'principal', can_access_grievances: false }),
+  );
+  assert.equal(
+    permissionsMod.canAccessRoute('grievances', principalWithoutGrievance),
+    false,
+  );
+  assert.equal(permissionsMod.canAccessRoute('insights', principalWithoutGrievance), true);
+
+  const counsellorWithoutGrievance = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'counsellor', can_access_grievances: false }),
+  );
+  assert.equal(
+    permissionsMod.canAccessRoute('grievances', counsellorWithoutGrievance),
+    false,
+  );
+  assert.equal(
+    permissionsMod.canAccessRoute('case-management', counsellorWithoutGrievance),
+    false,
+  );
+  assert.equal(
+    permissionsMod.canAccessRoute('support-sessions', counsellorWithoutGrievance),
+    true,
+  );
+
+  const superAdminPerms = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'super_admin', school_id: null }),
+  );
+  assert.equal(permissionsMod.canAccessRoute('schools', superAdminPerms), true);
+  assert.equal(permissionsMod.canAccessRoute('platform-config', superAdminPerms), true);
+  assert.equal(permissionsMod.canAccessRoute('grievances', superAdminPerms), false);
+});
+
+test('navigation filtering matches role permissions for all 6 roles', () => {
+  const roles = [
+    'student',
+    'teacher',
+    'administrator',
+    'principal',
+    'counsellor',
+    'super_admin',
+  ];
+
+  for (const role of roles) {
+    const perms = permissionsMod.buildPermissionContext(
+      makeProfile({
+        role,
+        school_id: role === 'super_admin' ? null : '00000000-0000-0000-0000-000000000010',
+        can_access_grievances: role === 'counsellor' || role === 'principal',
+      }),
+    );
+    const items = navigationMod.getNavigationForPermissions(perms);
+    assert.ok(items.length >= 4, `Expected navigation items for ${role}`);
+    for (const item of items) {
+      assert.equal(
+        permissionsMod.canAccessRoute(item.id, perms),
+        true,
+        `Nav item ${item.id} must be permitted for ${role}`,
+      );
+    }
+  }
+});
+
+test('password policy validation enforces length and character diversity', () => {
+  assert.ok(authServiceMod.validatePasswordStrength('short1A'));
+  assert.ok(authServiceMod.validatePasswordStrength('alllowercase12'));
+  assert.ok(authServiceMod.validatePasswordStrength('ALLUPPERCASE12'));
+  assert.ok(authServiceMod.validatePasswordStrength('NoDigitsHereAtAll'));
+  assert.equal(authServiceMod.validatePasswordStrength('ValidPass2026!'), null);
+});
+
+test('authService rejects invalid signIn inputs and invalid reset email cleanly', async () => {
+  const missingResult = await authServiceMod.signIn({
+    schoolCode: 'SCH-001',
+    userIdentifier: '',
+    password: '',
+    rememberSession: true,
+  });
+  assert.equal(missingResult.error?.code, 'VALIDATION_ERROR');
+
+  const idWithoutSchool = await authServiceMod.signIn({
+    schoolCode: '',
+    userIdentifier: 'STU-1001',
+    password: 'SomePassword123',
+    rememberSession: false,
+  });
+  assert.equal(idWithoutSchool.error?.code, 'VALIDATION_ERROR');
+
+  const invalidReset = await authServiceMod.requestPasswordReset('not-an-email');
+  assert.equal(invalidReset.error?.code, 'VALIDATION_ERROR');
+});
+
+test('CSV bulk onboarding rejects administrative roles', () => {
+  const result = provisioningMod.validateCsvOnboardingRows([
+    { email: 'student@school.edu', full_name: 'Student One', role: 'student' },
+    { email: 'bad@school.edu', full_name: 'Bad Admin', role: 'administrator' },
+    { email: 'bad2@school.edu', full_name: 'Bad Super', role: 'super_admin' },
+  ]);
+
+  assert.equal(result.validRows.length, 1);
+  assert.equal(result.validRows[0].role, 'student');
+  assert.equal(result.errors.length, 2);
+});
+
+test('initial App render shows session loading gate and hides protected dashboard', () => {
+  const html = renderToStaticMarkup(React.createElement(appMod.App));
+  assert.equal(html.includes('Verifying StandCore Schools session'), true);
+  assert.equal(html.includes('School Grievance Queue'), false);
+  assert.equal(html.includes('School User Management'), false);
+});
+
+test('authentication and status gate pages render required fields and states', async () => {
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const signInMod = await server.ssrLoadModule('/src/pages/auth/SignInPage.tsx');
+  const forgotMod = await server.ssrLoadModule('/src/pages/auth/ForgotPasswordPage.tsx');
+  const resetMod = await server.ssrLoadModule('/src/pages/auth/ResetPasswordPage.tsx');
+  const statusMod = await server.ssrLoadModule('/src/pages/auth/AccountStatusGatePage.tsx');
+
+  const wrap = (node) =>
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(devCtxMod.DevPreviewProvider, null, node),
+      ),
+    );
+
+  const signInHtml = renderToStaticMarkup(
+    wrap(React.createElement(signInMod.SignInPage, { onNavigateForgotPassword: () => {} })),
+  );
+  assert.equal(signInHtml.includes('Welcome back'), true);
+  assert.equal(signInHtml.includes('School ID'), true);
+  assert.equal(signInHtml.includes('User ID or School Email'), true);
+  assert.equal(signInHtml.includes('Forgot password?'), true);
+  assert.equal(signInHtml.includes('Remember this session'), true);
+
+  const forgotHtml = renderToStaticMarkup(
+    wrap(React.createElement(forgotMod.ForgotPasswordPage, { onBackToSignIn: () => {} })),
+  );
+  assert.equal(forgotHtml.includes('Password recovery'), true);
+  assert.equal(forgotHtml.includes('Send Recovery Link'), true);
+
+  const resetHtml = renderToStaticMarkup(
+    wrap(
+      React.createElement(resetMod.ResetPasswordPage, {
+        onBackToSignIn: () => {},
+        onRequestNewLink: () => {},
+      }),
+    ),
+  );
+  assert.equal(resetHtml.includes('Recovery link invalid or expired'), true);
+
+  const pendingHtml = renderToStaticMarkup(
+    wrap(React.createElement(statusMod.AccountStatusGatePage, { status: 'pending_approval' })),
+  );
+  assert.equal(pendingHtml.includes('Account awaiting school approval'), true);
+
+  const suspendedHtml = renderToStaticMarkup(
+    wrap(React.createElement(statusMod.AccountStatusGatePage, { status: 'suspended' })),
+  );
+  assert.equal(suspendedHtml.includes('Account suspended'), true);
+
+  const inactiveHtml = renderToStaticMarkup(
+    wrap(React.createElement(statusMod.AccountStatusGatePage, { status: 'inactive' })),
+  );
+  assert.equal(inactiveHtml.includes('Account inactive'), true);
+});
+
+test('production bundle disables development role preview', () => {
+  const distAssetsDir = path.resolve(process.cwd(), 'dist', 'assets');
+  assert.equal(fs.existsSync(distAssetsDir), true, 'Run npm run build before tests');
+  const jsFiles = fs
+    .readdirSync(distAssetsDir)
+    .filter((file) => file.endsWith('.js'));
+  assert.ok(jsFiles.length > 0);
+  const bundleContent = jsFiles
+    .map((file) => fs.readFileSync(path.join(distAssetsDir, file), 'utf8'))
+    .join('\n');
+  assert.equal(
+    bundleContent.includes('Development Role Preview'),
+    false,
+    'Development Role Preview UI must be tree-shaken out of production builds',
+  );
+});
+
+test('RelayMessageContent renders structured items, clickable chips, and strips raw markdown', async () => {
+  const relayMod = await server.ssrLoadModule('/src/components/relay/RelayMessageContent.tsx');
+  const sample = [
+    'Here are 3 concise poll questions:',
+    '',
+    '1. **Pacing:** "How was pacing?" *(Options: Too slow / Just right / Too fast)*',
+    '2. **Clarity:** "How clear was it?" *(Options: Very confident / Somewhat confident / Need review)*',
+    '',
+    'Suggestions: Make shorter | Focus on math',
+  ].join('\n');
+
+  const html = renderToStaticMarkup(
+    React.createElement(relayMod.RelayMessageContent, { content: sample }),
+  );
+  assert.equal(html.includes('**'), false);
+  assert.equal(html.includes('*(Options'), false);
+  assert.equal(html.includes('Too slow'), true);
+  assert.equal(html.includes('Just right'), true);
+  assert.equal(html.includes('Make shorter'), true);
+  assert.equal(html.includes('Copy item'), true);
+});
+
+test('prepareRelayAttachment handles images, text/CSV files, size limits, and unsupported binaries', async () => {
+  const filesMod = await server.ssrLoadModule('/src/lib/relayFiles.ts');
+
+  const csvFile = new File(['name,score\nStudent A,95'], 'grades.csv', {
+    type: 'text/csv',
+  });
+  const csvResult = await filesMod.prepareRelayAttachment(csvFile);
+  assert.equal(csvResult.error, undefined);
+  assert.equal(csvResult.attachment?.kind, 'text');
+  assert.equal(csvResult.attachment?.category, 'document');
+  assert.equal(csvResult.attachment?.data.includes('Student A,95'), true);
+
+  const pngBytes = Uint8Array.from([
+    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82,
+  ]);
+  const imgFile = new File([pngBytes], 'diagram.png', { type: 'image/png' });
+  const imgResult = await filesMod.prepareRelayAttachment(imgFile);
+  assert.equal(imgResult.error, undefined);
+  assert.equal(imgResult.attachment?.kind, 'inline');
+  assert.equal(imgResult.attachment?.category, 'image');
+  assert.equal(imgResult.attachment?.previewUrl?.startsWith('data:image/png;base64,'), true);
+
+  const unsupportedFile = new File([new Uint8Array([1, 2, 3])], 'archive.bin', {
+    type: 'application/octet-stream',
+  });
+  const unsupportedResult = await filesMod.prepareRelayAttachment(unsupportedFile);
+  assert.ok(unsupportedResult.error?.includes('not supported'));
+
+  const largeVideo = new File([new Uint8Array(4 * 1024 * 1024)], 'lesson.mp4', {
+    type: 'video/mp4',
+  });
+  const largeResult = await filesMod.prepareRelayAttachment(largeVideo);
+  assert.equal(largeResult.error, undefined);
+  assert.equal(largeResult.attachment?.kind, 'upload');
+  assert.equal(largeResult.attachment?.category, 'video');
+
+  const oversized = {
+    name: 'huge.mp4',
+    type: 'video/mp4',
+    size: 101 * 1024 * 1024,
+  };
+  const oversizedResult = await filesMod.prepareRelayAttachment(oversized);
+  assert.ok(oversizedResult.error?.includes('100 MB'));
+});
+
+test('relayCommands handles slash triggers, role-scoped mentions, role chips, and draft detection', async () => {
+  const cmdsMod = await server.ssrLoadModule('/src/lib/relayCommands.ts');
+
+  const slashTrigger = cmdsMod.detectTriggerAtCursor('/rep', 4);
+  assert.deepEqual(slashTrigger, {
+    type: 'slash',
+    query: 'rep',
+    startIndex: 0,
+    endIndex: 4,
+  });
+  const slashMatches = cmdsMod.filterSlashCommands(slashTrigger.query);
+  assert.equal(slashMatches.some((c) => c.command === '/report'), true);
+
+  const inserted = cmdsMod.applyTriggerInsertion('/rep', slashTrigger, '/report [Anonymous]');
+  assert.equal(inserted.nextValue, '/report [Anonymous] ');
+
+  const mentionTrigger = cmdsMod.detectTriggerAtCursor('check @sc-40', 12);
+  assert.equal(mentionTrigger?.type, 'mention');
+  assert.equal(mentionTrigger?.query, 'sc-40');
+
+  const studentMentions = cmdsMod.getMentionCandidates({
+    query: '',
+    activeRole: 'student',
+    canAccessGrievances: false,
+    sessionTickets: [
+      {
+        code: 'SC-7712',
+        title: 'Lab AC fault',
+        category: 'Facilities',
+        priority: 'High',
+        privacyMode: 'Anonymous',
+        status: 'Submitted',
+      },
+    ],
+  });
+  assert.equal(studentMentions.some((m) => m.tag === '@announcements'), true);
+  assert.equal(studentMentions.some((m) => m.tag === '@SC-7712'), true);
+
+  const teacherMentions = cmdsMod.getMentionCandidates({
+    query: '',
+    activeRole: 'teacher',
+    canAccessGrievances: false,
+  });
+  assert.equal(teacherMentions.some((m) => m.tag === '@announcements'), true);
+  assert.equal(teacherMentions.some((m) => m.kind === 'grievance'), false);
+
+  const studentChips = cmdsMod.getRoleQuickChips('student', false);
+  assert.equal(studentChips.some((c) => c.label === 'Report Anonymously'), true);
+  assert.equal(studentChips.some((c) => c.label === 'Check Ticket Status'), true);
+
+  const teacherChips = cmdsMod.getRoleQuickChips('teacher', false);
+  assert.equal(teacherChips.some((c) => c.label === 'Create Quick Poll'), true);
+  assert.equal(teacherChips.some((c) => c.label === 'Draft Class Notice'), true);
+
+  const reportDraft = cmdsMod.analyzePromptForDraft({
+    prompt: '/report [Anonymous] Urgent safety leak in lab 2 @SC-2041',
+    role: 'student',
+  });
+  assert.equal(reportDraft?.kind, 'report');
+  assert.equal(reportDraft?.priority, 'Urgent');
+  assert.equal(reportDraft?.privacyMode, 'Anonymous');
+  assert.equal(reportDraft?.mentions.includes('@SC-2041'), true);
+
+  const parsed = cmdsMod.extractStructuredDraftFromReply(
+    'Draft ready.\n[RELAY_DRAFT]{"kind":"notice","title":"Exam Schedule","category":"Academic","priority":"High","privacyMode":"School-Wide","summary":"Updated dates"}[/RELAY_DRAFT]',
+  );
+  assert.equal(parsed.cleanReply, 'Draft ready.');
+  assert.equal(parsed.draftOverride?.category, 'Academic');
+  assert.equal(parsed.draftOverride?.privacyMode, 'School-Wide');
+});
+
+test('RelayDraftCard, RelayCommandPalette, and RelayAiPage render interactive upgrade cleanly', async () => {
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const draftCardMod = await server.ssrLoadModule('/src/components/relay/RelayDraftCard.tsx');
+  const paletteMod = await server.ssrLoadModule('/src/components/relay/RelayCommandPalette.tsx');
+  const relayPageMod = await server.ssrLoadModule('/src/pages/RelayAiPage.tsx');
+  const cmdsMod = await server.ssrLoadModule('/src/lib/relayCommands.ts');
+
+  const draftHtml = renderToStaticMarkup(
+    React.createElement(draftCardMod.RelayDraftCard, {
+      draft: {
+        id: 'd-1',
+        kind: 'report',
+        title: 'Broken projector in Room 204',
+        summary: 'Needs maintenance check before next lecture.',
+        category: 'IT & Access',
+        priority: 'High',
+        privacyMode: 'Anonymous',
+        mentions: ['@SC-2041'],
+        slashCommand: '/report',
+        status: 'draft',
+      },
+      onUpdateDraft: () => {},
+      onConfirmSubmit: () => {},
+    }),
+  );
+  assert.equal(draftHtml.includes('Category'), true);
+  assert.equal(draftHtml.includes('School Facilities'), true);
+  assert.equal(draftHtml.includes('Priority'), true);
+  assert.equal(draftHtml.includes('High'), true);
+  assert.equal(draftHtml.includes('Privacy Mode'), true);
+  assert.equal(draftHtml.includes('Anonymous'), true);
+  assert.equal(draftHtml.includes('Confirm &amp; Submit'), true);
+  assert.equal(draftHtml.includes('Edit'), true);
+
+  const paletteHtml = renderToStaticMarkup(
+    React.createElement(paletteMod.RelayCommandPalette, {
+      mode: { type: 'slash', items: cmdsMod.RELAY_SLASH_COMMANDS },
+      activeIndex: 0,
+      onHighlight: () => {},
+      onSelectSlash: () => {},
+      onSelectMention: () => {},
+    }),
+  );
+  assert.equal(paletteHtml.includes('/report'), true);
+  assert.equal(paletteHtml.includes('/notice'), true);
+  assert.equal(paletteHtml.includes('/poll'), true);
+  assert.equal(paletteHtml.includes('/summarize'), true);
+
+  const pageHtml = renderToStaticMarkup(
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(
+          devCtxMod.DevPreviewProvider,
+          null,
+          React.createElement(relayPageMod.RelayAiPage),
+        ),
+      ),
+    ),
+  );
+  assert.equal(pageHtml.includes('Attach files'), true);
+  assert.equal(pageHtml.includes('Role quick actions'), true);
+  assert.equal(pageHtml.includes('Report Anonymously'), true);
+  assert.equal(pageHtml.includes('Check Ticket Status'), true);
+});
+
+test('DashboardPage and SettingsPage omit DB:CONNECTED and Supabase Status indicators', async () => {
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const dashboardMod = await server.ssrLoadModule('/src/pages/DashboardPage.tsx');
+  const settingsMod = await server.ssrLoadModule('/src/pages/SettingsPage.tsx');
+
+  const wrap = (node) =>
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(devCtxMod.DevPreviewProvider, null, node),
+      ),
+    );
+
+  const dashboardHtml = renderToStaticMarkup(
+    wrap(React.createElement(dashboardMod.DashboardPage, { onNavigate: () => {} })),
+  );
+  assert.equal(dashboardHtml.includes('DB:CONNECTED'), false);
+  assert.equal(dashboardHtml.includes('DB:CHECKING'), false);
+
+  const settingsHtml = renderToStaticMarkup(
+    wrap(React.createElement(settingsMod.SettingsPage)),
+  );
+  assert.equal(settingsHtml.includes('Supabase Status'), false);
+  assert.equal(settingsHtml.includes('Recheck Connection'), false);
+});
+
+test('grievance service computes SHA-256 reporter hash, auto-flags sensitivity, isolates roles, and logs history', async () => {
+  const grvMod = await server.ssrLoadModule('/src/services/grievances.service.ts');
+
+  assert.equal(grvMod.GRIEVANCE_CATEGORIES.length, 8);
+  assert.equal(grvMod.isSensitiveGrievanceCategory('bullying_harassment'), true);
+  assert.equal(grvMod.isSensitiveGrievanceCategory('teacher_related'), true);
+  assert.equal(grvMod.isSensitiveGrievanceCategory('school_facilities'), false);
+
+  const hashA = await grvMod.computeReporterHash({
+    userId: 'user-1',
+    schoolId: 'school-1',
+  });
+  const hashB = await grvMod.computeReporterHash({
+    userId: 'user-1',
+    schoolId: 'school-1',
+  });
+  assert.equal(hashA.length, 64);
+  assert.equal(hashA, hashB);
+
+  const anonRes = await grvMod.submitGrievance({
+    title: 'Harassment near locker room',
+    category: 'bullying_harassment',
+    description: 'Repeated verbal intimidation reported after PE period.',
+    isAnonymous: true,
+    useDemoFallback: true,
+  });
+  assert.equal(anonRes.error, null);
+  assert.match(anonRes.data.trackingCode, /^SC-\d{4}$/);
+  assert.equal(anonRes.data.grievance.is_anonymous, true);
+  assert.equal(anonRes.data.grievance.reporter_id, null);
+  assert.equal(anonRes.data.grievance.is_sensitive, true);
+  assert.equal(anonRes.data.historyEntry.new_status, 'submitted');
+
+  const opsRes = await grvMod.submitGrievance({
+    title: 'Broken drinking fountain',
+    category: 'school_facilities',
+    description: 'First floor drinking fountain valve is leaking continuously.',
+    isAnonymous: false,
+    userId: 'stu-test-1',
+    useDemoFallback: true,
+  });
+  assert.equal(opsRes.error, null);
+  assert.equal(opsRes.data.grievance.is_sensitive, false);
+  assert.equal(opsRes.data.grievance.reporter_id, 'stu-test-1');
+
+  const adminQueue = await grvMod.listGrievancesForRole({
+    role: 'administrator',
+    canAccessGrievances: true,
+    useDemoFallback: true,
+  });
+  assert.equal(
+    adminQueue.data.some((row) => row.grievance.id === anonRes.data.grievance.id),
+    false,
+  );
+  assert.equal(
+    adminQueue.data.some((row) => row.grievance.id === opsRes.data.grievance.id),
+    true,
+  );
+
+  const principalQueue = await grvMod.listGrievancesForRole({
+    role: 'principal',
+    canAccessGrievances: true,
+    useDemoFallback: true,
+  });
+  assert.equal(
+    principalQueue.data.some((row) => row.grievance.id === anonRes.data.grievance.id),
+    true,
+  );
+
+  const updated = await grvMod.updateGrievanceStatus({
+    grievance: opsRes.data.grievance,
+    nextStatus: 'in_progress',
+    note: 'Facilities plumber scheduled for inspection.',
+    useDemoFallback: true,
+  });
+  assert.equal(updated.error, null);
+  assert.equal(updated.data.grievance.status, 'in_progress');
+  assert.equal(updated.data.history.length, 2);
+  assert.equal(updated.data.history[1].old_status, 'submitted');
+  assert.equal(updated.data.history[1].new_status, 'in_progress');
+});
+
+test('GrievanceIntakeModal and GrievancesPage render all 8 categories and workflow controls', async () => {
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const modalMod = await server.ssrLoadModule('/src/components/grievances/GrievanceIntakeModal.tsx');
+  const pageMod = await server.ssrLoadModule('/src/pages/GrievancesPage.tsx');
+
+  const wrap = (node) =>
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(devCtxMod.DevPreviewProvider, null, node),
+      ),
+    );
+
+  const modalHtml = renderToStaticMarkup(
+    wrap(
+      React.createElement(modalMod.GrievanceIntakeModal, {
+        isOpen: true,
+        onClose: () => {},
+        onSubmitted: () => {},
+      }),
+    ),
+  );
+  assert.equal(modalHtml.includes('bullying_harassment'), true);
+  assert.equal(modalHtml.includes('teacher_related'), true);
+  assert.equal(modalHtml.includes('suggestions_improvements'), true);
+  assert.equal(modalHtml.includes('Anonymous submission'), true);
+
+  const pageHtml = renderToStaticMarkup(
+    wrap(React.createElement(pageMod.GrievancesPage)),
+  );
+  assert.equal(pageHtml.includes('New Grievance'), true);
+  assert.equal(pageHtml.includes('My Grievances'), true);
+  assert.equal(pageHtml.includes('In Progress'), true);
+});

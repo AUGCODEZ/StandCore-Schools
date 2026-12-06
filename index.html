@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="StandCore Schools — Education technology platform for student communication, campus operations, grievance management, and student engagement."
+      content="StandCore Schools — Multi-school education platform for student communication, campus operations, grievance management, and student engagement."
     />
     <title>StandCore Schools</title>
     <script>
@@ -13,7 +13,8 @@
         try {
           var stored = localStorage.getItem('standcore-schools-theme');
           var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var isDark = stored === 'dark' || (stored !== 'light' && prefersDark);
+          var isDark = stored === 'dark' || (!stored && true) || (stored === 'system' && prefersDark);
+          if (stored === 'light') isDark = false;
           if (isDark) {
             document.documentElement.classList.add('dark');
           }
