@@ -33,6 +33,7 @@ import {
   modalBackdropVariants,
 } from '../../lib/motion';
 import type { NavRouteId } from '../../types/dashboard';
+import { BrandLogo } from '../ui/BrandLogo';
 import { Tooltip } from '../ui/Tooltip';
 
 interface SidebarProps {
@@ -134,12 +135,7 @@ export function Sidebar({
               collapsed && 'justify-center',
             )}
           >
-            <div
-              aria-hidden="true"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-zinc-900 font-mono text-[11px] font-semibold tracking-tight text-white dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#FAFAFA]"
-            >
-              SC
-            </div>
+            <BrandLogo size={collapsed ? 'xs' : 'sm'} />
             {!collapsed && (
               <div className="min-w-0 leading-tight">
                 <div className="flex items-center gap-1.5">

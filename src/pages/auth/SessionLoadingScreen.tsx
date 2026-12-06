@@ -1,3 +1,4 @@
+import { BrandLogo } from '../../components/ui/BrandLogo';
 import { Skeleton } from '../../components/ui/Skeleton';
 
 export function SessionLoadingScreen() {
@@ -9,9 +10,7 @@ export function SessionLoadingScreen() {
     >
       <div className="w-full max-w-sm space-y-4 rounded-md border border-zinc-200 bg-white p-5 dark:border-[#27272A] dark:bg-[#111113]">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 bg-zinc-900 font-mono text-[11px] font-semibold text-white dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#FAFAFA]">
-            SC
-          </div>
+          <BrandLogo size="sm" />
           <div className="space-y-0.5">
             <p className="text-xs font-semibold text-zinc-900 dark:text-[#FAFAFA]">
               Verifying StandCore Schools session

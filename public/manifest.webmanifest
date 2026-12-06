@@ -1,0 +1,23 @@
+{
+  "name": "StandCore Schools",
+  "short_name": "StandCore",
+  "description": "Multi-school education platform for student communication, campus operations, grievance management, and student engagement.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

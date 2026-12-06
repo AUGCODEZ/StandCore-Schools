@@ -648,3 +648,65 @@ test('GrievanceIntakeModal and GrievancesPage render all 8 categories and workfl
   assert.equal(pageHtml.includes('My Grievances'), true);
   assert.equal(pageHtml.includes('In Progress'), true);
 });
+
+test('official StandCore logo renders in sidebar, login screen, loading gate, favicon, and PWA manifest', async () => {
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const sidebarMod = await server.ssrLoadModule('/src/components/layout/Sidebar.tsx');
+  const signInMod = await server.ssrLoadModule('/src/pages/auth/SignInPage.tsx');
+  const loadingMod = await server.ssrLoadModule('/src/pages/auth/SessionLoadingScreen.tsx');
+
+  for (const rel of [
+    'public/standcore-logo.png',
+    'public/favicon-16x16.png',
+    'public/favicon-32x32.png',
+    'public/favicon.png',
+    'public/apple-touch-icon.png',
+    'public/icons/icon-192.png',
+    'public/icons/icon-512.png',
+    'public/manifest.webmanifest',
+  ]) {
+    assert.equal(fs.existsSync(path.resolve(process.cwd(), rel)), true, `Missing ${rel}`);
+  }
+
+  const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+  assert.equal(indexHtml.includes('/favicon-32x32.png'), true);
+  assert.equal(indexHtml.includes('/apple-touch-icon.png'), true);
+  assert.equal(indexHtml.includes('/manifest.webmanifest'), true);
+
+  const wrap = (node) =>
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(devCtxMod.DevPreviewProvider, null, node),
+      ),
+    );
+
+  const sidebarHtml = renderToStaticMarkup(
+    wrap(
+      React.createElement(sidebarMod.Sidebar, {
+        activeRoute: 'dashboard',
+        onNavigate: () => {},
+        isCollapsed: false,
+        onToggleCollapse: () => {},
+        isMobileOpen: false,
+        onCloseMobile: () => {},
+      }),
+    ),
+  );
+  assert.equal(sidebarHtml.includes('src="/standcore-logo.png"'), true);
+
+  const signInHtml = renderToStaticMarkup(
+    wrap(React.createElement(signInMod.SignInPage, { onNavigateForgotPassword: () => {} })),
+  );
+  assert.equal(signInHtml.includes('src="/standcore-logo.png"'), true);
+
+  const loadingHtml = renderToStaticMarkup(
+    wrap(React.createElement(loadingMod.SessionLoadingScreen)),
+  );
+  assert.equal(loadingHtml.includes('src="/standcore-logo.png"'), true);
+});
