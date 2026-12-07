@@ -8,7 +8,8 @@ import {
 } from '../../lib/motion';
 import {
   createSchool,
-  provisionSchoolAccount,
+  isEmailFormat,
+  provisionSchoolLeader,
   updateSchool,
   validatePasswordStrength,
   type PlatformSchoolOverview,
@@ -524,6 +525,18 @@ export function ProvisionSchoolLeaderModal({
       return;
     }
 
+    const trimmedName = fullName.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (trimmedName.length < 2) {
+      setErrorMessage('Please enter the leader’s full name.');
+      return;
+    }
+    if (!isEmailFormat(normalizedEmail)) {
+      setErrorMessage('Please enter a valid email address.');
+      return;
+    }
+
     const strengthErr = validatePasswordStrength(temporaryPassword);
     if (strengthErr) {
       setErrorMessage(strengthErr);
@@ -531,24 +544,27 @@ export function ProvisionSchoolLeaderModal({
     }
 
     setIsSubmitting(true);
-    const result = await provisionSchoolAccount({
-      fullName,
-      email,
-      temporaryPassword,
-      role,
-      schoolId: school.id,
-      schoolUserId: schoolUserId.trim() || undefined,
-      canAccessGrievances,
-    });
-    setIsSubmitting(false);
+    try {
+      const result = await provisionSchoolLeader({
+        fullName: trimmedName,
+        email: normalizedEmail,
+        temporaryPassword,
+        role,
+        schoolId: school.id,
+        schoolUserId: schoolUserId.trim() || undefined,
+        canAccessGrievances,
+      });
 
-    if (result.error) {
-      setErrorMessage(result.error.message);
-      return;
+      if (result.error) {
+        setErrorMessage(result.error.message);
+        return;
+      }
+
+      setCreatedResult(result.data);
+      onProvisioned(result.data);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setCreatedResult(result.data);
-    onProvisioned(result.data);
   };
 
   return (

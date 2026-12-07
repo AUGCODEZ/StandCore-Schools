@@ -1,5 +1,6 @@
 import type {
   PlatformSchoolOverview,
+  Profile,
   School,
   SchoolInsert,
   SchoolStatus,
@@ -11,8 +12,12 @@ import {
   toServiceResult,
   type ServiceResult,
 } from './base';
+import {
+  provisionSchoolAccount,
+  type ProvisionUserInput,
+} from './provisioning.service';
 
-export type { PlatformSchoolOverview, SchoolStatus };
+export type { PlatformSchoolOverview, ProvisionUserInput, SchoolStatus };
 
 export interface OnboardSchoolInput {
   name: string;
@@ -199,4 +204,17 @@ export async function setSchoolStatus(
     status,
     pilotEndsAt: status === 'pilot' ? pilotEndsAt ?? null : null,
   });
+}
+
+/**
+ * Provisions an initial Principal or Administrator for a school tenant
+ * via admin-provision-user, surfacing structured Edge Function error messages.
+ */
+export async function provisionSchoolLeader(
+  input: Omit<ProvisionUserInput, 'role' | 'schoolId'> & {
+    schoolId: string;
+    role: 'principal' | 'administrator';
+  },
+): Promise<ServiceResult<Profile>> {
+  return provisionSchoolAccount(input);
 }

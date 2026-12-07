@@ -2,12 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
-  BookOpen,
   Building2,
   CheckCircle2,
   Eye,
   EyeOff,
-  GraduationCap,
+  Info,
   Lock,
   Mail,
   User,
@@ -21,7 +20,6 @@ import {
   DEFAULT_DEMO_SCHOOL_CODE,
   isEmailFormat,
   validatePasswordStrength,
-  type SelfServeRole,
 } from '../../services';
 import { AuthLayout } from '../../components/auth/AuthLayout';
 import { Badge } from '../../components/ui/Badge';
@@ -36,7 +34,6 @@ type AuthTabMode = 'signin' | 'signup';
 interface SignUpConfirmationState {
   email: string;
   schoolCodeUsed: string;
-  role: SelfServeRole;
 }
 
 export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
@@ -54,12 +51,11 @@ export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
     getRememberSessionPreference,
   );
 
-  // Sign Up state
+  // Sign Up state (self-registration is restricted strictly to students)
   const [fullName, setFullName] = useState('');
   const [signUpEmail, setSignUpEmail] = useState('');
   const [signUpPassword, setSignUpPassword] = useState('');
   const [showSignUpPassword, setShowSignUpPassword] = useState(false);
-  const [signUpRole, setSignUpRole] = useState<SelfServeRole>('student');
   const [signUpSchoolCode, setSignUpSchoolCode] = useState('');
   const [signUpConfirmation, setSignUpConfirmation] =
     useState<SignUpConfirmationState | null>(null);
@@ -140,7 +136,7 @@ export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
       fullName: trimmedName,
       email: normalizedEmail,
       password: signUpPassword,
-      role: signUpRole,
+      role: 'student',
       schoolCode: signUpSchoolCode,
       rememberSession,
     });
@@ -155,18 +151,17 @@ export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
       setSignUpConfirmation({
         email: normalizedEmail,
         schoolCodeUsed: result.schoolCodeUsed ?? DEFAULT_DEMO_SCHOOL_CODE,
-        role: signUpRole,
       });
     }
   };
 
   return (
     <AuthLayout
-      title={mode === 'signin' ? 'Welcome back' : 'Create an account'}
+      title={mode === 'signin' ? 'Welcome back' : 'Student registration'}
       subtitle={
         mode === 'signin'
           ? 'Sign in with your email address or school-issued User ID.'
-          : 'Register as a student or teacher to join your school campus.'
+          : 'Create a student account to join your school campus.'
       }
     >
       <div className="space-y-4">
@@ -383,8 +378,7 @@ export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
                   <span className="font-mono font-medium text-zinc-900 dark:text-[#FAFAFA]">
                     {signUpConfirmation.email}
                   </span>
-                  . Confirm your email to sign in as a{' '}
-                  <span className="font-medium">{signUpConfirmation.role}</span> at{' '}
+                  . Confirm your email to sign in as a student at{' '}
                   <span className="font-mono font-medium">
                     {signUpConfirmation.schoolCodeUsed}
                   </span>
@@ -499,82 +493,42 @@ export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <span className="block text-xs font-medium text-zinc-700 dark:text-[#FAFAFA]">
-                  Role
-                </span>
-                <div
-                  role="radiogroup"
-                  aria-label="Account role"
-                  className="grid h-9 grid-cols-2 rounded-md border border-zinc-200 bg-zinc-50 p-0.5 dark:border-[#27272A] dark:bg-[#09090B]"
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="signup-school-code"
+                  className="block text-xs font-medium text-zinc-700 dark:text-[#FAFAFA]"
                 >
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={signUpRole === 'student'}
-                    onClick={() => setSignUpRole('student')}
-                    className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-[5px] text-xs font-medium transition-colors ${
-                      signUpRole === 'student'
-                        ? 'bg-white text-zinc-900 shadow-xs dark:bg-[#18181B] dark:text-[#FAFAFA]'
-                        : 'text-zinc-500 hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
-                    }`}
-                  >
-                    <GraduationCap className="h-3 w-3" aria-hidden="true" />
-                    <span>Student</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={signUpRole === 'teacher'}
-                    onClick={() => setSignUpRole('teacher')}
-                    className={`inline-flex cursor-pointer items-center justify-center gap-1 rounded-[5px] text-xs font-medium transition-colors ${
-                      signUpRole === 'teacher'
-                        ? 'bg-white text-zinc-900 shadow-xs dark:bg-[#18181B] dark:text-[#FAFAFA]'
-                        : 'text-zinc-500 hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
-                    }`}
-                  >
-                    <BookOpen className="h-3 w-3" aria-hidden="true" />
-                    <span>Teacher</span>
-                  </button>
-                </div>
+                  School Code
+                </label>
+                <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                  Optional
+                </span>
               </div>
-
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label
-                    htmlFor="signup-school-code"
-                    className="block text-xs font-medium text-zinc-700 dark:text-[#FAFAFA]"
-                  >
-                    School Code
-                  </label>
-                  <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
-                    Optional
-                  </span>
-                </div>
-                <div className="relative">
-                  <Building2
-                    className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
-                    aria-hidden="true"
-                  />
-                  <input
-                    id="signup-school-code"
-                    type="text"
-                    autoComplete="organization"
-                    value={signUpSchoolCode}
-                    onChange={(e) => setSignUpSchoolCode(e.target.value)}
-                    placeholder={DEFAULT_DEMO_SCHOOL_CODE}
-                    className="h-9 w-full rounded-md border border-zinc-200 bg-white pr-2.5 pl-8 font-mono text-xs text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-zinc-400 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-600 dark:focus:border-zinc-600"
-                  />
-                </div>
+              <div className="relative">
+                <Building2
+                  className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
+                  aria-hidden="true"
+                />
+                <input
+                  id="signup-school-code"
+                  type="text"
+                  autoComplete="organization"
+                  value={signUpSchoolCode}
+                  onChange={(e) => setSignUpSchoolCode(e.target.value)}
+                  placeholder={`${DEFAULT_DEMO_SCHOOL_CODE} (leave blank for demo school)`}
+                  className="h-9 w-full rounded-md border border-zinc-200 bg-white pr-3 pl-8 font-mono text-xs text-zinc-900 placeholder:font-sans placeholder:text-zinc-400 transition-colors focus:border-zinc-400 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-600 dark:focus:border-zinc-600"
+                />
               </div>
             </div>
 
-            <p className="text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
-              Leave School Code blank to join the active demo campus (
-              <span className="font-mono font-medium">{DEFAULT_DEMO_SCHOOL_CODE}</span>
-              ).
-            </p>
+            <div className="flex items-start gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-[11px] text-zinc-500 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#A1A1AA]">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden="true" />
+              <span>
+                Student self-registration only. Teacher and staff accounts are
+                provisioned by the school Principal or Administrator.
+              </span>
+            </div>
 
             <AnimatePresence>
               {errorMessage && (
@@ -596,9 +550,9 @@ export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
               size="lg"
               className="w-full"
               isLoading={isSubmitting}
-              loadingText="Creating account…"
+              loadingText="Creating student account…"
             >
-              Create Account
+              Create Student Account
             </Button>
           </form>
         )}
@@ -606,7 +560,7 @@ export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
         <p className="border-t border-zinc-200 pt-3.5 text-center text-[11px] text-zinc-500 dark:border-[#27272A] dark:text-[#A1A1AA]">
           {mode === 'signin'
             ? 'Email sign-in works without a School ID. User ID sign-in requires your School ID.'
-            : 'Self-serve registration provisions Student or Teacher access only.'}
+            : 'Teacher and staff accounts are provisioned by your school Principal or Administrator.'}
         </p>
 
         {IS_DEV_PREVIEW_ENABLED && (

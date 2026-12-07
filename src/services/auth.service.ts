@@ -1,13 +1,19 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { setRememberSessionPreference } from '../lib/supabase';
 import type { Profile } from '../types/database';
-import { fail, ok, requireSupabaseClient, type ServiceResult } from './base';
+import {
+  extractEdgeFunctionError,
+  fail,
+  ok,
+  requireSupabaseClient,
+  type ServiceResult,
+} from './base';
 import { getCurrentUserProfile } from './profiles.service';
 import { getSchoolById } from './schools.service';
 
 export const DEFAULT_DEMO_SCHOOL_CODE = 'SCH-TEST';
 
-export type SelfServeRole = 'student' | 'teacher';
+export type SelfServeRole = 'student';
 
 export interface SignInCredentials {
   schoolCode: string;
@@ -25,7 +31,7 @@ export interface SignUpCredentials {
   fullName: string;
   email: string;
   password: string;
-  role: SelfServeRole;
+  role?: SelfServeRole;
   schoolCode?: string;
   rememberSession?: boolean;
 }
@@ -88,19 +94,11 @@ export async function signIn(
     });
 
     if (error) {
-      const ctx = (error as {
-        context?: { status?: number; json?: () => Promise<{ error?: string; code?: string }> };
-      }).context;
-      const status = ctx?.status;
-      if (status === 403) {
-        const errPayload = await ctx?.json?.().catch(() => null);
-        return fail(
-          errPayload?.error ??
-            'This school campus is currently suspended. Contact your StandCore platform administrator.',
-          errPayload?.code ?? 'SCHOOL_SUSPENDED',
-        );
+      const parsed = await extractEdgeFunctionError(error, GENERIC_CREDENTIALS_ERROR);
+      if (parsed.status === 403) {
+        return fail(parsed.message, parsed.code ?? 'SCHOOL_SUSPENDED');
       }
-      if (status === 404 || error.name === 'FunctionsFetchError') {
+      if (parsed.status === 404 || error.name === 'FunctionsFetchError') {
         return fail(
           'School User ID login requires the school-auth-login service. Sign in with your email address instead.',
           'EDGE_FUNCTION_UNAVAILABLE',
@@ -172,9 +170,9 @@ export async function signIn(
 }
 
 /**
- * Self-serve registration for student and teacher accounts.
+ * Self-serve registration is strictly restricted to student accounts.
  * School Code defaults to the active demo campus when omitted.
- * Database trigger strictly enforces role allowlist and blocks privilege escalation.
+ * Teacher and staff roles are provisioned separately by school Principals/Administrators.
  */
 export async function signUp(
   credentials: SignUpCredentials,
@@ -186,7 +184,7 @@ export async function signUp(
   const normalizedEmail = credentials.email.trim().toLowerCase();
   const rawSchoolCode = (credentials.schoolCode ?? '').trim();
   const effectiveSchoolCode = rawSchoolCode || DEFAULT_DEMO_SCHOOL_CODE;
-  const safeRole: SelfServeRole = credentials.role === 'teacher' ? 'teacher' : 'student';
+  const safeRole: SelfServeRole = 'student';
 
   if (fullName.length < 2) {
     return fail('Please enter your full name.', 'VALIDATION_ERROR');

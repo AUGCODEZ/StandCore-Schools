@@ -1044,7 +1044,7 @@ test('self-serve registration validation, optional school code email login, and 
     fullName: 'Aarav Sharma',
     email: 'not-an-email',
     password: 'ValidPassword123',
-    role: 'teacher',
+    role: 'student',
     schoolCode: '',
   });
   assert.equal(badEmail.error?.code, 'VALIDATION_ERROR');
@@ -1058,18 +1058,27 @@ test('self-serve registration validation, optional school code email login, and 
   });
   assert.equal(weakPass.error?.code, 'VALIDATION_ERROR');
 
-  const migrationSql = fs.readFileSync(
-    path.resolve(process.cwd(), 'supabase/migrations/202612070007_self_serve_registration.sql'),
+  const studentOnlySql = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/migrations/202612070009_student_only_self_signup.sql'),
     'utf8',
   );
-  assert.equal(migrationSql.includes('CREATE OR REPLACE FUNCTION public.handle_new_auth_user()'), true);
-  assert.equal(migrationSql.includes('public.student_user_id_seq'), true);
-  assert.equal(migrationSql.includes('public.teacher_user_id_seq'), true);
-  assert.equal(migrationSql.includes("'STU-'"), true);
-  assert.equal(migrationSql.includes("'TCH-'"), true);
-  assert.equal(migrationSql.includes("'active'::public.account_status"), true);
-  assert.equal(migrationSql.includes("IF requested_role_raw = 'teacher' THEN"), true);
-  assert.equal(migrationSql.includes('false,\n    false'), true);
+  assert.equal(studentOnlySql.includes('CREATE OR REPLACE FUNCTION public.handle_new_auth_user()'), true);
+  assert.equal(studentOnlySql.includes('public.student_user_id_seq'), true);
+  assert.equal(studentOnlySql.includes("'STU-'"), true);
+  assert.equal(studentOnlySql.includes("'active'::public.account_status"), true);
+  assert.equal(studentOnlySql.includes("'student'::public.user_role"), true);
+  assert.equal(studentOnlySql.includes("'teacher'::public.user_role"), false);
+  assert.equal(studentOnlySql.includes('false,\n    false'), true);
+
+  const signInSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/pages/auth/SignInPage.tsx'),
+    'utf8',
+  );
+  assert.equal(signInSource.includes('role="radiogroup"'), false);
+  assert.equal(
+    signInSource.includes('provisioned by the school Principal or Administrator'),
+    true,
+  );
 
   const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
   const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
@@ -1170,4 +1179,42 @@ test('Phase 2 multi-tenant schools migration, edge functions, suspension gate, a
   );
   assert.equal(nonAdminSchoolsHtml.includes('Platform Super Admin Only'), true);
   assert.equal(nonAdminSchoolsHtml.includes('Onboard School'), false);
+
+  const baseSvc = await server.ssrLoadModule('/src/services/base.ts');
+  const duplicateEmailResp = new Response(
+    JSON.stringify({
+      error: 'A user with this email address has already been registered',
+    }),
+    { status: 400, headers: { 'Content-Type': 'application/json' } },
+  );
+  const dupErr = await baseSvc.extractEdgeFunctionError(
+    {
+      name: 'FunctionsHttpError',
+      message: 'Edge Function returned a non-2xx status code',
+      context: duplicateEmailResp,
+    },
+    'Fallback message',
+  );
+  assert.equal(dupErr.status, 400);
+  assert.equal(dupErr.message, 'An account with this email already exists.');
+
+  const customErrResp = new Response(
+    JSON.stringify({
+      error: 'Only an active principal or Platform Super Admin can provision a principal account.',
+    }),
+    { status: 403, headers: { 'Content-Type': 'application/json' } },
+  );
+  const customErr = await baseSvc.extractEdgeFunctionError(
+    {
+      name: 'FunctionsHttpError',
+      message: 'Edge Function returned a non-2xx status code',
+      context: customErrResp,
+    },
+    'Fallback message',
+  );
+  assert.equal(customErr.status, 403);
+  assert.equal(
+    customErr.message,
+    'Only an active principal or Platform Super Admin can provision a principal account.',
+  );
 });

@@ -1,5 +1,11 @@
 import type { Profile, UserRole } from '../types/database';
-import { fail, ok, requireSupabaseClient, type ServiceResult } from './base';
+import {
+  extractEdgeFunctionError,
+  fail,
+  ok,
+  requireSupabaseClient,
+  type ServiceResult,
+} from './base';
 
 export interface ProvisionUserInput {
   email: string;
@@ -52,11 +58,23 @@ export async function provisionSchoolAccount(
   });
 
   if (error) {
-    return fail(
-      error.message ||
-        'Provisioning service is unavailable. Deploy the admin-provision-user Edge Function first.',
-      'PROVISIONING_UNAVAILABLE',
+    if (error.name === 'FunctionsFetchError') {
+      return fail(
+        'Provisioning service is unavailable. Verify the admin-provision-user Edge Function is deployed.',
+        'PROVISIONING_UNAVAILABLE',
+      );
+    }
+    const parsed = await extractEdgeFunctionError(
+      error,
+      'Unable to provision account. Please review the form inputs and try again.',
     );
+    if (parsed.status === 404) {
+      return fail(
+        'Provisioning service is unavailable. Verify the admin-provision-user Edge Function is deployed.',
+        'PROVISIONING_UNAVAILABLE',
+      );
+    }
+    return fail(parsed.message, parsed.code ?? 'PROVISIONING_FAILED');
   }
 
   if (data?.error || !data?.profile) {

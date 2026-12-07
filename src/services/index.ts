@@ -31,6 +31,7 @@ export {
   listSchools,
   type OnboardSchoolInput,
   type PlatformSchoolOverview,
+  provisionSchoolLeader,
   type SchoolStatus,
   setSchoolStatus,
   updateSchool,
