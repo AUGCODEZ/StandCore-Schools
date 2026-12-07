@@ -7,11 +7,13 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  CircleDot,
   Info,
   LayoutDashboard,
   LineChart,
   LogOut,
   Megaphone,
+  MessageSquarePlus,
   Settings,
   ShieldAlert,
   ShieldCheck,
@@ -60,6 +62,7 @@ const ROUTE_ICONS: Record<NavRouteId, LucideIcon> = {
   schools: Building2,
   'platform-config': Sliders,
   'relay-ai': Bot,
+  feedback: MessageSquarePlus,
   settings: Settings,
 };
 
@@ -202,7 +205,7 @@ export function Sidebar({
           )}
 
           {navItems.map((item) => {
-            const Icon = ROUTE_ICONS[item.id];
+            const Icon = ROUTE_ICONS[item.id] ?? CircleDot;
             const isActive = activeRoute === item.id;
             const navButton = (
               <motion.button

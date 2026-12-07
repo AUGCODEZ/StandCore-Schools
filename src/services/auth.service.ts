@@ -47,8 +47,12 @@ export async function signIn(
 
   setRememberSessionPreference(credentials.rememberSession);
 
-  // Route through Edge Function when enabled or when a non-email school ID is entered.
-  if (useSchoolAuthEdgeFunction || !isEmailFormat(userIdentifier)) {
+  // Route through Edge Function when schoolCode is supplied or a non-email User ID is used.
+  // Allows Platform Super Admins (school_id IS NULL) to authenticate via email without a school code.
+  if (
+    (useSchoolAuthEdgeFunction && schoolCode.length > 0) ||
+    !isEmailFormat(userIdentifier)
+  ) {
     if (!schoolCode) {
       return fail(
         'School ID is required when signing in with a school-issued user ID.',

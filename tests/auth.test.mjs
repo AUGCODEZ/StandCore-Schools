@@ -39,6 +39,7 @@ function makeProfile(overrides = {}) {
     role: 'student',
     account_status: 'active',
     can_access_grievances: false,
+    is_super_admin: false,
     created_at: '2026-12-05T00:00:00Z',
     updated_at: '2026-12-05T00:00:00Z',
     ...overrides,
@@ -66,8 +67,16 @@ test('buildPermissionContext rejects null, pending, suspended, and inactive prof
   assert.deepEqual(active, {
     role: 'administrator',
     canAccessGrievances: true,
+    isSuperAdmin: false,
     isActive: true,
   });
+
+  const superAdmin = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'super_admin', school_id: null, is_super_admin: true }),
+  );
+  assert.equal(superAdmin?.isSuperAdmin, true);
+  assert.equal(permissionsMod.canAccessRoute('feedback', superAdmin), true);
+  assert.equal(permissionsMod.canAccessRoute('grievances', superAdmin), false);
 });
 
 test('role-based route access enforces strict isolation and explicit grievance permissions', () => {
@@ -709,4 +718,297 @@ test('official StandCore logo renders in sidebar, login screen, loading gate, fa
     wrap(React.createElement(loadingMod.SessionLoadingScreen)),
   );
   assert.equal(loadingHtml.includes('src="/standcore-logo.png"'), true);
+});
+
+test('feedback service enforces category visibility, cross-school privacy, screenshot security, votes, and Super Admin gating', async () => {
+  const fbMod = await server.ssrLoadModule('/src/services/feedback.service.ts');
+  fbMod.resetPreviewFeedbackStore();
+
+  // 1. Screenshot MIME/size validation (rejects SVG XSS & >5 MB)
+  assert.ok(
+    fbMod.validateFeedbackScreenshot({
+      name: 'xss.svg',
+      type: 'image/svg+xml',
+      size: 1200,
+    })?.includes('PNG, JPEG, or WebP'),
+  );
+  assert.ok(
+    fbMod.validateFeedbackScreenshot({
+      name: 'huge.png',
+      type: 'image/png',
+      size: 6 * 1024 * 1024,
+    })?.includes('5 MB'),
+  );
+  assert.equal(
+    fbMod.validateFeedbackScreenshot({
+      name: 'ok.png',
+      type: 'image/png',
+      size: 2048,
+    }),
+    null,
+  );
+  assert.equal(
+    fbMod.buildFeedbackStoragePath('user-abc', 'fb-123', 'capture.webp').startsWith('user-abc/fb-123/'),
+    true,
+  );
+
+  // 2. Rating & title validation
+  const badRating = await fbMod.submitAppFeedback({
+    category: 'feature_request',
+    title: 'Invalid rating test',
+    description: 'Testing bounds check cleanly.',
+    rating: 6,
+    role: 'student',
+    userId: 'stu-school-a',
+    usePreviewMode: true,
+  });
+  assert.equal(badRating.error?.code, 'VALIDATION_ERROR');
+
+  // 3. Submit private bug report & public feature request from School A student
+  const bugRes = await fbMod.submitAppFeedback({
+    category: 'bug_report',
+    title: 'Sidebar alignment overlap on tablet',
+    description: 'Right margin clips text on 768px viewport.',
+    rating: 3,
+    role: 'student',
+    userId: 'stu-school-a',
+    schoolCode: 'SCH-A',
+    usePreviewMode: true,
+  });
+  assert.equal(bugRes.error, null);
+  assert.equal(bugRes.data.item.tracking_code, 'FB-1001');
+
+  const featureRes = await fbMod.submitAppFeedback({
+    category: 'feature_request',
+    title: 'Keyboard shortcut to open Relay AI',
+    description: 'Allow Cmd+J anywhere in dashboard.',
+    rating: 5,
+    role: 'student',
+    userId: 'stu-school-a',
+    schoolCode: 'SCH-A',
+    usePreviewMode: true,
+  });
+  assert.equal(featureRes.error, null);
+  assert.equal(featureRes.data.item.tracking_code, 'FB-1002');
+
+  // 4. Student / Admin from School B cannot see School A private bug report or School A school_code
+  const schoolBFeed = await fbMod.listFeedbackFeed({
+    userId: 'admin-school-b',
+    role: 'administrator',
+    isSuperAdmin: false,
+    usePreviewMode: true,
+  });
+  assert.equal(
+    schoolBFeed.data.some((b) => b.item.id === bugRes.data.item.id),
+    false,
+  );
+  const sharedFeature = schoolBFeed.data.find((b) => b.item.id === featureRes.data.item.id);
+  assert.ok(sharedFeature);
+  assert.equal(sharedFeature.item.school_code, null);
+  assert.equal(sharedFeature.item.is_mine, false);
+
+  // 5. School Admin is blocked from triage & official replies (isSuperAdmin: false)
+  const adminTriageAttempt = await fbMod.updateFeedbackTriage({
+    feedbackId: featureRes.data.item.id,
+    status: 'planned',
+    priority: 'high',
+    isSuperAdmin: false,
+    usePreviewMode: true,
+  });
+  assert.equal(adminTriageAttempt.error?.code, 'FORBIDDEN');
+
+  const adminReplyAttempt = await fbMod.postOfficialFeedbackReply({
+    feedbackId: featureRes.data.item.id,
+    body: 'Unauthorized reply attempt',
+    responderId: 'admin-school-b',
+    isSuperAdmin: false,
+    usePreviewMode: true,
+  });
+  assert.equal(adminReplyAttempt.error?.code, 'FORBIDDEN');
+
+  // 6. Platform Super Admin (isSuperAdmin: true) sees private bug, updates triage, and replies
+  const superFeed = await fbMod.listFeedbackFeed({
+    userId: 'platform-sa-1',
+    role: 'super_admin',
+    isSuperAdmin: true,
+    usePreviewMode: true,
+  });
+  assert.equal(superFeed.data.some((b) => b.item.id === bugRes.data.item.id), true);
+
+  const saTriage = await fbMod.updateFeedbackTriage({
+    feedbackId: featureRes.data.item.id,
+    status: 'planned',
+    priority: 'high',
+    isSuperAdmin: true,
+    usePreviewMode: true,
+  });
+  assert.equal(saTriage.error, null);
+  assert.equal(saTriage.data.status, 'planned');
+
+  const saReply = await fbMod.postOfficialFeedbackReply({
+    feedbackId: featureRes.data.item.id,
+    body: 'Scheduled for next release cycle.',
+    responderId: 'platform-sa-1',
+    isSuperAdmin: true,
+    usePreviewMode: true,
+  });
+  assert.equal(saReply.error, null);
+  assert.equal(saReply.data.is_official, true);
+
+  // 7. Single-vote toggle
+  const voteOn = await fbMod.toggleFeedbackVote({
+    feedbackId: featureRes.data.item.id,
+    currentlyVoted: false,
+    userId: 'admin-school-b',
+    role: 'administrator',
+    usePreviewMode: true,
+  });
+  assert.deepEqual(voteOn.data, { hasVoted: true, delta: 1 });
+
+  fbMod.resetPreviewFeedbackStore();
+});
+
+test('Feedback migration SQL preserves grievance RLS, blocks escalation, and secures private storage', () => {
+  const sql = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/migrations/202612070006_feedback_centre.sql'),
+    'utf8',
+  );
+  assert.equal(sql.includes('is_platform_super_admin()'), true);
+  assert.equal(sql.includes('NEW.is_super_admin IS DISTINCT FROM OLD.is_super_admin'), true);
+  assert.equal(sql.includes('DROP POLICY IF EXISTS grievances_'), false);
+  assert.equal(sql.includes('DROP FUNCTION IF EXISTS public.has_grievance_queue_access'), false);
+  assert.equal(sql.includes("'feedback-attachments'"), true);
+  assert.equal(sql.includes('get_app_feedback_feed()'), true);
+  assert.equal(sql.includes('app_feedback_tracking_seq'), true);
+  assert.equal(sql.includes('NEW.tracking_code IS DISTINCT FROM OLD.tracking_code'), true);
+});
+
+test('FeedbackPage, FeedbackSubmitModal, and FeedbackDetailDrawer gate triage controls strictly to isSuperAdmin', async () => {
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const fbPageMod = await server.ssrLoadModule('/src/pages/FeedbackPage.tsx');
+  const modalMod = await server.ssrLoadModule('/src/components/feedback/FeedbackSubmitModal.tsx');
+  const drawerMod = await server.ssrLoadModule('/src/components/feedback/FeedbackDetailDrawer.tsx');
+
+  const wrap = (node) =>
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(devCtxMod.DevPreviewProvider, null, node),
+      ),
+    );
+
+  const pageHtml = renderToStaticMarkup(wrap(React.createElement(fbPageMod.FeedbackPage)));
+  assert.equal(pageHtml.includes('Central App Feedback Centre'), true);
+  assert.equal(pageHtml.includes('Submit Feedback'), true);
+
+  const modalHtml = renderToStaticMarkup(
+    wrap(
+      React.createElement(modalMod.FeedbackSubmitModal, {
+        isOpen: true,
+        onClose: () => {},
+        onCreated: () => {},
+      }),
+    ),
+  );
+  assert.equal(modalHtml.includes('Bug Report'), true);
+  assert.equal(modalHtml.includes('Feature Request'), true);
+  assert.equal(modalHtml.includes('UI Improvement'), true);
+  assert.equal(modalHtml.includes('General Feedback'), true);
+  assert.equal(modalHtml.includes('Attach screenshot'), true);
+
+  const drawerNonAdminHtml = renderToStaticMarkup(
+    wrap(
+      React.createElement(drawerMod.FeedbackDetailDrawer, {
+        bundle: {
+          item: {
+            id: 'fb-test',
+            tracking_code: 'FB-1001',
+            category: 'feature_request',
+            title: 'Dark mode polish',
+            description: 'Add contrast boost to borders.',
+            rating: 5,
+            status: 'open',
+            priority: 'medium',
+            upvote_count: 1,
+            submitter_role: 'Student',
+            is_mine: true,
+            has_voted: true,
+            school_code: null,
+            created_at: '2026-12-07T00:00:00Z',
+            updated_at: '2026-12-07T00:00:00Z',
+          },
+          replies: [],
+          attachments: [],
+        },
+        onClose: () => {},
+        onToggleVote: () => {},
+        onTriageUpdated: () => {},
+        onReplyPosted: () => {},
+      }),
+    ),
+  );
+  assert.equal(drawerNonAdminHtml.includes('FB-1001'), true);
+  assert.equal(drawerNonAdminHtml.includes('Platform Super Admin Triage'), false);
+  assert.equal(drawerNonAdminHtml.includes('Post Official Reply'), false);
+});
+
+test('Sidebar renders Feedback nav item and maps every route ID without undefined icon crash', async () => {
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const sidebarMod = await server.ssrLoadModule('/src/components/layout/Sidebar.tsx');
+
+  for (const role of [
+    'student',
+    'teacher',
+    'administrator',
+    'principal',
+    'counsellor',
+    'super_admin',
+  ]) {
+    const perms = permissionsMod.buildPermissionContext(
+      makeProfile({
+        role,
+        school_id: role === 'super_admin' ? null : '00000000-0000-0000-0000-000000000010',
+        can_access_grievances: true,
+        is_super_admin: role === 'super_admin',
+      }),
+    );
+    const items = navigationMod.getNavigationForPermissions(perms);
+    assert.equal(
+      items.some((item) => item.id === 'feedback'),
+      true,
+      `Expected feedback nav item for ${role}`,
+    );
+  }
+
+  const wrap = (node) =>
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(devCtxMod.DevPreviewProvider, null, node),
+      ),
+    );
+
+  const sidebarHtml = renderToStaticMarkup(
+    wrap(
+      React.createElement(sidebarMod.Sidebar, {
+        activeRoute: 'feedback',
+        onNavigate: () => {},
+        isCollapsed: false,
+        onToggleCollapse: () => {},
+        isMobileOpen: false,
+        onCloseMobile: () => {},
+      }),
+    ),
+  );
+  assert.equal(sidebarHtml.includes('Primary navigation'), true);
 });

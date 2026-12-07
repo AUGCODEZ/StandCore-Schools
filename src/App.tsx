@@ -23,6 +23,7 @@ import { CaseManagementPage } from './pages/CaseManagementPage';
 import { CommunityPage } from './pages/CommunityPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { EventsPage } from './pages/EventsPage';
+import { FeedbackPage } from './pages/FeedbackPage';
 import { GrievancesPage } from './pages/GrievancesPage';
 import { InsightsPage } from './pages/InsightsPage';
 import { PlatformConfigPage } from './pages/PlatformConfigPage';
@@ -189,6 +190,8 @@ function ApplicationRouter() {
         return <PlatformConfigPage />;
       case 'relay-ai':
         return <RelayAiPage />;
+      case 'feedback':
+        return <FeedbackPage />;
       case 'settings':
         return <SettingsPage />;
       case 'dashboard':

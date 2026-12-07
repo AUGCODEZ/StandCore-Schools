@@ -77,6 +77,7 @@ export function DevPreviewProvider({ children }: { children: ReactNode }) {
             (previewRole === 'counsellor' ||
               previewRole === 'administrator' ||
               previewRole === 'principal'),
+      isSuperAdmin: previewRole === 'super_admin',
       isActive: true,
     };
   }, [isPreviewActive, previewRole, previewGrievancePermission]);

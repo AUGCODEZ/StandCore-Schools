@@ -33,6 +33,7 @@ export function useWorkspaceIdentity(): WorkspaceIdentity {
   const fallbackPermissions: PermissionContext = previewPermissions ?? {
     role: previewRole,
     canAccessGrievances: false,
+    isSuperAdmin: false,
     isActive: false,
   };
 

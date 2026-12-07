@@ -17,6 +17,7 @@ export type NavRouteId =
   | 'schools'
   | 'platform-config'
   | 'relay-ai'
+  | 'feedback'
   | 'settings';
 
 export type ActiveRole = Exclude<UserRole, 'super_admin'>;

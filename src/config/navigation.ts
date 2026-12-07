@@ -98,6 +98,7 @@ export const ROUTE_PATHS: Record<NavRouteId, string> = {
   schools: '/schools',
   'platform-config': '/platform-config',
   'relay-ai': '/relay-ai',
+  feedback: '/feedback',
   settings: '/settings',
 };
 
@@ -156,6 +157,12 @@ const ROLE_ROUTE_CATALOG: Record<UserRole, NavItemConfig[]> = {
       badge: 'AI',
     },
     {
+      id: 'feedback',
+      path: ROUTE_PATHS.feedback,
+      label: 'App Feedback',
+      description: 'Report bugs, rate experience, and vote on features.',
+    },
+    {
       id: 'settings',
       path: ROUTE_PATHS.settings,
       label: 'Settings',
@@ -199,6 +206,12 @@ const ROLE_ROUTE_CATALOG: Record<UserRole, NavItemConfig[]> = {
       label: 'Relay AI',
       description: 'Draft notices and lesson communications.',
       badge: 'AI',
+    },
+    {
+      id: 'feedback',
+      path: ROUTE_PATHS.feedback,
+      label: 'App Feedback',
+      description: 'Report bugs, rate experience, and vote on features.',
     },
     {
       id: 'settings',
@@ -264,6 +277,12 @@ const ROLE_ROUTE_CATALOG: Record<UserRole, NavItemConfig[]> = {
       badge: 'AI',
     },
     {
+      id: 'feedback',
+      path: ROUTE_PATHS.feedback,
+      label: 'App Feedback',
+      description: 'Report bugs, rate experience, and vote on features.',
+    },
+    {
       id: 'settings',
       path: ROUTE_PATHS.settings,
       label: 'Settings',
@@ -315,6 +334,12 @@ const ROLE_ROUTE_CATALOG: Record<UserRole, NavItemConfig[]> = {
       badge: 'AI',
     },
     {
+      id: 'feedback',
+      path: ROUTE_PATHS.feedback,
+      label: 'App Feedback',
+      description: 'Report bugs, rate experience, and vote on features.',
+    },
+    {
       id: 'settings',
       path: ROUTE_PATHS.settings,
       label: 'School Settings',
@@ -354,6 +379,12 @@ const ROLE_ROUTE_CATALOG: Record<UserRole, NavItemConfig[]> = {
       badge: 'AI',
     },
     {
+      id: 'feedback',
+      path: ROUTE_PATHS.feedback,
+      label: 'App Feedback',
+      description: 'Report bugs, rate experience, and vote on features.',
+    },
+    {
       id: 'settings',
       path: ROUTE_PATHS.settings,
       label: 'Settings',
@@ -384,6 +415,12 @@ const ROLE_ROUTE_CATALOG: Record<UserRole, NavItemConfig[]> = {
       path: ROUTE_PATHS['platform-config'],
       label: 'Platform Config',
       description: 'Security posture and service status.',
+    },
+    {
+      id: 'feedback',
+      path: ROUTE_PATHS.feedback,
+      label: 'Feedback Centre',
+      description: 'Triage product feedback, status, and official replies.',
     },
     {
       id: 'settings',

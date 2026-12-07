@@ -4,6 +4,7 @@ import type { NavRouteId } from '../types/dashboard';
 export interface PermissionContext {
   role: UserRole;
   canAccessGrievances: boolean;
+  isSuperAdmin: boolean;
   isActive: boolean;
 }
 
@@ -19,6 +20,7 @@ export function buildPermissionContext(profile: Profile | null): PermissionConte
   return {
     role: profile.role,
     canAccessGrievances: Boolean(profile.can_access_grievances),
+    isSuperAdmin: Boolean(profile.is_super_admin),
     isActive: true,
   };
 }
@@ -40,6 +42,7 @@ export function canAccessRoute(
 
   switch (route) {
     case 'dashboard':
+    case 'feedback':
     case 'settings':
       return true;
 

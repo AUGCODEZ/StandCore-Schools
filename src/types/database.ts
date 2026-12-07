@@ -39,6 +39,21 @@ export type GrievanceStatus =
   | 'resolved'
   | 'invalid_closed';
 
+export type FeedbackCategory =
+  | 'bug_report'
+  | 'feature_request'
+  | 'ui_improvement'
+  | 'general_feedback';
+
+export type FeedbackStatus =
+  | 'open'
+  | 'under_review'
+  | 'planned'
+  | 'in_progress'
+  | 'resolved';
+
+export type FeedbackPriority = 'low' | 'medium' | 'high' | 'critical';
+
 export type Database = {
   public: {
     Tables: {
@@ -79,6 +94,7 @@ export type Database = {
           role: UserRole;
           account_status: AccountStatus;
           can_access_grievances: boolean;
+          is_super_admin: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -91,6 +107,7 @@ export type Database = {
           role?: UserRole;
           account_status?: AccountStatus;
           can_access_grievances?: boolean;
+          is_super_admin?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -103,6 +120,7 @@ export type Database = {
           role?: UserRole;
           account_status?: AccountStatus;
           can_access_grievances?: boolean;
+          is_super_admin?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -320,6 +338,166 @@ export type Database = {
           },
         ];
       };
+      app_feedback: {
+        Row: {
+          id: string;
+          tracking_code: string;
+          user_id: string;
+          school_id: string | null;
+          submitter_role: string;
+          category: FeedbackCategory;
+          title: string;
+          description: string;
+          rating: number | null;
+          status: FeedbackStatus;
+          priority: FeedbackPriority;
+          upvote_count: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          tracking_code?: string;
+          user_id?: string;
+          school_id?: string | null;
+          submitter_role?: string;
+          category: FeedbackCategory;
+          title: string;
+          description: string;
+          rating?: number | null;
+          status?: FeedbackStatus;
+          priority?: FeedbackPriority;
+          upvote_count?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          status?: FeedbackStatus;
+          priority?: FeedbackPriority;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'app_feedback_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'app_feedback_school_id_fkey';
+            columns: ['school_id'];
+            isOneToOne: false;
+            referencedRelation: 'schools';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      feedback_replies: {
+        Row: {
+          id: string;
+          feedback_id: string;
+          responder_id: string;
+          body: string;
+          is_official: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          feedback_id: string;
+          responder_id: string;
+          body: string;
+          is_official?: boolean;
+          created_at?: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: 'feedback_replies_feedback_id_fkey';
+            columns: ['feedback_id'];
+            isOneToOne: false;
+            referencedRelation: 'app_feedback';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'feedback_replies_responder_id_fkey';
+            columns: ['responder_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      feedback_votes: {
+        Row: {
+          id: string;
+          feedback_id: string;
+          user_id: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          feedback_id: string;
+          user_id: string;
+          created_at?: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: 'feedback_votes_feedback_id_fkey';
+            columns: ['feedback_id'];
+            isOneToOne: false;
+            referencedRelation: 'app_feedback';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'feedback_votes_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      feedback_attachments: {
+        Row: {
+          id: string;
+          feedback_id: string;
+          uploader_id: string;
+          storage_path: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          feedback_id: string;
+          uploader_id: string;
+          storage_path: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          created_at?: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: 'feedback_attachments_feedback_id_fkey';
+            columns: ['feedback_id'];
+            isOneToOne: false;
+            referencedRelation: 'app_feedback';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'feedback_attachments_uploader_id_fkey';
+            columns: ['uploader_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -340,6 +518,14 @@ export type Database = {
         Returns: boolean;
       };
       is_super_admin: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      is_platform_super_admin: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      current_user_is_super_admin_flag: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
       };
@@ -367,6 +553,26 @@ export type Database = {
         Args: { p_reporter_hash: string };
         Returns: Database['public']['Tables']['grievance_history']['Row'][];
       };
+      get_app_feedback_feed: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          tracking_code: string;
+          category: FeedbackCategory;
+          title: string;
+          description: string;
+          rating: number | null;
+          status: FeedbackStatus;
+          priority: FeedbackPriority;
+          upvote_count: number;
+          submitter_role: string;
+          is_mine: boolean;
+          has_voted: boolean;
+          school_code: string | null;
+          created_at: string;
+          updated_at: string;
+        }[];
+      };
     };
     Enums: {
       user_role: UserRole;
@@ -374,6 +580,9 @@ export type Database = {
       enrollment_status: EnrollmentStatus;
       grievance_category: GrievanceCategory;
       grievance_status: GrievanceStatus;
+      feedback_category: FeedbackCategory;
+      feedback_status: FeedbackStatus;
+      feedback_priority: FeedbackPriority;
     };
     CompositeTypes: Record<string, never>;
   };
@@ -404,3 +613,15 @@ export type GrievanceUpdate = PublicSchema['Tables']['grievances']['Update'];
 
 export type GrievanceHistoryEntry = PublicSchema['Tables']['grievance_history']['Row'];
 export type GrievanceHistoryInsert = PublicSchema['Tables']['grievance_history']['Insert'];
+
+export type AppFeedback = PublicSchema['Tables']['app_feedback']['Row'];
+export type AppFeedbackInsert = PublicSchema['Tables']['app_feedback']['Insert'];
+export type AppFeedbackUpdate = PublicSchema['Tables']['app_feedback']['Update'];
+
+export type FeedbackReply = PublicSchema['Tables']['feedback_replies']['Row'];
+export type FeedbackReplyInsert = PublicSchema['Tables']['feedback_replies']['Insert'];
+
+export type FeedbackVote = PublicSchema['Tables']['feedback_votes']['Row'];
+export type FeedbackAttachment = PublicSchema['Tables']['feedback_attachments']['Row'];
+export type FeedbackFeedItem =
+  PublicSchema['Functions']['get_app_feedback_feed']['Returns'][number];
