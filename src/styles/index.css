@@ -31,6 +31,22 @@
     @apply bg-[#FAFAFA] text-[#09090B] transition-colors duration-200 ease-out dark:bg-[#09090B] dark:text-[#FAFAFA];
   }
 
+  /* Hide scrollbars across all pages, tabs, and containers while keeping scroll/swipe gestures active */
+  html,
+  body,
+  * {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
   header,
   aside,
   main,
