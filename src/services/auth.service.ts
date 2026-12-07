@@ -1,12 +1,13 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
-import {
-  setRememberSessionPreference,
-  useSchoolAuthEdgeFunction,
-} from '../lib/supabase';
+import { setRememberSessionPreference } from '../lib/supabase';
 import type { Profile } from '../types/database';
 import { fail, ok, requireSupabaseClient, type ServiceResult } from './base';
 import { getCurrentUserProfile } from './profiles.service';
 import { getSchoolById } from './schools.service';
+
+export const DEFAULT_DEMO_SCHOOL_CODE = 'SCH-TEST';
+
+export type SelfServeRole = 'student' | 'teacher';
 
 export interface SignInCredentials {
   schoolCode: string;
@@ -20,15 +21,31 @@ export interface SignInResult {
   user: User;
 }
 
-const GENERIC_CREDENTIALS_ERROR =
-  'Invalid school credentials. Check your School ID, User ID, and password.';
+export interface SignUpCredentials {
+  fullName: string;
+  email: string;
+  password: string;
+  role: SelfServeRole;
+  schoolCode?: string;
+  rememberSession?: boolean;
+}
 
-function isEmailFormat(value: string): boolean {
+export interface SignUpResult {
+  user: User;
+  session: Session | null;
+  needsEmailConfirmation: boolean;
+  schoolCodeUsed: string;
+}
+
+const GENERIC_CREDENTIALS_ERROR =
+  'Invalid credentials. Check your email or User ID, School ID, and password.';
+
+export function isEmailFormat(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 /**
- * Signs in a user with school-issued credentials or school email.
+ * Signs in a user with email + password (School ID optional) or school-issued User ID + School ID.
  * Never performs unauthenticated table lookups or leaks account enumeration.
  */
 export async function signIn(
@@ -47,15 +64,13 @@ export async function signIn(
 
   setRememberSessionPreference(credentials.rememberSession);
 
-  // Route through Edge Function when schoolCode is supplied or a non-email User ID is used.
-  // Allows Platform Super Admins (school_id IS NULL) to authenticate via email without a school code.
-  if (
-    (useSchoolAuthEdgeFunction && schoolCode.length > 0) ||
-    !isEmailFormat(userIdentifier)
-  ) {
+  // Route through Edge Function only for non-email school User IDs (e.g., STU-001),
+  // which always require a School ID. Email sign-ins authenticate directly via Supabase Auth
+  // with School ID optional (supporting both regular users and school-less super admins).
+  if (!isEmailFormat(userIdentifier)) {
     if (!schoolCode) {
       return fail(
-        'School ID is required when signing in with a school-issued user ID.',
+        'School ID is required when signing in with a school-issued User ID.',
         'VALIDATION_ERROR',
       );
     }
@@ -76,7 +91,7 @@ export async function signIn(
       const status = (error as { context?: { status?: number } }).context?.status;
       if (status === 404 || error.name === 'FunctionsFetchError') {
         return fail(
-          'School User ID login requires deploying the school-auth-login Edge Function. Please sign in with your school email address instead.',
+          'School User ID login requires the school-auth-login service. Sign in with your email address instead.',
           'EDGE_FUNCTION_UNAVAILABLE',
         );
       }
@@ -113,14 +128,14 @@ export async function signIn(
   if (authError || !authData.session || !authData.user) {
     if (authError?.message?.toLowerCase().includes('email not confirmed')) {
       return fail(
-        'This email address is not confirmed yet. Check your inbox or confirm the user in Supabase Authentication.',
+        'This email address is not confirmed yet. Check your inbox or confirm the account before signing in.',
         'EMAIL_NOT_CONFIRMED',
       );
     }
     return fail(GENERIC_CREDENTIALS_ERROR, 'INVALID_CREDENTIALS');
   }
 
-  // Post-auth tenant verification using only the authenticated user's own RLS-scoped profile.
+  // Optional post-auth tenant verification when caller explicitly typed a School ID.
   if (schoolCode) {
     const profileResult = await getCurrentUserProfile();
     if (!profileResult.error) {
@@ -142,6 +157,99 @@ export async function signIn(
   return ok({
     session: authData.session,
     user: authData.user,
+  });
+}
+
+/**
+ * Self-serve registration for student and teacher accounts.
+ * School Code defaults to the active demo campus when omitted.
+ * Database trigger strictly enforces role allowlist and blocks privilege escalation.
+ */
+export async function signUp(
+  credentials: SignUpCredentials,
+): Promise<ServiceResult<SignUpResult>> {
+  const client = requireSupabaseClient();
+  if (client.error) return client;
+
+  const fullName = credentials.fullName.trim();
+  const normalizedEmail = credentials.email.trim().toLowerCase();
+  const rawSchoolCode = (credentials.schoolCode ?? '').trim();
+  const effectiveSchoolCode = rawSchoolCode || DEFAULT_DEMO_SCHOOL_CODE;
+  const safeRole: SelfServeRole = credentials.role === 'teacher' ? 'teacher' : 'student';
+
+  if (fullName.length < 2) {
+    return fail('Please enter your full name.', 'VALIDATION_ERROR');
+  }
+  if (!isEmailFormat(normalizedEmail)) {
+    return fail('Please enter a valid email address.', 'VALIDATION_ERROR');
+  }
+
+  const passwordError = validatePasswordStrength(credentials.password);
+  if (passwordError) {
+    return fail(passwordError, 'VALIDATION_ERROR');
+  }
+
+  setRememberSessionPreference(credentials.rememberSession ?? true);
+
+  const emailRedirectTo =
+    typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined;
+
+  const { data, error } = await client.data.auth.signUp({
+    email: normalizedEmail,
+    password: credentials.password,
+    options: {
+      emailRedirectTo,
+      data: {
+        full_name: fullName,
+        role: safeRole,
+        school_code: effectiveSchoolCode,
+      },
+    },
+  });
+
+  if (error) {
+    const lowerMsg = error.message.toLowerCase();
+    if (
+      lowerMsg.includes('invalid school code') ||
+      lowerMsg.includes('database error saving new user')
+    ) {
+      return fail(
+        `Invalid School Code "${effectiveSchoolCode}". Verify your School ID or leave it blank to join the demo school (${DEFAULT_DEMO_SCHOOL_CODE}).`,
+        'INVALID_SCHOOL_CODE',
+      );
+    }
+    if (lowerMsg.includes('already registered') || lowerMsg.includes('already exists')) {
+      return fail(
+        'An account with this email already exists. Try signing in or resetting your password.',
+        'ALREADY_REGISTERED',
+      );
+    }
+    if (error.status === 429 || lowerMsg.includes('rate limit')) {
+      return fail(
+        'Too many signup attempts right now. Please wait a minute and try again.',
+        'RATE_LIMITED',
+      );
+    }
+    return fail(error.message || 'Unable to create account right now.', error.code);
+  }
+
+  if (!data.user) {
+    return fail('Unable to create account. Please try again.', 'SIGNUP_FAILED');
+  }
+
+  // Supabase returns an empty identities array when signing up with an already-confirmed email.
+  if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    return fail(
+      'An account with this email already exists. Try signing in or resetting your password.',
+      'ALREADY_REGISTERED',
+    );
+  }
+
+  return ok({
+    user: data.user,
+    session: data.session ?? null,
+    needsEmailConfirmation: !data.session,
+    schoolCodeUsed: effectiveSchoolCode,
   });
 }
 

@@ -25,7 +25,9 @@ import {
   refreshSession as refreshSupabaseSession,
   signIn as signInService,
   signOut as signOutService,
+  signUp as signUpService,
   type SignInCredentials,
+  type SignUpCredentials,
 } from '../services';
 import type {
   AcademicYear,
@@ -61,6 +63,11 @@ interface AuthContextValue {
   sessionExpired: boolean;
   clearSessionExpired: () => void;
   signIn: (credentials: SignInCredentials) => Promise<{ error: string | null }>;
+  signUp: (credentials: SignUpCredentials) => Promise<{
+    error: string | null;
+    needsEmailConfirmation?: boolean;
+    schoolCodeUsed?: string;
+  }>;
   signOut: () => Promise<void>;
   refreshSession: () => Promise<void>;
   reloadProfile: () => Promise<void>;
@@ -290,6 +297,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const signUp = useCallback(
+    async (
+      credentials: SignUpCredentials,
+    ): Promise<{
+      error: string | null;
+      needsEmailConfirmation?: boolean;
+      schoolCodeUsed?: string;
+    }> => {
+      setSessionExpired(false);
+      const result = await signUpService(credentials);
+      if (result.error) {
+        return { error: result.error.message };
+      }
+      setIsRecoveryMode(false);
+      return {
+        error: null,
+        needsEmailConfirmation: result.data.needsEmailConfirmation,
+        schoolCodeUsed: result.data.schoolCodeUsed,
+      };
+    },
+    [],
+  );
+
   const signOut = useCallback(async () => {
     manualSignOutRef.current = true;
     await signOutService();
@@ -376,6 +406,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionExpired,
       clearSessionExpired,
       signIn,
+      signUp,
       signOut,
       refreshSession,
       reloadProfile,
@@ -401,6 +432,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionExpired,
       clearSessionExpired,
       signIn,
+      signUp,
       signOut,
       refreshSession,
       reloadProfile,

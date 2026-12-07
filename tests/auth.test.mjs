@@ -1012,3 +1012,81 @@ test('Sidebar renders Feedback nav item and maps every route ID without undefine
   );
   assert.equal(sidebarHtml.includes('Primary navigation'), true);
 });
+
+test('self-serve registration validation, optional school code email login, and SQL trigger hardening', async () => {
+  const emailWithoutSchool = await authServiceMod.signIn({
+    schoolCode: '',
+    userIdentifier: 'nonexistent.user@example.invalid',
+    password: 'ValidPassword123',
+    rememberSession: false,
+  });
+  assert.notEqual(
+    emailWithoutSchool.error?.code,
+    'VALIDATION_ERROR',
+    'Email sign-in must not require a schoolCode',
+  );
+
+  const missingName = await authServiceMod.signUp({
+    fullName: 'A',
+    email: 'newuser@example.com',
+    password: 'ValidPassword123',
+    role: 'student',
+    schoolCode: '',
+  });
+  assert.equal(missingName.error?.code, 'VALIDATION_ERROR');
+
+  const badEmail = await authServiceMod.signUp({
+    fullName: 'Aarav Sharma',
+    email: 'not-an-email',
+    password: 'ValidPassword123',
+    role: 'teacher',
+    schoolCode: '',
+  });
+  assert.equal(badEmail.error?.code, 'VALIDATION_ERROR');
+
+  const weakPass = await authServiceMod.signUp({
+    fullName: 'Aarav Sharma',
+    email: 'aarav@example.com',
+    password: 'weak',
+    role: 'student',
+    schoolCode: '',
+  });
+  assert.equal(weakPass.error?.code, 'VALIDATION_ERROR');
+
+  const migrationSql = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/migrations/202612070007_self_serve_registration.sql'),
+    'utf8',
+  );
+  assert.equal(migrationSql.includes('CREATE OR REPLACE FUNCTION public.handle_new_auth_user()'), true);
+  assert.equal(migrationSql.includes('public.student_user_id_seq'), true);
+  assert.equal(migrationSql.includes('public.teacher_user_id_seq'), true);
+  assert.equal(migrationSql.includes("'STU-'"), true);
+  assert.equal(migrationSql.includes("'TCH-'"), true);
+  assert.equal(migrationSql.includes("'active'::public.account_status"), true);
+  assert.equal(migrationSql.includes("IF requested_role_raw = 'teacher' THEN"), true);
+  assert.equal(migrationSql.includes('false,\n    false'), true);
+
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const signInMod = await server.ssrLoadModule('/src/pages/auth/SignInPage.tsx');
+
+  const signInHtml = renderToStaticMarkup(
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(
+          devCtxMod.DevPreviewProvider,
+          null,
+          React.createElement(signInMod.SignInPage, { onNavigateForgotPassword: () => {} }),
+        ),
+      ),
+    ),
+  );
+  assert.equal(signInHtml.includes('Sign In'), true);
+  assert.equal(signInHtml.includes('Sign Up'), true);
+  assert.equal(signInHtml.includes('Optional with email'), true);
+});

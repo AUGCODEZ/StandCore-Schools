@@ -4,15 +4,21 @@ export {
 } from './base';
 
 export {
+  DEFAULT_DEMO_SCHOOL_CODE,
   getCurrentSession,
   getCurrentUser,
+  isEmailFormat,
   listenToAuthChanges,
   refreshSession,
   requestPasswordReset,
+  type SelfServeRole,
   signIn,
   type SignInCredentials,
   type SignInResult,
   signOut,
+  signUp,
+  type SignUpCredentials,
+  type SignUpResult,
   updatePassword,
   validatePasswordStrength,
 } from './auth.service';
