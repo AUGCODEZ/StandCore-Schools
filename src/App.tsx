@@ -126,10 +126,11 @@ function ApplicationRouter() {
     );
   }
 
-  // 3. Non-active authenticated account states (pending, suspended, inactive).
+  // 3. Non-active authenticated account or suspended school states.
   if (
     authStatus === 'pending_approval' ||
     authStatus === 'suspended' ||
+    authStatus === 'school_suspended' ||
     authStatus === 'inactive'
   ) {
     return <AccountStatusGatePage status={authStatus} />;

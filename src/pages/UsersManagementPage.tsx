@@ -14,10 +14,11 @@ import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import { feedbackVariants } from '../lib/motion';
 import {
   listSchoolProfiles,
+  listSchools,
   provisionSchoolAccount,
   updateSchoolUserProfile,
 } from '../services';
-import type { AccountStatus, Profile, UserRole } from '../types/database';
+import type { AccountStatus, Profile, School, UserRole } from '../types/database';
 import { AnimatedTabs } from '../components/ui/AnimatedTabs';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -28,11 +29,15 @@ const USER_TABS = ['Directory', 'Provision Account', 'Bulk CSV'] as const;
 
 export function UsersManagementPage() {
   const { school, profile } = useAuth();
-  const { activeRole, canMutateRealData, isPreviewActive } = useWorkspaceIdentity();
+  const { activeRole, permissions, canMutateRealData, isPreviewActive } =
+    useWorkspaceIdentity();
+  const isPlatformSuperAdmin = permissions.isSuperAdmin === true;
 
   const [activeTab, setActiveTab] =
     useState<(typeof USER_TABS)[number]>('Directory');
   const [profilesList, setProfilesList] = useState<Profile[]>([]);
+  const [schoolsList, setSchoolsList] = useState<School[]>([]);
+  const [selectedSchoolId, setSelectedSchoolId] = useState<string>('');
   const [isLoadingList, setIsLoadingList] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
 
@@ -46,27 +51,48 @@ export function UsersManagementPage() {
   const [provisionSuccess, setProvisionSuccess] = useState<string | null>(null);
   const [provisionError, setProvisionError] = useState<string | null>(null);
 
+  const effectiveSchoolId = isPlatformSuperAdmin
+    ? selectedSchoolId || school?.id || ''
+    : school?.id || '';
+
+  useEffect(() => {
+    if (!canMutateRealData || !isPlatformSuperAdmin) {
+      setSchoolsList([]);
+      return;
+    }
+    void listSchools().then((result) => {
+      if (!result.error) {
+        setSchoolsList(result.data);
+        setSelectedSchoolId((prev) => prev || school?.id || result.data[0]?.id || '');
+      }
+    });
+  }, [canMutateRealData, isPlatformSuperAdmin, school?.id]);
+
   const loadProfiles = useCallback(async () => {
-    if (!canMutateRealData || !school?.id) {
+    if (!canMutateRealData || !effectiveSchoolId) {
       setProfilesList([]);
       return;
     }
     setIsLoadingList(true);
     setListError(null);
-    const result = await listSchoolProfiles(school.id);
+    const result = await listSchoolProfiles(effectiveSchoolId);
     setIsLoadingList(false);
     if (result.error) {
       setListError(result.error.message);
       return;
     }
     setProfilesList(result.data);
-  }, [canMutateRealData, school?.id]);
+  }, [canMutateRealData, effectiveSchoolId]);
 
   useEffect(() => {
     void loadProfiles();
   }, [loadProfiles]);
 
-  if (activeRole !== 'administrator' && activeRole !== 'super_admin') {
+  if (
+    activeRole !== 'administrator' &&
+    activeRole !== 'super_admin' &&
+    !isPlatformSuperAdmin
+  ) {
     return (
       <Card className="mx-auto max-w-xl space-y-2.5">
         <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
@@ -98,7 +124,7 @@ export function UsersManagementPage() {
       schoolUserId: schoolUserId || undefined,
       temporaryPassword,
       role,
-      schoolId: activeRole === 'super_admin' ? undefined : school?.id,
+      schoolId: effectiveSchoolId || undefined,
       canAccessGrievances:
         (role === 'counsellor' || role === 'administrator' || role === 'principal') &&
         canAccessGrievances,
@@ -136,23 +162,41 @@ export function UsersManagementPage() {
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
-            {activeRole === 'super_admin' ? 'Tenant Accounts' : 'School Users'}
+            {isPlatformSuperAdmin || activeRole === 'super_admin'
+              ? 'Tenant Accounts'
+              : 'School Users'}
           </h2>
           <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
             School-issued user accounts, roles, and access status.
           </p>
         </div>
 
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => void loadProfiles()}
-          isLoading={isLoadingList}
-          disabled={!canMutateRealData}
-        >
-          <RefreshCw className="h-3 w-3" aria-hidden="true" />
-          Refresh
-        </Button>
+        <div className="flex items-center gap-2">
+          {isPlatformSuperAdmin && schoolsList.length > 0 && (
+            <select
+              aria-label="Filter by school"
+              value={effectiveSchoolId}
+              onChange={(e) => setSelectedSchoolId(e.target.value)}
+              className="h-8 rounded-md border border-zinc-200 bg-white px-2.5 text-xs text-zinc-900 focus:border-zinc-400 focus:outline-none dark:border-[#27272A] dark:bg-[#111113] dark:text-[#FAFAFA]"
+            >
+              {schoolsList.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.school_code} — {item.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void loadProfiles()}
+            isLoading={isLoadingList}
+            disabled={!canMutateRealData}
+          >
+            <RefreshCw className="h-3 w-3" aria-hidden="true" />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       <AnimatedTabs
@@ -330,7 +374,7 @@ export function UsersManagementPage() {
                   <option value="teacher">Teacher</option>
                   <option value="counsellor">Counsellor</option>
                   <option value="administrator">Administrator</option>
-                  {activeRole === 'super_admin' && (
+                  {(isPlatformSuperAdmin || activeRole === 'super_admin') && (
                     <option value="principal">Principal</option>
                   )}
                 </select>

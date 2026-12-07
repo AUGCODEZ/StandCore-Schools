@@ -88,7 +88,18 @@ export async function signIn(
     });
 
     if (error) {
-      const status = (error as { context?: { status?: number } }).context?.status;
+      const ctx = (error as {
+        context?: { status?: number; json?: () => Promise<{ error?: string; code?: string }> };
+      }).context;
+      const status = ctx?.status;
+      if (status === 403) {
+        const errPayload = await ctx?.json?.().catch(() => null);
+        return fail(
+          errPayload?.error ??
+            'This school campus is currently suspended. Contact your StandCore platform administrator.',
+          errPayload?.code ?? 'SCHOOL_SUSPENDED',
+        );
+      }
       if (status === 404 || error.name === 'FunctionsFetchError') {
         return fail(
           'School User ID login requires the school-auth-login service. Sign in with your email address instead.',

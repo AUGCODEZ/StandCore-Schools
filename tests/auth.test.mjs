@@ -132,8 +132,13 @@ test('role-based route access enforces strict isolation and explicit grievance p
     true,
   );
 
+  const unflaggedSuperRolePerms = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'super_admin', school_id: null, is_super_admin: false }),
+  );
+  assert.equal(permissionsMod.canAccessRoute('schools', unflaggedSuperRolePerms), false);
+
   const superAdminPerms = permissionsMod.buildPermissionContext(
-    makeProfile({ role: 'super_admin', school_id: null }),
+    makeProfile({ role: 'super_admin', school_id: null, is_super_admin: true }),
   );
   assert.equal(permissionsMod.canAccessRoute('schools', superAdminPerms), true);
   assert.equal(permissionsMod.canAccessRoute('platform-config', superAdminPerms), true);
@@ -1089,4 +1094,80 @@ test('self-serve registration validation, optional school code email login, and 
   assert.equal(signInHtml.includes('Sign In'), true);
   assert.equal(signInHtml.includes('Sign Up'), true);
   assert.equal(signInHtml.includes('Optional with email'), true);
+});
+
+test('Phase 2 multi-tenant schools migration, edge functions, suspension gate, and Super Admin console', async () => {
+  const schoolsSql = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/migrations/202612070008_multi_tenant_schools.sql'),
+    'utf8',
+  );
+  assert.equal(schoolsSql.includes("CREATE TYPE public.school_status AS ENUM ('pilot', 'active', 'suspended')"), true);
+  assert.equal(schoolsSql.includes('guard_school_sensitive_fields()'), true);
+  assert.equal(schoolsSql.includes('public.is_platform_super_admin()'), true);
+  assert.equal(schoolsSql.includes('CREATE OR REPLACE FUNCTION public.get_platform_schools_overview()'), true);
+  assert.equal(schoolsSql.includes('FROM public.grievances'), false);
+  assert.equal(schoolsSql.includes('JOIN public.grievances'), false);
+  assert.equal(schoolsSql.includes('FROM public.grievance_history'), false);
+  assert.equal(schoolsSql.includes('CREATE POLICY grievances_'), false);
+  assert.equal(schoolsSql.includes('target_school_status = \'suspended\'::public.school_status'), true);
+
+  const loginFn = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/functions/school-auth-login/index.ts'),
+    'utf8',
+  );
+  assert.equal(loginFn.includes("school.status === 'suspended'"), true);
+  assert.equal(loginFn.includes('SCHOOL_SUSPENDED'), true);
+
+  const provisionFn = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/functions/admin-provision-user/index.ts'),
+    'utf8',
+  );
+  assert.equal(provisionFn.includes('actorProfile?.is_super_admin'), true);
+  assert.equal(provisionFn.includes("principal: 'PRI'"), true);
+  assert.equal(provisionFn.includes("administrator: 'ADM'"), true);
+  assert.equal(provisionFn.includes('is_super_admin: false'), true);
+
+  const schoolsSvc = await server.ssrLoadModule('/src/services/schools.service.ts');
+  const badName = await schoolsSvc.createSchool({
+    name: '   ',
+    schoolCode: 'SCH-OK',
+    preferredLanguage: 'en',
+  });
+  assert.equal(badName.error?.code, 'VALIDATION_ERROR');
+
+  const badCode = await schoolsSvc.createSchool({
+    name: 'Valid School',
+    schoolCode: 'BAD CODE!',
+    preferredLanguage: 'en',
+  });
+  assert.equal(badCode.error?.code, 'VALIDATION_ERROR');
+
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const statusMod = await server.ssrLoadModule('/src/pages/auth/AccountStatusGatePage.tsx');
+  const schoolsPageMod = await server.ssrLoadModule('/src/pages/SchoolsManagementPage.tsx');
+
+  const wrap = (node) =>
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(devCtxMod.DevPreviewProvider, null, node),
+      ),
+    );
+
+  const schoolSuspendedHtml = renderToStaticMarkup(
+    wrap(React.createElement(statusMod.AccountStatusGatePage, { status: 'school_suspended' })),
+  );
+  assert.equal(schoolSuspendedHtml.includes('SCHOOL SUSPENDED'), true);
+  assert.equal(schoolSuspendedHtml.includes('School access suspended'), true);
+
+  const nonAdminSchoolsHtml = renderToStaticMarkup(
+    wrap(React.createElement(schoolsPageMod.SchoolsManagementPage)),
+  );
+  assert.equal(nonAdminSchoolsHtml.includes('Platform Super Admin Only'), true);
+  assert.equal(nonAdminSchoolsHtml.includes('Onboard School'), false);
 });

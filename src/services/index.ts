@@ -25,10 +25,16 @@ export {
 
 export {
   createSchool,
+  getPlatformSchoolsOverview,
   getSchoolByCode,
   getSchoolById,
   listSchools,
+  type OnboardSchoolInput,
+  type PlatformSchoolOverview,
+  type SchoolStatus,
+  setSchoolStatus,
   updateSchool,
+  type UpdateSchoolMetadataInput,
 } from './schools.service';
 
 export {

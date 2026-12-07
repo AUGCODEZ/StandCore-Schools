@@ -434,7 +434,18 @@ const ROLE_ROUTE_CATALOG: Record<UserRole, NavItemConfig[]> = {
 export function getNavigationForPermissions(
   permissions: PermissionContext,
 ): NavItemConfig[] {
-  const catalog = ROLE_ROUTE_CATALOG[permissions.role] ?? [];
+  const catalog = [...(ROLE_ROUTE_CATALOG[permissions.role] ?? [])];
+  if (
+    permissions.isSuperAdmin &&
+    !catalog.some((item) => item.id === 'schools')
+  ) {
+    catalog.splice(1, 0, {
+      id: 'schools',
+      path: ROUTE_PATHS.schools,
+      label: 'Schools',
+      description: 'Register, monitor telemetry, and manage school tenants.',
+    });
+  }
   return catalog.filter((item) => canAccessRoute(item.id, permissions));
 }
 

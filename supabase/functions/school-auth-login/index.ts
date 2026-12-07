@@ -60,15 +60,26 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  // 1. Resolve school strictly on the server.
+  // 1. Resolve school strictly on the server and block suspended campuses.
   const { data: school, error: schoolError } = await adminClient
     .from('schools')
-    .select('id, school_code')
+    .select('id, school_code, status')
     .ilike('school_code', schoolCode)
     .maybeSingle();
 
   if (schoolError || !school) {
     return jsonResponse({ error: GENERIC_AUTH_ERROR }, 401);
+  }
+
+  if (school.status === 'suspended') {
+    return jsonResponse(
+      {
+        error:
+          'This school campus is currently suspended. Contact your StandCore platform administrator.',
+        code: 'SCHOOL_SUSPENDED',
+      },
+      403,
+    );
   }
 
   // 2. Resolve profile within that exact school by school_user_id or email.

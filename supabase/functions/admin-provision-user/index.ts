@@ -1,6 +1,6 @@
 // StandCore Schools — School-Authorised Account Provisioning Edge Function
-// Allows authenticated active administrators, principals, and super_admins to
-// provision school accounts safely without exposing service_role keys to the client.
+// Allows active Platform Super Admins (is_super_admin = true) to provision initial principals/admins
+// for any valid school, and active school admins/principals to provision strictly inside their school.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -18,11 +18,46 @@ const ALLOWED_SCHOOL_ROLES = new Set([
   'principal',
 ]);
 
+const ROLE_USER_ID_PREFIX: Record<string, string> = {
+  principal: 'PRI',
+  administrator: 'ADM',
+  counsellor: 'COU',
+  teacher: 'TCH',
+  student: 'STU',
+};
+
 function jsonResponse(body: Record<string, unknown>, status: number): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
+}
+
+async function generateNextSchoolUserId(
+  adminClient: ReturnType<typeof createClient>,
+  schoolId: string,
+  role: string,
+): Promise<string> {
+  const prefix = ROLE_USER_ID_PREFIX[role] ?? 'USR';
+  const { data: existing } = await adminClient
+    .from('profiles')
+    .select('school_user_id')
+    .eq('school_id', schoolId)
+    .ilike('school_user_id', `${prefix}-%`);
+
+  let maxNum = 1000;
+  for (const row of existing ?? []) {
+    const rawId = (row as { school_user_id?: string | null }).school_user_id ?? '';
+    const match = new RegExp(`^${prefix}-(\\d+)$`, 'i').exec(rawId);
+    if (match) {
+      const parsed = Number.parseInt(match[1], 10);
+      if (Number.isFinite(parsed) && parsed > maxNum) {
+        maxNum = parsed;
+      }
+    }
+  }
+
+  return `${prefix}-${maxNum + 1}`;
 }
 
 Deno.serve(async (req) => {
@@ -64,15 +99,18 @@ Deno.serve(async (req) => {
 
   const { data: actorProfile, error: actorError } = await adminClient
     .from('profiles')
-    .select('id, school_id, role, account_status')
+    .select('id, school_id, role, account_status, is_super_admin')
     .eq('id', userData.user.id)
     .maybeSingle();
+
+  const isPlatformSuperAdmin = Boolean(actorProfile?.is_super_admin);
 
   if (
     actorError ||
     !actorProfile ||
     actorProfile.account_status !== 'active' ||
-    !['administrator', 'principal', 'super_admin'].includes(actorProfile.role)
+    (!isPlatformSuperAdmin &&
+      !['administrator', 'principal'].includes(actorProfile.role))
   ) {
     return jsonResponse({ error: 'Insufficient permissions.' }, 403);
   }
@@ -96,8 +134,8 @@ Deno.serve(async (req) => {
   const email = (body.email ?? '').trim().toLowerCase();
   const temporaryPassword = body.temporaryPassword ?? '';
   const fullName = (body.fullName ?? '').trim();
-  const schoolUserId = body.schoolUserId?.trim() || null;
-  const requestedRole = (body.role ?? 'student').trim();
+  const requestedSchoolUserId = body.schoolUserId?.trim() || null;
+  const requestedRole = (body.role ?? 'student').trim().toLowerCase();
 
   if (!email || temporaryPassword.length < 10 || !fullName) {
     return jsonResponse(
@@ -107,22 +145,25 @@ Deno.serve(async (req) => {
   }
 
   // Enforce strict role boundaries: never trust arbitrary elevation.
-  const isSuperAdmin = actorProfile.role === 'super_admin';
-  if (requestedRole === 'super_admin' && !isSuperAdmin) {
+  if (requestedRole === 'super_admin' && !isPlatformSuperAdmin) {
     return jsonResponse({ error: 'Cannot assign super_admin role.' }, 403);
   }
-  if (!isSuperAdmin && !ALLOWED_SCHOOL_ROLES.has(requestedRole)) {
+  if (requestedRole !== 'super_admin' && !ALLOWED_SCHOOL_ROLES.has(requestedRole)) {
     return jsonResponse({ error: 'Invalid role selection.' }, 400);
   }
-  if (requestedRole === 'principal' && actorProfile.role === 'administrator') {
+  if (
+    requestedRole === 'principal' &&
+    !isPlatformSuperAdmin &&
+    actorProfile.role === 'administrator'
+  ) {
     return jsonResponse(
-      { error: 'Only a principal or super_admin can provision a principal account.' },
+      { error: 'Only an active principal or Platform Super Admin can provision a principal account.' },
       403,
     );
   }
 
-  // Enforce school isolation: school admins can ONLY provision inside their own school.
-  const targetSchoolId = isSuperAdmin
+  // Enforce school isolation: school admins stay inside their school; Platform Super Admins target explicit schoolId.
+  const targetSchoolId = isPlatformSuperAdmin
     ? body.schoolId?.trim() || null
     : actorProfile.school_id;
 
@@ -130,12 +171,45 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Target school_id is required.' }, 400);
   }
 
-  const canAccessGrievances =
-    Boolean(body.canAccessGrievances) &&
-    ['counsellor', 'administrator', 'principal', 'super_admin'].includes(requestedRole) &&
-    (actorProfile.role === 'principal' || isSuperAdmin);
+  if (targetSchoolId) {
+    const { data: targetSchool, error: schoolLookupError } = await adminClient
+      .from('schools')
+      .select('id, status')
+      .eq('id', targetSchoolId)
+      .maybeSingle();
 
-  // 2. Create Supabase Auth user (trigger creates pending profile, then we promote atomically).
+    if (schoolLookupError || !targetSchool) {
+      return jsonResponse({ error: 'Target school not found.' }, 400);
+    }
+
+    if (!isPlatformSuperAdmin && targetSchool.status === 'suspended') {
+      return jsonResponse(
+        { error: 'Cannot provision accounts while this school campus is suspended.' },
+        403,
+      );
+    }
+  }
+
+  // Principals default to grievance access enabled; administrators/counsellors follow explicit flag when authorized.
+  const canGrantGrievances =
+    isPlatformSuperAdmin || actorProfile.role === 'principal';
+
+  const canAccessGrievances =
+    requestedRole === 'principal'
+      ? body.canAccessGrievances !== undefined
+        ? Boolean(body.canAccessGrievances)
+        : true
+      : Boolean(body.canAccessGrievances) &&
+        canGrantGrievances &&
+        ['counsellor', 'administrator', 'super_admin'].includes(requestedRole);
+
+  const resolvedSchoolUserId =
+    requestedSchoolUserId ||
+    (targetSchoolId && requestedRole !== 'super_admin'
+      ? await generateNextSchoolUserId(adminClient, targetSchoolId, requestedRole)
+      : null);
+
+  // 2. Create Supabase Auth user (trigger creates baseline profile, then we promote atomically).
   const { data: createdAuth, error: createError } =
     await adminClient.auth.admin.createUser({
       email,
@@ -151,17 +225,18 @@ Deno.serve(async (req) => {
     );
   }
 
-  // 3. Assign verified school_id, school_user_id, role, and active status.
+  // 3. Assign verified school_id, school_user_id, role, active status, and force is_super_admin = false.
   const { data: provisionedProfile, error: updateError } = await adminClient
     .from('profiles')
     .update({
       school_id: targetSchoolId,
-      school_user_id: schoolUserId,
+      school_user_id: resolvedSchoolUserId,
       full_name: fullName,
       email,
       role: requestedRole,
       account_status: 'active',
       can_access_grievances: canAccessGrievances,
+      is_super_admin: false,
     })
     .eq('id', createdAuth.user.id)
     .select('*')

@@ -45,6 +45,7 @@ export type AuthStatus =
   | 'password_recovery'
   | 'pending_approval'
   | 'suspended'
+  | 'school_suspended'
   | 'inactive'
   | 'authenticated';
 
@@ -100,6 +101,7 @@ function isRecoveryUrl(): boolean {
 function resolveAuthStatus(
   session: Session | null,
   profile: Profile | null,
+  school: School | null,
   isRecoveryMode: boolean,
 ): AuthStatus {
   if (!session) {
@@ -117,11 +119,16 @@ function resolveAuthStatus(
   if (profile.account_status === 'inactive') {
     return 'inactive';
   }
+  const isPlatformOperator =
+    Boolean(profile.is_super_admin) || profile.role === 'super_admin';
   if (
     profile.account_status === 'pending' ||
-    (profile.role !== 'super_admin' && !profile.school_id)
+    (!isPlatformOperator && !profile.school_id)
   ) {
     return 'pending_approval';
+  }
+  if (!isPlatformOperator && profile.school_id && school?.status === 'suspended') {
+    return 'school_suspended';
   }
   return 'authenticated';
 }
@@ -375,8 +382,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isLoading) {
       return 'loading';
     }
-    return resolveAuthStatus(session, profile, isRecoveryMode);
-  }, [isLoading, session, profile, isRecoveryMode]);
+    return resolveAuthStatus(session, profile, school, isRecoveryMode);
+  }, [isLoading, session, profile, school, isRecoveryMode]);
 
   const permissions = useMemo(() => {
     if (authStatus !== 'authenticated') {

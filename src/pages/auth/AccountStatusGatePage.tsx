@@ -1,11 +1,14 @@
-import { Clock, LogOut, RefreshCw, ShieldAlert, UserX } from 'lucide-react';
+import { Building2, Clock, LogOut, RefreshCw, ShieldAlert, UserX } from 'lucide-react';
 import { useAuth, type AuthStatus } from '../../context/AuthContext';
 import { AuthLayout } from '../../components/auth/AuthLayout';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 
 interface AccountStatusGatePageProps {
-  status: Extract<AuthStatus, 'pending_approval' | 'suspended' | 'inactive'>;
+  status: Extract<
+    AuthStatus,
+    'pending_approval' | 'suspended' | 'school_suspended' | 'inactive'
+  >;
 }
 
 const STATUS_CONTENT = {
@@ -26,6 +29,15 @@ const STATUS_CONTENT = {
     subtitle: 'Access to StandCore Schools is currently restricted.',
     guidance: 'Contact your school administrator or principal for review.',
   },
+  school_suspended: {
+    badge: 'SCHOOL SUSPENDED',
+    badgeVariant: 'rose' as const,
+    Icon: Building2,
+    title: 'School access suspended',
+    subtitle: 'This school tenant is currently suspended on StandCore Schools.',
+    guidance:
+      'All sign-ins and campus data access for this school are paused until a StandCore Platform Super Admin reactivates the tenant.',
+  },
   inactive: {
     badge: 'INACTIVE',
     badgeVariant: 'neutral' as const,
@@ -37,7 +49,7 @@ const STATUS_CONTENT = {
 };
 
 export function AccountStatusGatePage({ status }: AccountStatusGatePageProps) {
-  const { user, profile, reloadProfile, signOut, isLoading } = useAuth();
+  const { user, profile, school, reloadProfile, signOut, isLoading } = useAuth();
   const content = STATUS_CONTENT[status];
   const Icon = content.Icon;
 
@@ -55,7 +67,9 @@ export function AccountStatusGatePage({ status }: AccountStatusGatePageProps) {
                 {profile?.email ?? user?.email ?? 'Authenticated user'}
               </div>
               <div className="text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
-                Access restricted
+                {status === 'school_suspended' && school
+                  ? `${school.name} (${school.school_code})`
+                  : 'Access restricted'}
               </div>
             </div>
           </div>

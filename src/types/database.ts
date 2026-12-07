@@ -54,6 +54,8 @@ export type FeedbackStatus =
 
 export type FeedbackPriority = 'low' | 'medium' | 'high' | 'critical';
 
+export type SchoolStatus = 'pilot' | 'active' | 'suspended';
+
 export type Database = {
   public: {
     Tables: {
@@ -64,7 +66,10 @@ export type Database = {
           school_code: string;
           logo_url: string | null;
           preferred_language: string;
+          status: SchoolStatus;
+          pilot_ends_at: string | null;
           created_at: string;
+          updated_at: string;
         };
         Insert: {
           id?: string;
@@ -72,7 +77,10 @@ export type Database = {
           school_code: string;
           logo_url?: string | null;
           preferred_language?: string;
+          status?: SchoolStatus;
+          pilot_ends_at?: string | null;
           created_at?: string;
+          updated_at?: string;
         };
         Update: {
           id?: string;
@@ -80,7 +88,10 @@ export type Database = {
           school_code?: string;
           logo_url?: string | null;
           preferred_language?: string;
+          status?: SchoolStatus;
+          pilot_ends_at?: string | null;
           created_at?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -573,11 +584,30 @@ export type Database = {
           updated_at: string;
         }[];
       };
+      get_platform_schools_overview: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          name: string;
+          school_code: string;
+          logo_url: string | null;
+          preferred_language: string;
+          status: SchoolStatus;
+          pilot_ends_at: string | null;
+          created_at: string;
+          updated_at: string;
+          student_count: number;
+          teacher_count: number;
+          staff_count: number;
+          active_academic_year: string | null;
+        }[];
+      };
     };
     Enums: {
       user_role: UserRole;
       account_status: AccountStatus;
       enrollment_status: EnrollmentStatus;
+      school_status: SchoolStatus;
       grievance_category: GrievanceCategory;
       grievance_status: GrievanceStatus;
       feedback_category: FeedbackCategory;
@@ -625,3 +655,5 @@ export type FeedbackVote = PublicSchema['Tables']['feedback_votes']['Row'];
 export type FeedbackAttachment = PublicSchema['Tables']['feedback_attachments']['Row'];
 export type FeedbackFeedItem =
   PublicSchema['Functions']['get_app_feedback_feed']['Returns'][number];
+export type PlatformSchoolOverview =
+  PublicSchema['Functions']['get_platform_schools_overview']['Returns'][number];

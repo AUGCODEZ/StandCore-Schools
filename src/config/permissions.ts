@@ -38,7 +38,7 @@ export function canAccessRoute(
     return false;
   }
 
-  const { role, canAccessGrievances } = permissions;
+  const { role, canAccessGrievances, isSuperAdmin } = permissions;
 
   switch (route) {
     case 'dashboard':
@@ -76,14 +76,16 @@ export function canAccessRoute(
       return role === 'administrator';
 
     case 'users':
-      return role === 'administrator' || role === 'super_admin';
+      return role === 'administrator' || role === 'super_admin' || isSuperAdmin;
 
     case 'insights':
       return role === 'principal';
 
     case 'schools':
+      return isSuperAdmin === true;
+
     case 'platform-config':
-      return role === 'super_admin';
+      return isSuperAdmin === true || role === 'super_admin';
 
     case 'relay-ai':
       return role !== 'super_admin';
