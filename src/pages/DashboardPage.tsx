@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   BarChart3,
@@ -19,6 +19,10 @@ import {
   staggerContainerVariants,
   staggerItemVariants,
 } from '../lib/motion';
+import {
+  getDashboardCampusSummary,
+  type DashboardCampusSummary,
+} from '../services';
 import type { NavRouteId } from '../types/dashboard';
 import {
   AnnouncementsCard,
@@ -39,6 +43,7 @@ interface DashboardPageProps {
 
 export function DashboardPage({ onNavigate }: DashboardPageProps) {
   const {
+    user,
     profile,
     school,
     activeAcademicYear,
@@ -46,7 +51,46 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     isLoading,
   } = useAuth();
   const { previewRole, setPreviewRole } = useDevPreview();
-  const { activeRole, isPreviewActive, permissions } = useWorkspaceIdentity();
+  const {
+    activeRole,
+    isPreviewActive,
+    canMutateRealData,
+    permissions,
+  } = useWorkspaceIdentity();
+
+  const [summary, setSummary] = useState<DashboardCampusSummary | null>(null);
+
+  useEffect(() => {
+    if (isLoading || !canMutateRealData) {
+      setSummary(null);
+      return;
+    }
+
+    let cancelled = false;
+    void getDashboardCampusSummary({
+      schoolId: school?.id ?? null,
+      role: activeRole,
+      canAccessGrievances: permissions.canAccessGrievances,
+      userId: user?.id ?? null,
+      isSuperAdmin: permissions.isSuperAdmin,
+    }).then((result) => {
+      if (!cancelled) {
+        setSummary(result);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    activeRole,
+    canMutateRealData,
+    isLoading,
+    permissions.canAccessGrievances,
+    permissions.isSuperAdmin,
+    school?.id,
+    user?.id,
+  ]);
 
   const roleSwitchId = useId();
   const roleMeta = ROLE_META[activeRole];
@@ -155,21 +199,32 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               />
               <StatCard
                 label="My Grievances"
-                value="0"
+                value={String(summary?.myGrievancesCount ?? 0)}
                 sublabel="Private submissions"
                 icon={ShieldAlert}
                 monoValue
               />
             </div>
-            <AnnouncementsCard onNavigate={onNavigate} />
-            <UpcomingEventsCard onNavigate={onNavigate} />
+            <AnnouncementsCard
+              onNavigate={onNavigate}
+              notices={summary?.recentAnnouncements}
+            />
+            <UpcomingEventsCard
+              onNavigate={onNavigate}
+              events={summary?.upcomingEvents}
+            />
           </div>
 
           <div className="space-y-4 lg:col-span-5">
             <GrievanceStatusCard onNavigate={onNavigate} variant="student" />
-            <CommunityActivityCard onNavigate={onNavigate} />
+            <CommunityActivityCard
+              onNavigate={onNavigate}
+              discussions={summary?.discussionsCount}
+              pollVotes={summary?.pollVotesCount}
+              clubPosts={summary?.clubThreadsCount}
+            />
             <RelayAiSpotlightCard onNavigate={onNavigate} />
-            <RecentActivityCard />
+            <RecentActivityCard activities={summary?.recentActivities} />
           </div>
         </motion.div>
       )}
@@ -200,7 +255,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
             />
             <StatCard
               label="Active Polls"
-              value="0"
+              value={String(summary?.activePollsCount ?? 0)}
               sublabel="Open surveys"
               icon={BarChart3}
               monoValue
@@ -224,9 +279,21 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                       Manage &rarr;
                     </button>
                   </div>
-                  <p className="mt-2 text-xs text-zinc-500 dark:text-[#A1A1AA]">
-                    No notices published.
-                  </p>
+                  {summary && summary.recentAnnouncements.length > 0 ? (
+                    <div className="mt-2 space-y-1">
+                      <p className="truncate break-words text-xs font-medium text-zinc-800 [overflow-wrap:anywhere] dark:text-zinc-200">
+                        {summary.recentAnnouncements[0].title}
+                      </p>
+                      <p className="text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+                        {summary.recentAnnouncements.length} recent notice
+                        {summary.recentAnnouncements.length === 1 ? '' : 's'}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-xs text-zinc-500 dark:text-[#A1A1AA]">
+                      No notices published.
+                    </p>
+                  )}
                 </div>
                 <div className="p-3.5">
                   <div className="flex items-center justify-between">
@@ -241,15 +308,32 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                       Open &rarr;
                     </button>
                   </div>
-                  <p className="mt-2 text-xs text-zinc-500 dark:text-[#A1A1AA]">
-                    No scheduled events.
-                  </p>
+                  {summary && summary.upcomingEvents.length > 0 ? (
+                    <div className="mt-2 space-y-1">
+                      <p className="truncate break-words text-xs font-medium text-zinc-800 [overflow-wrap:anywhere] dark:text-zinc-200">
+                        {summary.upcomingEvents[0].title}
+                      </p>
+                      <p className="text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+                        {summary.upcomingEvents.length} upcoming event
+                        {summary.upcomingEvents.length === 1 ? '' : 's'}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-xs text-zinc-500 dark:text-[#A1A1AA]">
+                      No scheduled events.
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
             <div className="space-y-4 lg:col-span-4">
-              <CommunityActivityCard onNavigate={onNavigate} />
-              <RecentActivityCard />
+              <CommunityActivityCard
+                onNavigate={onNavigate}
+                discussions={summary?.discussionsCount}
+                pollVotes={summary?.pollVotesCount}
+                clubPosts={summary?.clubThreadsCount}
+              />
+              <RecentActivityCard activities={summary?.recentActivities} />
               <RelayAiSpotlightCard onNavigate={onNavigate} />
             </div>
           </div>
@@ -285,12 +369,23 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-6">
               <GrievanceStatusCard onNavigate={onNavigate} variant="principal" />
-              <AnnouncementsCard onNavigate={onNavigate} />
-              <RecentActivityCard />
+              <AnnouncementsCard
+                onNavigate={onNavigate}
+                notices={summary?.recentAnnouncements}
+              />
+              <RecentActivityCard activities={summary?.recentActivities} />
             </div>
             <div className="space-y-4 lg:col-span-6">
-              <CommunityActivityCard onNavigate={onNavigate} />
-              <UpcomingEventsCard onNavigate={onNavigate} />
+              <CommunityActivityCard
+                onNavigate={onNavigate}
+                discussions={summary?.discussionsCount}
+                pollVotes={summary?.pollVotesCount}
+                clubPosts={summary?.clubThreadsCount}
+              />
+              <UpcomingEventsCard
+                onNavigate={onNavigate}
+                events={summary?.upcomingEvents}
+              />
               <RelayAiSpotlightCard onNavigate={onNavigate} />
             </div>
           </div>
@@ -309,14 +404,14 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
             />
             <StatCard
               label="Channels"
-              value="0"
+              value={String(summary?.channelsCount ?? 0)}
               sublabel="School community"
               icon={Users}
               monoValue
             />
             <StatCard
               label="Class Polls"
-              value="0"
+              value={String(summary?.activePollsCount ?? 0)}
               sublabel="Open feedback polls"
               icon={BarChart3}
               monoValue
@@ -325,12 +420,23 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-7">
-              <AnnouncementsCard onNavigate={onNavigate} />
-              <CommunityActivityCard onNavigate={onNavigate} />
-              <RecentActivityCard />
+              <AnnouncementsCard
+                onNavigate={onNavigate}
+                notices={summary?.recentAnnouncements}
+              />
+              <CommunityActivityCard
+                onNavigate={onNavigate}
+                discussions={summary?.discussionsCount}
+                pollVotes={summary?.pollVotesCount}
+                clubPosts={summary?.clubThreadsCount}
+              />
+              <RecentActivityCard activities={summary?.recentActivities} />
             </div>
             <div className="space-y-4 lg:col-span-5">
-              <UpcomingEventsCard onNavigate={onNavigate} />
+              <UpcomingEventsCard
+                onNavigate={onNavigate}
+                events={summary?.upcomingEvents}
+              />
               <RelayAiSpotlightCard onNavigate={onNavigate} />
             </div>
           </div>
@@ -349,7 +455,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
             />
             <StatCard
               label="Sessions"
-              value="0"
+              value={String(summary?.sessionsCount ?? 0)}
               sublabel="Scheduled check-ins"
               icon={CalendarDays}
               monoValue
@@ -366,10 +472,13 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-7">
               <GrievanceStatusCard onNavigate={onNavigate} variant="counsellor" />
-              <RecentActivityCard />
+              <RecentActivityCard activities={summary?.recentActivities} />
             </div>
             <div className="space-y-4 lg:col-span-5">
-              <UpcomingEventsCard onNavigate={onNavigate} />
+              <UpcomingEventsCard
+                onNavigate={onNavigate}
+                events={summary?.upcomingEvents}
+              />
               <RelayAiSpotlightCard onNavigate={onNavigate} />
             </div>
           </div>
@@ -382,14 +491,22 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
             <StatCard
               label="Scope"
               value="MULTI-TENANT"
-              sublabel="All registered schools"
+              sublabel={
+                summary
+                  ? `${summary.platformSchoolsCount} registered school${summary.platformSchoolsCount === 1 ? '' : 's'}`
+                  : 'All registered schools'
+              }
               icon={Building2}
               monoValue
             />
             <StatCard
               label="RLS"
               value="ENFORCED"
-              sublabel="Zero anon access"
+              sublabel={
+                summary
+                  ? `${summary.platformActiveUsersCount} active accounts`
+                  : 'Zero anon access'
+              }
               icon={ShieldCheck}
               monoValue
             />
@@ -397,7 +514,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div className="space-y-4 lg:col-span-7">
-              <RecentActivityCard />
+              <RecentActivityCard activities={summary?.recentActivities} />
             </div>
             <div className="space-y-4 lg:col-span-5">
               <div className="rounded-md border border-zinc-200 bg-white p-4 dark:border-[#27272A] dark:bg-[#111113]">

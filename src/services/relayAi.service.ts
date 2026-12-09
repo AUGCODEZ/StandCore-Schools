@@ -1,6 +1,12 @@
 import type { RelayDraftData } from '../lib/relayCommands';
 import type { RelayPreparedAttachment } from '../lib/relayFiles';
-import { fail, ok, requireSupabaseClient, type ServiceResult } from './base';
+import {
+  extractEdgeFunctionError,
+  fail,
+  ok,
+  requireSupabaseClient,
+  type ServiceResult,
+} from './base';
 
 export interface RelayChatMessage {
   id?: string;
@@ -46,9 +52,17 @@ async function uploadLargeAttachment(
       },
     );
 
-  if (startError || !startData?.uploadUrl) {
+  if (startError) {
+    const parsed = await extractEdgeFunctionError(
+      startError,
+      'Unable to initialize file upload.',
+    );
+    return fail(parsed.message, parsed.code ?? 'UPLOAD_FAILED');
+  }
+
+  if (!startData?.uploadUrl) {
     return fail(
-      startData?.error ?? startError?.message ?? 'Unable to initialize file upload.',
+      startData?.error ?? 'Unable to initialize file upload.',
       'UPLOAD_FAILED',
     );
   }
@@ -152,14 +166,20 @@ export async function sendRelayAiMessage(
   });
 
   if (error) {
-    const status = (error as { context?: { status?: number } }).context?.status;
-    if (status === 401) {
-      return fail('Sign in with an active account to use Relay AI.', 'UNAUTHENTICATED');
+    const parsed = await extractEdgeFunctionError(error, 'Unable to reach Relay AI.');
+    if (parsed.status === 401) {
+      return fail(
+        parsed.message || 'Sign in with an active account to use Relay AI.',
+        'UNAUTHENTICATED',
+      );
     }
-    if (status === 403) {
-      return fail('Active school account required to use Relay AI.', 'FORBIDDEN');
+    if (parsed.status === 403) {
+      return fail(
+        parsed.message || 'Active school account required to use Relay AI.',
+        'FORBIDDEN',
+      );
     }
-    return fail(error.message || 'Unable to reach Relay AI.', 'RELAY_AI_ERROR');
+    return fail(parsed.message, parsed.code ?? 'RELAY_AI_ERROR');
   }
 
   if (data?.error || !data?.reply) {

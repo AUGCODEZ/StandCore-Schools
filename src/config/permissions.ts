@@ -60,7 +60,12 @@ export function canAccessRoute(
       return role === 'counsellor';
 
     case 'community':
-      return role === 'student' || role === 'teacher' || role === 'administrator';
+      return (
+        role === 'student' ||
+        role === 'teacher' ||
+        role === 'administrator' ||
+        role === 'principal'
+      );
 
     case 'announcements':
     case 'polls':

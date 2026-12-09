@@ -17,9 +17,20 @@ import { FAST_TRANSITION } from '../../lib/motion';
 import {
   listGrievancesForRole,
   subscribeDemoGrievances,
+  type RecentActivityEntry,
 } from '../../services';
 import type { NavRouteId } from '../../types/dashboard';
+import type { Announcement, SchoolEvent } from '../../types/database';
 import { MiniBarChart, type BarSeriesItem } from '../ui/MiniBarChart';
+
+function formatCompactDate(isoString: string): string {
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) return '';
+  return parsed.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+}
 
 interface WidgetNavigationProps {
   onNavigate: (route: NavRouteId) => void;
@@ -196,7 +207,14 @@ export function GrievanceStatusCard({
   );
 }
 
-export function AnnouncementsCard({ onNavigate }: WidgetNavigationProps) {
+interface AnnouncementsCardProps extends WidgetNavigationProps {
+  notices?: Announcement[];
+}
+
+export function AnnouncementsCard({
+  onNavigate,
+  notices = [],
+}: AnnouncementsCardProps) {
   return (
     <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
       <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
@@ -218,14 +236,53 @@ export function AnnouncementsCard({ onNavigate }: WidgetNavigationProps) {
         </button>
       </div>
 
-      <div className="px-3.5 py-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
-        No school notices posted yet.
-      </div>
+      {notices.length === 0 ? (
+        <div className="px-3.5 py-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          No school notices posted yet.
+        </div>
+      ) : (
+        <div className="divide-y divide-zinc-200 dark:divide-[#27272A]">
+          {notices.slice(0, 3).map((notice) => (
+            <button
+              key={notice.id}
+              type="button"
+              onClick={() => onNavigate('announcements')}
+              className="flex w-full cursor-pointer items-start justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-[#18181B]"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-mono text-[10px] uppercase text-emerald-600 dark:text-emerald-400">
+                    {notice.category}
+                  </span>
+                  {notice.is_pinned && (
+                    <span className="font-mono text-[10px] uppercase text-amber-500">
+                      Pinned
+                    </span>
+                  )}
+                </div>
+                <p className="mt-0.5 truncate break-words text-xs font-medium text-zinc-900 [overflow-wrap:anywhere] dark:text-[#FAFAFA]">
+                  {notice.title}
+                </p>
+              </div>
+              <span className="shrink-0 font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
+                {formatCompactDate(notice.created_at)}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-export function UpcomingEventsCard({ onNavigate }: WidgetNavigationProps) {
+interface UpcomingEventsCardProps extends WidgetNavigationProps {
+  events?: SchoolEvent[];
+}
+
+export function UpcomingEventsCard({
+  onNavigate,
+  events = [],
+}: UpcomingEventsCardProps) {
   return (
     <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
       <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
@@ -247,14 +304,46 @@ export function UpcomingEventsCard({ onNavigate }: WidgetNavigationProps) {
         </button>
       </div>
 
-      <div className="px-3.5 py-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
-        No upcoming school events scheduled.
-      </div>
+      {events.length === 0 ? (
+        <div className="px-3.5 py-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          No upcoming school events scheduled.
+        </div>
+      ) : (
+        <div className="divide-y divide-zinc-200 dark:divide-[#27272A]">
+          {events.slice(0, 3).map((evt) => (
+            <button
+              key={evt.id}
+              type="button"
+              onClick={() => onNavigate('events')}
+              className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-[#18181B]"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate break-words text-xs font-medium text-zinc-900 [overflow-wrap:anywhere] dark:text-[#FAFAFA]">
+                  {evt.title}
+                </p>
+                <p className="mt-0.5 truncate text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+                  {formatCompactDate(evt.starts_at)}
+                  {evt.location ? ` - ${evt.location}` : ''}
+                </p>
+              </div>
+              <span className="shrink-0 font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
+                {evt.rsvp_count} RSVPs
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-export function RecentActivityCard() {
+interface RecentActivityCardProps {
+  activities?: RecentActivityEntry[];
+}
+
+export function RecentActivityCard({
+  activities = [],
+}: RecentActivityCardProps) {
   return (
     <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
       <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
@@ -272,18 +361,52 @@ export function RecentActivityCard() {
         </span>
       </div>
 
-      <div className="px-3.5 py-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
-        No recent activity recorded.
-      </div>
+      {activities.length === 0 ? (
+        <div className="px-3.5 py-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          No recent activity recorded.
+        </div>
+      ) : (
+        <div className="divide-y divide-zinc-200 dark:divide-[#27272A]">
+          {activities.slice(0, 5).map((item) => (
+            <div
+              key={item.id}
+              className="flex items-start justify-between gap-2 px-3.5 py-2.5"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate break-words text-xs font-medium text-zinc-900 [overflow-wrap:anywhere] dark:text-[#FAFAFA]">
+                  {item.title}
+                </p>
+                <p className="mt-0.5 truncate text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+                  {item.subtitle}
+                </p>
+              </div>
+              <span className="shrink-0 font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
+                {formatCompactDate(item.createdAt)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-export function CommunityActivityCard({ onNavigate }: WidgetNavigationProps) {
+interface CommunityActivityCardProps extends WidgetNavigationProps {
+  discussions?: number;
+  pollVotes?: number;
+  clubPosts?: number;
+}
+
+export function CommunityActivityCard({
+  onNavigate,
+  discussions = 0,
+  pollVotes = 0,
+  clubPosts = 0,
+}: CommunityActivityCardProps) {
   const activitySeries: BarSeriesItem[] = [
-    { label: 'Discussions', value: 0, tone: 'emerald' },
-    { label: 'Poll Votes', value: 0, tone: 'sky' },
-    { label: 'Club Posts', value: 0, tone: 'slate' },
+    { label: 'Discussions', value: discussions, tone: 'emerald' },
+    { label: 'Poll Votes', value: pollVotes, tone: 'sky' },
+    { label: 'Club Posts', value: clubPosts, tone: 'slate' },
   ];
 
   return (

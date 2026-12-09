@@ -303,6 +303,12 @@ const ROLE_ROUTE_CATALOG: Record<UserRole, NavItemConfig[]> = {
       description: 'Escalated cases (requires permission).',
     },
     {
+      id: 'community',
+      path: ROUTE_PATHS.community,
+      label: 'Community Moderation',
+      description: 'Moderate campus discussion channels.',
+    },
+    {
       id: 'insights',
       path: ROUTE_PATHS.insights,
       label: 'Campus Insights',

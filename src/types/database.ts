@@ -56,6 +56,12 @@ export type FeedbackPriority = 'low' | 'medium' | 'high' | 'critical';
 
 export type SchoolStatus = 'pilot' | 'active' | 'suspended';
 
+export type AnnouncementCategory = 'Academic' | 'Operations' | 'Student Life';
+
+export type PollStatus = 'active' | 'closed';
+
+export type SupportSessionStatus = 'scheduled' | 'completed' | 'cancelled';
+
 export type Database = {
   public: {
     Tables: {
@@ -509,6 +515,419 @@ export type Database = {
           },
         ];
       };
+      community_channels: {
+        Row: {
+          id: string;
+          school_id: string;
+          slug: string;
+          name: string;
+          description: string | null;
+          category: string;
+          is_read_only: boolean;
+          slow_mode_seconds: number;
+          position_index: number;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          slug: string;
+          name: string;
+          description?: string | null;
+          category?: string;
+          is_read_only?: boolean;
+          slow_mode_seconds?: number;
+          position_index?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          slug?: string;
+          name?: string;
+          description?: string | null;
+          category?: string;
+          is_read_only?: boolean;
+          slow_mode_seconds?: number;
+          position_index?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'community_channels_school_id_fkey';
+            columns: ['school_id'];
+            isOneToOne: false;
+            referencedRelation: 'schools';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      community_threads: {
+        Row: {
+          id: string;
+          school_id: string;
+          channel_id: string;
+          author_id: string;
+          author_name: string;
+          author_school_user_id: string;
+          author_role: UserRole;
+          title: string;
+          body: string;
+          is_pinned: boolean;
+          is_locked: boolean;
+          is_hidden: boolean;
+          support_count: number;
+          reply_count: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          channel_id: string;
+          author_id: string;
+          author_name: string;
+          author_school_user_id: string;
+          author_role: UserRole;
+          title: string;
+          body: string;
+          is_pinned?: boolean;
+          is_locked?: boolean;
+          is_hidden?: boolean;
+          support_count?: number;
+          reply_count?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          title?: string;
+          body?: string;
+          is_pinned?: boolean;
+          is_locked?: boolean;
+          is_hidden?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'community_threads_school_id_fkey';
+            columns: ['school_id'];
+            isOneToOne: false;
+            referencedRelation: 'schools';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'community_threads_channel_id_fkey';
+            columns: ['channel_id'];
+            isOneToOne: false;
+            referencedRelation: 'community_channels';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      community_thread_supports: {
+        Row: {
+          thread_id: string;
+          user_id: string;
+          school_id: string;
+          created_at: string;
+        };
+        Insert: {
+          thread_id: string;
+          user_id: string;
+          school_id: string;
+          created_at?: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: 'community_thread_supports_thread_id_fkey';
+            columns: ['thread_id'];
+            isOneToOne: false;
+            referencedRelation: 'community_threads';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'community_thread_supports_school_id_fkey';
+            columns: ['school_id'];
+            isOneToOne: false;
+            referencedRelation: 'schools';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      community_replies: {
+        Row: {
+          id: string;
+          thread_id: string;
+          school_id: string;
+          author_id: string;
+          author_name: string;
+          author_school_user_id: string;
+          author_role: UserRole;
+          body: string;
+          is_hidden: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          thread_id: string;
+          school_id: string;
+          author_id: string;
+          author_name: string;
+          author_school_user_id: string;
+          author_role: UserRole;
+          body: string;
+          is_hidden?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          body?: string;
+          is_hidden?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'community_replies_thread_id_fkey';
+            columns: ['thread_id'];
+            isOneToOne: false;
+            referencedRelation: 'community_threads';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'community_replies_school_id_fkey';
+            columns: ['school_id'];
+            isOneToOne: false;
+            referencedRelation: 'schools';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      announcements: {
+        Row: {
+          id: string;
+          school_id: string;
+          author_id: string;
+          author_name: string;
+          author_school_user_id: string;
+          author_role: UserRole;
+          category: AnnouncementCategory;
+          title: string;
+          body: string;
+          is_pinned: boolean;
+          read_count: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          author_id: string;
+          author_name: string;
+          author_school_user_id: string;
+          author_role: UserRole;
+          category: AnnouncementCategory;
+          title: string;
+          body: string;
+          is_pinned?: boolean;
+          read_count?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          category?: AnnouncementCategory;
+          title?: string;
+          body?: string;
+          is_pinned?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      announcement_reads: {
+        Row: {
+          announcement_id: string;
+          user_id: string;
+          school_id: string;
+          created_at: string;
+        };
+        Insert: {
+          announcement_id: string;
+          user_id: string;
+          school_id: string;
+          created_at?: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
+      polls: {
+        Row: {
+          id: string;
+          school_id: string;
+          author_id: string;
+          author_name: string;
+          author_role: UserRole;
+          question: string;
+          description: string | null;
+          status: PollStatus;
+          closes_at: string | null;
+          total_votes: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          author_id: string;
+          author_name: string;
+          author_role: UserRole;
+          question: string;
+          description?: string | null;
+          status?: PollStatus;
+          closes_at?: string | null;
+          total_votes?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          question?: string;
+          description?: string | null;
+          status?: PollStatus;
+          closes_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      poll_options: {
+        Row: {
+          id: string;
+          poll_id: string;
+          school_id: string;
+          option_text: string;
+          position_index: number;
+          vote_count: number;
+        };
+        Insert: {
+          id?: string;
+          poll_id: string;
+          school_id: string;
+          option_text: string;
+          position_index?: number;
+          vote_count?: number;
+        };
+        Update: {
+          option_text?: string;
+          position_index?: number;
+        };
+        Relationships: [];
+      };
+      poll_votes: {
+        Row: {
+          poll_id: string;
+          user_id: string;
+          option_id: string;
+          school_id: string;
+          created_at: string;
+        };
+        Insert: {
+          poll_id: string;
+          user_id: string;
+          option_id: string;
+          school_id: string;
+          created_at?: string;
+        };
+        Update: {
+          option_id: string;
+        };
+        Relationships: [];
+      };
+      events: {
+        Row: {
+          id: string;
+          school_id: string;
+          academic_year_id: string | null;
+          author_id: string;
+          author_name: string;
+          title: string;
+          description: string | null;
+          location: string;
+          starts_at: string;
+          ends_at: string | null;
+          rsvp_count: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          academic_year_id?: string | null;
+          author_id: string;
+          author_name: string;
+          title: string;
+          description?: string | null;
+          location?: string;
+          starts_at: string;
+          ends_at?: string | null;
+          rsvp_count?: number;
+          created_at?: string;
+        };
+        Update: {
+          title?: string;
+          description?: string | null;
+          location?: string;
+          starts_at?: string;
+          ends_at?: string | null;
+        };
+        Relationships: [];
+      };
+      event_rsvps: {
+        Row: {
+          event_id: string;
+          user_id: string;
+          school_id: string;
+          created_at: string;
+        };
+        Insert: {
+          event_id: string;
+          user_id: string;
+          school_id: string;
+          created_at?: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
+      support_sessions: {
+        Row: {
+          id: string;
+          school_id: string;
+          counsellor_id: string;
+          counsellor_name: string;
+          student_label: string;
+          topic: string;
+          notes: string;
+          scheduled_for: string;
+          status: SupportSessionStatus;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          counsellor_id: string;
+          counsellor_name?: string;
+          student_label?: string;
+          topic: string;
+          notes?: string;
+          scheduled_for: string;
+          status?: SupportSessionStatus;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          student_label?: string;
+          topic?: string;
+          notes?: string;
+          scheduled_for?: string;
+          status?: SupportSessionStatus;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -657,3 +1076,19 @@ export type FeedbackFeedItem =
   PublicSchema['Functions']['get_app_feedback_feed']['Returns'][number];
 export type PlatformSchoolOverview =
   PublicSchema['Functions']['get_platform_schools_overview']['Returns'][number];
+
+export type CommunityChannel = PublicSchema['Tables']['community_channels']['Row'];
+export type CommunityChannelInsert =
+  PublicSchema['Tables']['community_channels']['Insert'];
+export type CommunityChannelUpdate =
+  PublicSchema['Tables']['community_channels']['Update'];
+export type CommunityThread = PublicSchema['Tables']['community_threads']['Row'];
+export type CommunityThreadSupport =
+  PublicSchema['Tables']['community_thread_supports']['Row'];
+export type CommunityReply = PublicSchema['Tables']['community_replies']['Row'];
+
+export type Announcement = PublicSchema['Tables']['announcements']['Row'];
+export type Poll = PublicSchema['Tables']['polls']['Row'];
+export type PollOption = PublicSchema['Tables']['poll_options']['Row'];
+export type SchoolEvent = PublicSchema['Tables']['events']['Row'];
+export type SupportSession = PublicSchema['Tables']['support_sessions']['Row'];

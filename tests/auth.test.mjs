@@ -1218,3 +1218,326 @@ test('Phase 2 multi-tenant schools migration, edge functions, suspension gate, a
     'Only an active principal or Platform Super Admin can provision a principal account.',
   );
 });
+
+test('School Community migration, dynamic channels, slow-mode, moderation gating, empty state, and locked thread UI', async () => {
+  const communitySvc = await server.ssrLoadModule('/src/services/community.service.ts');
+
+  assert.equal(communitySvc.canModerateCommunity('student', false), false);
+  assert.equal(communitySvc.canModerateCommunity('counsellor', false), false);
+  assert.equal(communitySvc.canModerateCommunity('teacher', false), true);
+  assert.equal(communitySvc.canModerateCommunity('administrator', false), true);
+  assert.equal(communitySvc.canModerateCommunity('principal', false), true);
+  assert.equal(communitySvc.canModerateCommunity('super_admin', false), true);
+
+  assert.equal(communitySvc.slugifyChannelName('Class 6A ICT!'), 'class-6a-ict');
+  assert.equal(communitySvc.formatCommunityRoleLabel('principal'), 'Principal');
+  assert.ok(communitySvc.validateCommunityChannelInput({ name: 'x' }));
+  assert.equal(
+    communitySvc.validateCommunityChannelInput({
+      name: 'Class 6A ICT',
+      category: 'Classes & Clubs',
+      slowModeSeconds: 30,
+    }),
+    null,
+  );
+
+  assert.ok(
+    communitySvc.validateCommunityThreadInput({
+      channelId: '',
+      title: 'Test',
+      body: 'Body text',
+    }),
+  );
+  assert.ok(
+    communitySvc.validateCommunityThreadInput({
+      channelId: 'ch-1',
+      title: 'A',
+      body: 'Body text',
+    }),
+  );
+  assert.equal(
+    communitySvc.validateCommunityThreadInput({
+      channelId: 'ch-1',
+      title: 'Math Study Group',
+      body: 'Meet in Library Room 2 on Thursday.',
+    }),
+    null,
+  );
+  assert.ok(communitySvc.validateCommunityReplyBody('   '));
+  assert.equal(communitySvc.validateCommunityReplyBody('Count me in.'), null);
+
+  const sorted = communitySvc.sortCommunityThreads([
+    {
+      id: '1',
+      school_id: 's1',
+      channel_id: 'ch-1',
+      author_id: 'u1',
+      author_name: 'Student One',
+      author_school_user_id: 'STU-1001',
+      author_role: 'student',
+      title: 'Older unpinned',
+      body: 'Text',
+      is_pinned: false,
+      is_locked: false,
+      is_hidden: false,
+      support_count: 5,
+      reply_count: 1,
+      created_at: '2026-12-08T08:00:00Z',
+      updated_at: '2026-12-08T08:00:00Z',
+      has_supported: false,
+    },
+    {
+      id: '2',
+      school_id: 's1',
+      channel_id: 'ch-1',
+      author_id: 'u2',
+      author_name: 'Principal Two',
+      author_school_user_id: 'PRI-1001',
+      author_role: 'principal',
+      title: 'Pinned notice',
+      body: 'Text',
+      is_pinned: true,
+      is_locked: true,
+      is_hidden: false,
+      support_count: 1,
+      reply_count: 0,
+      created_at: '2026-12-07T08:00:00Z',
+      updated_at: '2026-12-07T08:00:00Z',
+      has_supported: true,
+    },
+  ]);
+  assert.equal(sorted[0].id, '2');
+
+  const sql = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/migrations/202612080010_school_community.sql'),
+    'utf8',
+  );
+  assert.equal(sql.includes('CREATE TABLE IF NOT EXISTS public.community_channels'), true);
+  assert.equal(sql.includes('CREATE TABLE IF NOT EXISTS public.community_threads'), true);
+  assert.equal(sql.includes('CREATE TABLE IF NOT EXISTS public.community_thread_supports'), true);
+  assert.equal(sql.includes('CREATE TABLE IF NOT EXISTS public.community_replies'), true);
+  assert.equal(sql.includes('provision_default_community_channels('), true);
+  assert.equal(sql.includes('can_post_in_community_channel('), true);
+  assert.equal(sql.includes('ALTER PUBLICATION supabase_realtime ADD TABLE'), true);
+  assert.equal(sql.includes('sync_community_support_count()'), true);
+  assert.equal(sql.includes('sync_community_reply_count()'), true);
+  assert.equal(sql.includes('INSERT INTO public.community_threads'), false);
+  assert.equal(sql.includes('ON public.grievances'), false);
+
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const communityMod = await server.ssrLoadModule('/src/pages/CommunityPage.tsx');
+  const threadViewMod = await server.ssrLoadModule('/src/components/community/CommunityThreadView.tsx');
+
+  const wrap = (node) =>
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(devCtxMod.DevPreviewProvider, null, node),
+      ),
+    );
+
+  const communityHtml = renderToStaticMarkup(
+    wrap(React.createElement(communityMod.CommunityPage)),
+  );
+  assert.equal(communityHtml.includes('School Community'), true);
+  assert.equal(communityHtml.includes('Campus'), true);
+  assert.equal(communityHtml.includes('Classes &amp; Clubs'), true);
+  assert.equal(communityHtml.includes('Isolated per school'), true);
+  assert.equal(communityHtml.includes('0 threads'), true);
+  assert.equal(
+    communityHtml.includes('No threads in #general yet. Start the first discussion with New Post.'),
+    true,
+  );
+  assert.equal(
+    communityHtml.includes('Channel threads will appear here once Community tables are added.'),
+    false,
+  );
+
+  const communitySource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/pages/CommunityPage.tsx'),
+    'utf8',
+  );
+  assert.equal(communitySource.includes('xl:grid-cols-2'), true);
+  assert.equal(communitySource.includes('break-words [overflow-wrap:anywhere]'), true);
+
+  const fullViewHtml = renderToStaticMarkup(
+    wrap(
+      React.createElement(threadViewMod.CommunityThreadView, {
+        thread: sorted[0],
+        channelSlug: 'general',
+        currentUserId: 'u1',
+        canModerate: false,
+        canMutateRealData: true,
+        onBack: () => {},
+        onThreadUpdated: () => {},
+        onThreadDeleted: () => {},
+      }),
+    ),
+  );
+  assert.equal(fullViewHtml.includes('Back to #general'), true);
+  assert.equal(fullViewHtml.includes('Thread locked by staff'), true);
+  assert.equal(fullViewHtml.includes('Principal'), true);
+  assert.equal(fullViewHtml.includes('PRI-1001'), true);
+  assert.equal(fullViewHtml.includes('Unpin'), false);
+  assert.equal(fullViewHtml.includes('[overflow-wrap:anywhere]'), true);
+});
+
+test('Campus modules migration 0011, campus.service validation, wired pages, and Dashboard widgets work cleanly', async () => {
+  const migrationSql = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/migrations/202612080011_campus_modules_wiring.sql'),
+    'utf8',
+  );
+  for (const table of [
+    'announcements',
+    'announcement_reads',
+    'polls',
+    'poll_options',
+    'poll_votes',
+    'events',
+    'event_rsvps',
+    'support_sessions',
+  ]) {
+    assert.equal(
+      migrationSql.includes(`CREATE TABLE IF NOT EXISTS public.${table}`),
+      true,
+      `Missing table ${table} in migration 0011`,
+    );
+  }
+  assert.equal(migrationSql.includes('ON public.grievances'), false);
+  assert.equal(migrationSql.includes('INSERT INTO public.announcements'), false);
+  assert.equal(migrationSql.includes('INSERT INTO public.polls'), false);
+  assert.equal(migrationSql.includes('INSERT INTO public.events'), false);
+
+  const campusService = await server.ssrLoadModule('/src/services/campus.service.ts');
+  const invalidAnnouncement = await campusService.createAnnouncement({
+    schoolId: 'school-1',
+    category: 'Academic',
+    title: 'A',
+    body: 'Hello',
+  });
+  assert.equal(Boolean(invalidAnnouncement.error), true);
+
+  const invalidPoll = await campusService.createPoll({
+    schoolId: 'school-1',
+    question: 'Pick one',
+    options: ['Only one'],
+  });
+  assert.equal(Boolean(invalidPoll.error), true);
+
+  const invalidEvent = await campusService.createEvent({
+    schoolId: 'school-1',
+    title: 'X',
+    startsAt: '2026-12-20T09:00:00Z',
+  });
+  assert.equal(Boolean(invalidEvent.error), true);
+
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const announcementsMod = await server.ssrLoadModule('/src/pages/AnnouncementsPage.tsx');
+  const pollsMod = await server.ssrLoadModule('/src/pages/PollsPage.tsx');
+  const eventsMod = await server.ssrLoadModule('/src/pages/EventsPage.tsx');
+  const insightsMod = await server.ssrLoadModule('/src/pages/InsightsPage.tsx');
+  const sessionsMod = await server.ssrLoadModule('/src/pages/SupportSessionsPage.tsx');
+  const widgetsMod = await server.ssrLoadModule('/src/components/dashboard/DashboardWidgets.tsx');
+
+  const wrap = (node) =>
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(devCtxMod.DevPreviewProvider, null, node),
+      ),
+    );
+
+  const annHtml = renderToStaticMarkup(wrap(React.createElement(announcementsMod.AnnouncementsPage)));
+  assert.equal(annHtml.includes('Announcements'), true);
+  assert.equal(annHtml.includes('No notices'), true);
+
+  const pollsHtml = renderToStaticMarkup(wrap(React.createElement(pollsMod.PollsPage)));
+  assert.equal(pollsHtml.includes('Polls &amp; Surveys'), true);
+  assert.equal(pollsHtml.includes('No active polls'), true);
+
+  const eventsHtml = renderToStaticMarkup(wrap(React.createElement(eventsMod.EventsPage)));
+  assert.equal(eventsHtml.includes('Events'), true);
+  assert.equal(eventsHtml.includes('No upcoming events'), true);
+
+  const insightsHtml = renderToStaticMarkup(wrap(React.createElement(insightsMod.InsightsPage)));
+  assert.equal(insightsHtml.includes('Campus Insights'), true);
+
+  const sessionsHtml = renderToStaticMarkup(wrap(React.createElement(sessionsMod.SupportSessionsPage)));
+  assert.equal(sessionsHtml.includes('Support Sessions'), true);
+  assert.equal(sessionsHtml.includes('No scheduled sessions'), true);
+
+  const annWidgetHtml = renderToStaticMarkup(
+    wrap(
+      React.createElement(widgetsMod.AnnouncementsCard, {
+        onNavigate: () => {},
+        notices: [
+          {
+            id: 'a1',
+            school_id: 's1',
+            author_id: 'u1',
+            author_name: 'Principal',
+            author_role: 'principal',
+            category: 'Academic',
+            title: 'Term Schedule Published',
+            body: 'Check dates.',
+            is_pinned: true,
+            read_count: 5,
+            created_at: '2026-12-08T10:00:00Z',
+            updated_at: '2026-12-08T10:00:00Z',
+          },
+        ],
+      }),
+    ),
+  );
+  assert.equal(annWidgetHtml.includes('Term Schedule Published'), true);
+  assert.equal(annWidgetHtml.includes('Pinned'), true);
+
+  const eventsWidgetHtml = renderToStaticMarkup(
+    wrap(
+      React.createElement(widgetsMod.UpcomingEventsCard, {
+        onNavigate: () => {},
+        events: [
+          {
+            id: 'e1',
+            school_id: 's1',
+            academic_year_id: null,
+            author_id: 'u1',
+            author_name: 'Principal',
+            title: 'Science Fair',
+            description: 'Main Hall',
+            location: 'Auditorium',
+            starts_at: '2026-12-15T09:00:00Z',
+            ends_at: null,
+            rsvp_count: 14,
+            created_at: '2026-12-08T10:00:00Z',
+          },
+        ],
+      }),
+    ),
+  );
+  assert.equal(eventsWidgetHtml.includes('Science Fair'), true);
+  assert.equal(eventsWidgetHtml.includes('14 RSVPs'), true);
+
+  const activityWidgetHtml = renderToStaticMarkup(
+    wrap(
+      React.createElement(widgetsMod.CommunityActivityCard, {
+        onNavigate: () => {},
+        discussions: 4,
+        pollVotes: 9,
+        clubPosts: 2,
+      }),
+    ),
+  );
+  assert.equal(activityWidgetHtml.includes('Discussions'), true);
+  assert.equal(activityWidgetHtml.includes('No community posts yet.'), false);
+});

@@ -11,7 +11,7 @@ const corsHeaders = {
 };
 
 const PRIMARY_MODEL = 'gemini-3.5-flash-lite';
-const FALLBACK_MODEL = 'gemini-3.8-flash';
+const FALLBACK_MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash'];
 const MAX_MESSAGES = 20;
 const MAX_CHARS_PER_MESSAGE = 4000;
 const MAX_ATTACHMENTS_PER_MESSAGE = 4;
@@ -485,13 +485,12 @@ Deno.serve(async (req) => {
     sanitizedMessages,
   );
 
-  if (
-    !geminiResult.ok &&
-    (geminiResult.status === 503 || geminiResult.status === 504)
-  ) {
+  for (const fallbackModel of FALLBACK_MODELS) {
+    if (geminiResult.ok) break;
+    if (![404, 429, 500, 502, 503, 504].includes(geminiResult.status)) break;
     geminiResult = await callGemini(
       geminiApiKey,
-      FALLBACK_MODEL,
+      fallbackModel,
       systemInstruction,
       sanitizedMessages,
     );
