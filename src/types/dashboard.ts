@@ -15,6 +15,7 @@ export type NavRouteId =
   | 'case-management'
   | 'support-sessions'
   | 'schools'
+  | 'platform-insights'
   | 'platform-config'
   | 'relay-ai'
   | 'feedback'

@@ -11,6 +11,7 @@ import {
 } from './context/DevPreviewContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { useWorkspaceIdentity } from './hooks/useWorkspaceIdentity';
+import { trackAnalyticsEvent } from './lib/analyticsTracker';
 import { pageTransitionVariants } from './lib/motion';
 import { AcademicYearsPage } from './pages/AcademicYearsPage';
 import { AnnouncementsPage } from './pages/AnnouncementsPage';
@@ -27,6 +28,7 @@ import { FeedbackPage } from './pages/FeedbackPage';
 import { GrievancesPage } from './pages/GrievancesPage';
 import { InsightsPage } from './pages/InsightsPage';
 import { PlatformConfigPage } from './pages/PlatformConfigPage';
+import { PlatformInsightsPage } from './pages/PlatformInsightsPage';
 import { PollsPage } from './pages/PollsPage';
 import { RelayAiPage } from './pages/RelayAiPage';
 import { SchoolsManagementPage } from './pages/SchoolsManagementPage';
@@ -63,7 +65,7 @@ function syncBrowserPath(targetPath: string): void {
 }
 
 function ApplicationRouter() {
-  const { authStatus } = useAuth();
+  const { authStatus, profile } = useAuth();
   const { isPreviewActive } = useDevPreview();
   const { permissions, isAuthenticated } = useWorkspaceIdentity();
 
@@ -110,6 +112,44 @@ function ApplicationRouter() {
       }
     }
   }, [activeRoute, authStatus, isPreviewActive, permissions]);
+
+  const canRenderWorkspaceNow =
+    isAuthenticated || (IS_DEV_PREVIEW_ENABLED && isPreviewActive);
+
+  const resolvedEffectiveRoute: NavRouteId = canAccessRoute(activeRoute, permissions)
+    ? activeRoute
+    : 'dashboard';
+
+  const trackedRoutePath =
+    authStatus === 'loading'
+      ? null
+      : canRenderWorkspaceNow
+        ? ROUTE_PATHS[resolvedEffectiveRoute]
+        : authRoute;
+
+  const isExcludedSuperAdmin = Boolean(
+    permissions.isSuperAdmin || profile?.is_super_admin,
+  );
+
+  // Non-blocking route page_view analytics tracking (excludes Super Admins).
+  useEffect(() => {
+    if (!trackedRoutePath) return;
+    if (
+      authStatus === 'pending_approval' ||
+      authStatus === 'suspended' ||
+      authStatus === 'school_suspended' ||
+      authStatus === 'inactive' ||
+      authStatus === 'password_recovery'
+    ) {
+      return;
+    }
+
+    void trackAnalyticsEvent({
+      eventType: 'page_view',
+      routePath: trackedRoutePath,
+      isSuperAdmin: isExcludedSuperAdmin,
+    });
+  }, [authStatus, isExcludedSuperAdmin, trackedRoutePath]);
 
   // 1. Loading state: never flash protected workspace UI while session is verifying.
   if (authStatus === 'loading') {
@@ -187,6 +227,8 @@ function ApplicationRouter() {
         return <SupportSessionsPage />;
       case 'schools':
         return <SchoolsManagementPage />;
+      case 'platform-insights':
+        return <PlatformInsightsPage />;
       case 'platform-config':
         return <PlatformConfigPage />;
       case 'relay-ai':

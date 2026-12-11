@@ -184,3 +184,14 @@ export {
   updateSupportSessionStatus,
   votePoll,
 } from './campus.service';
+
+export {
+  fetchPlatformInsightsSummary,
+  fetchPlatformSchoolActivity,
+  mapRealtimeChannelStatus,
+  PLATFORM_INSIGHTS_CHANNEL,
+  PLATFORM_INSIGHTS_EVENT,
+  type PlatformInsightsConnectionStatus,
+  type SubscribeToPlatformInsightsParams,
+  subscribeToPlatformInsightsUpdates,
+} from './platformInsights.service';

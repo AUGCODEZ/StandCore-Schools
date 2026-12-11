@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
+import { trackAnalyticsEvent } from '../lib/analyticsTracker';
 import { cn } from '../lib/cn';
 import {
   canModerateCommunity,
@@ -313,6 +314,12 @@ export function CommunityPage() {
         ),
       ),
     );
+
+    void trackAnalyticsEvent({
+      eventType: 'support_toggled',
+      routePath: '/community',
+      isSuperAdmin: Boolean(permissions.isSuperAdmin),
+    });
   };
 
   const handleQuickModerate = async (
@@ -366,6 +373,12 @@ export function CommunityPage() {
       });
     }
     setActiveThread(created);
+
+    void trackAnalyticsEvent({
+      eventType: 'community_thread_created',
+      routePath: '/community',
+      isSuperAdmin: Boolean(permissions.isSuperAdmin),
+    });
   };
 
   const handleThreadUpdated = (updated: CommunityThreadWithSupport) => {
@@ -391,6 +404,7 @@ export function CommunityPage() {
         currentUserId={profile?.id ?? null}
         canModerate={canModerate}
         canMutateRealData={canMutateRealData}
+        isSuperAdmin={permissions.isSuperAdmin}
         realtimeRevision={replyRealtimeRevision}
         onBack={() => setActiveThread(null)}
         onThreadUpdated={handleThreadUpdated}

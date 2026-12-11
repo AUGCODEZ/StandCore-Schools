@@ -96,6 +96,7 @@ export const ROUTE_PATHS: Record<NavRouteId, string> = {
   'case-management': '/case-management',
   'support-sessions': '/support-sessions',
   schools: '/schools',
+  'platform-insights': '/super-admin/insights',
   'platform-config': '/platform-config',
   'relay-ai': '/relay-ai',
   feedback: '/feedback',
@@ -411,6 +412,12 @@ const ROLE_ROUTE_CATALOG: Record<UserRole, NavItemConfig[]> = {
       description: 'Register and manage school tenants.',
     },
     {
+      id: 'platform-insights',
+      path: ROUTE_PATHS['platform-insights'],
+      label: 'Platform Insights',
+      description: 'Privacy-safe visitor sessions, school activity, and traffic metrics.',
+    },
+    {
       id: 'users',
       path: ROUTE_PATHS.users,
       label: 'Tenant Accounts',
@@ -450,6 +457,19 @@ export function getNavigationForPermissions(
       path: ROUTE_PATHS.schools,
       label: 'Schools',
       description: 'Register, monitor telemetry, and manage school tenants.',
+    });
+  }
+  if (
+    permissions.isSuperAdmin &&
+    !catalog.some((item) => item.id === 'platform-insights')
+  ) {
+    const schoolsIndex = catalog.findIndex((item) => item.id === 'schools');
+    const insertIndex = schoolsIndex >= 0 ? schoolsIndex + 1 : 1;
+    catalog.splice(insertIndex, 0, {
+      id: 'platform-insights',
+      path: ROUTE_PATHS['platform-insights'],
+      label: 'Platform Insights',
+      description: 'Privacy-safe visitor sessions, school activity, and traffic metrics.',
     });
   }
   return catalog.filter((item) => canAccessRoute(item.id, permissions));

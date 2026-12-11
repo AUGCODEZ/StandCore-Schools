@@ -1541,3 +1541,230 @@ test('Campus modules migration 0011, campus.service validation, wired pages, and
   assert.equal(activityWidgetHtml.includes('Discussions'), true);
   assert.equal(activityWidgetHtml.includes('No community posts yet.'), false);
 });
+
+test('Platform Insights authorization, migration 0012 SQL invariants, Edge Function privacy, client tracker, and UI work cleanly', async () => {
+  // 1. Authorization & Navigation Isolation
+  const studentPerms = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'student', is_super_admin: false }),
+  );
+  const teacherPerms = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'teacher', is_super_admin: false }),
+  );
+  const counsellorPerms = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'counsellor', is_super_admin: false }),
+  );
+  const principalPerms = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'principal', is_super_admin: false }),
+  );
+  const adminPerms = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'administrator', is_super_admin: false }),
+  );
+  const unflaggedSuperRole = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'super_admin', school_id: null, is_super_admin: false }),
+  );
+  const realSuperAdmin = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'super_admin', school_id: null, is_super_admin: true }),
+  );
+  const promotedPrincipalSuperAdmin = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'principal', is_super_admin: true }),
+  );
+
+  for (const deniedPerms of [
+    studentPerms,
+    teacherPerms,
+    counsellorPerms,
+    principalPerms,
+    adminPerms,
+    unflaggedSuperRole,
+  ]) {
+    assert.equal(
+      permissionsMod.canAccessRoute('platform-insights', deniedPerms),
+      false,
+      `Role ${deniedPerms.role} without is_super_admin=true must be rejected`,
+    );
+    const navItems = navigationMod.getNavigationForPermissions(deniedPerms);
+    assert.equal(
+      navItems.some((item) => item.id === 'platform-insights'),
+      false,
+    );
+  }
+
+  for (const allowedPerms of [realSuperAdmin, promotedPrincipalSuperAdmin]) {
+    assert.equal(permissionsMod.canAccessRoute('platform-insights', allowedPerms), true);
+    const navItems = navigationMod.getNavigationForPermissions(allowedPerms);
+    const insightsItem = navItems.find((item) => item.id === 'platform-insights');
+    assert.ok(insightsItem);
+    assert.equal(insightsItem.label, 'Platform Insights');
+    assert.equal(insightsItem.path, '/super-admin/insights');
+  }
+
+  // 2. Migration 0012 SQL Security & Isolation Invariants
+  const insightsSql = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/migrations/202612110012_platform_insights.sql'),
+    'utf8',
+  );
+  assert.equal(insightsSql.includes('CREATE TABLE IF NOT EXISTS public.site_analytics_events'), true);
+  assert.equal(insightsSql.includes('CREATE TABLE IF NOT EXISTS public.site_analytics_daily_rollups'), true);
+  assert.equal(insightsSql.includes('ALTER TABLE public.site_analytics_events ENABLE ROW LEVEL SECURITY'), true);
+  assert.equal(insightsSql.includes('ALTER TABLE public.site_analytics_daily_rollups ENABLE ROW LEVEL SECURITY'), true);
+  assert.equal(insightsSql.includes('REVOKE ALL ON TABLE public.site_analytics_events FROM PUBLIC, anon, authenticated'), true);
+  assert.equal(insightsSql.includes('REVOKE ALL ON TABLE public.site_analytics_daily_rollups FROM PUBLIC, anon, authenticated'), true);
+  assert.equal(insightsSql.includes('CREATE POLICY'), false);
+  assert.equal(insightsSql.includes('ON public.grievances'), false);
+  assert.equal(insightsSql.includes('ON public.grievance_history'), false);
+  assert.equal(insightsSql.includes('IF NOT public.is_platform_super_admin()'), true);
+  assert.equal(insightsSql.includes("USING ERRCODE = '42501'"), true);
+  assert.equal(insightsSql.includes('days_back NOT IN (1, 7, 30)'), true);
+  assert.equal(insightsSql.includes("SET search_path = ''"), true);
+  assert.equal(
+    insightsSql.includes('REVOKE ALL ON FUNCTION public.get_platform_insights_summary(INTEGER) FROM PUBLIC, anon'),
+    true,
+  );
+  assert.equal(
+    insightsSql.includes('GRANT EXECUTE ON FUNCTION public.get_platform_insights_summary(INTEGER) TO authenticated'),
+    true,
+  );
+  assert.equal(
+    insightsSql.includes('REVOKE ALL ON FUNCTION public.get_platform_school_activity(INTEGER) FROM PUBLIC, anon'),
+    true,
+  );
+  assert.equal(
+    insightsSql.includes('GRANT EXECUTE ON FUNCTION public.get_platform_school_activity(INTEGER) TO authenticated'),
+    true,
+  );
+
+  // 3. Edge Function Validation & Privacy Invariants
+  const edgeFnSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/functions/ingest-analytics/index.ts'),
+    'utf8',
+  );
+  assert.equal(edgeFnSrc.includes('MAX_PAYLOAD_BYTES = 1024'), true);
+  assert.equal(edgeFnSrc.includes('413'), true);
+  assert.equal(edgeFnSrc.includes('ALLOWED_EVENT_TYPES'), true);
+  assert.equal(edgeFnSrc.includes('ALLOWED_DEVICE_TYPES'), true);
+  assert.equal(edgeFnSrc.includes('BOT_UA_REGEX'), true);
+  assert.equal(edgeFnSrc.includes('429'), true);
+  assert.equal(edgeFnSrc.includes("reason: 'excluded_super_admin'"), true);
+  assert.equal(edgeFnSrc.includes('is_super_admin === true'), true);
+  assert.equal(edgeFnSrc.includes("HMAC"), true);
+  assert.equal(edgeFnSrc.includes("'platform-insights:updates'"), true);
+  assert.equal(edgeFnSrc.includes('payload: { ts: new Date().toISOString() }'), true);
+
+  // 4. Client Tracker & Service Layer Behavior
+  const trackerMod = await server.ssrLoadModule('/src/lib/analyticsTracker.ts');
+  const insightsSvcMod = await server.ssrLoadModule('/src/services/platformInsights.service.ts');
+
+  const memoryMap = new Map();
+  const mockStorage = {
+    getItem: (k) => memoryMap.get(k) ?? null,
+    setItem: (k, v) => memoryMap.set(k, v),
+  };
+
+  const day1SessionA = trackerMod.getOrRotateDailyAnalyticsSession(
+    new Date('2026-12-11T10:00:00Z'),
+    mockStorage,
+  );
+  const day1SessionB = trackerMod.getOrRotateDailyAnalyticsSession(
+    new Date('2026-12-11T22:00:00Z'),
+    mockStorage,
+  );
+  assert.equal(day1SessionA.token, day1SessionB.token);
+
+  const day2Session = trackerMod.getOrRotateDailyAnalyticsSession(
+    new Date('2026-12-12T00:01:00Z'),
+    mockStorage,
+  );
+  assert.notEqual(day2Session.token, day1SessionA.token);
+  assert.equal(day2Session.date, '2026-12-12');
+
+  assert.equal(
+    trackerMod.normalizeAnalyticsRoutePath('/Community/Feed/?tab=all#reply-2'),
+    '/community/feed',
+  );
+  assert.equal(trackerMod.normalizeAnalyticsRoutePath('/super-admin//insights/'), '/super-admin/insights');
+  assert.equal(trackerMod.normalizeAnalyticsRoutePath('https://external.example/bad'), '/');
+  assert.equal(trackerMod.normalizeAnalyticsRoutePath(''), '/');
+
+  assert.equal(trackerMod.detectDeviceType('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'), 'desktop');
+  assert.equal(trackerMod.detectDeviceType('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile'), 'mobile');
+  assert.equal(trackerMod.detectDeviceType('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)'), 'tablet');
+
+  trackerMod.resetAnalyticsTrackerState();
+  assert.equal(trackerMod.shouldSendAnalyticsEvent('page_view', '/community', 10_000, 5000), true);
+  assert.equal(trackerMod.shouldSendAnalyticsEvent('page_view', '/community', 12_000, 5000), false);
+  assert.equal(trackerMod.shouldSendAnalyticsEvent('page_view', '/polls', 12_000, 5000), true);
+  assert.equal(trackerMod.shouldSendAnalyticsEvent('page_view', '/community', 16_000, 5000), true);
+
+  // Should resolve silently without throwing even when isSuperAdmin is true
+  await trackerMod.trackAnalyticsEvent({
+    eventType: 'page_view',
+    routePath: '/super-admin/insights',
+    isSuperAdmin: true,
+  });
+
+  assert.equal(insightsSvcMod.mapRealtimeChannelStatus('SUBSCRIBED'), 'connected');
+  assert.equal(insightsSvcMod.mapRealtimeChannelStatus('TIMED_OUT'), 'reconnecting');
+  assert.equal(insightsSvcMod.mapRealtimeChannelStatus('CHANNEL_ERROR'), 'reconnecting');
+  assert.equal(insightsSvcMod.mapRealtimeChannelStatus('CLOSED'), 'disconnected');
+
+  // 5. UI Rendering, Event Deduplication, Capping & Privacy Absence
+  const platformInsightsPageMod = await server.ssrLoadModule('/src/pages/PlatformInsightsPage.tsx');
+
+  const rawEvents = [];
+  for (let i = 0; i < 20; i += 1) {
+    rawEvents.push({
+      id: `evt-${i % 16}`,
+      school_code: 'SCH-TEST',
+      school_name: 'StandCore Test Campus',
+      route_path: '/community',
+      event_type: 'page_view',
+      device_type: 'desktop',
+      created_at: '2026-12-11T10:00:00Z',
+    });
+  }
+  const deduped = platformInsightsPageMod.dedupeAndCapRecentEvents(rawEvents);
+  assert.equal(deduped.length, 15);
+  assert.equal(new Set(deduped.map((e) => e.id)).size, 15);
+
+  assert.equal(
+    platformInsightsPageMod.formatEventFeedLabel('page_view', '/community'),
+    'Viewed /community',
+  );
+  assert.equal(
+    platformInsightsPageMod.formatEventFeedLabel('community_thread_created', '/community'),
+    'Created community thread',
+  );
+
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+
+  const gatedHtml = renderToStaticMarkup(
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(
+          devCtxMod.DevPreviewProvider,
+          null,
+          React.createElement(platformInsightsPageMod.PlatformInsightsPage),
+        ),
+      ),
+    ),
+  );
+  assert.equal(gatedHtml.includes('Platform Super Admin Only'), true);
+  assert.equal(gatedHtml.includes('Unique Visitor Sessions'), false);
+
+  const pageSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/pages/PlatformInsightsPage.tsx'),
+    'utf8',
+  );
+  assert.equal(pageSrc.includes('Unique Visitor Sessions'), true);
+  assert.equal(pageSrc.includes('Unique People'), false);
+  assert.equal(pageSrc.includes('session_hash'), false);
+  assert.equal(pageSrc.includes('user_email'), false);
+  assert.equal(pageSrc.includes('RECONNECTING'), true);
+  assert.equal(pageSrc.includes('DISCONNECTED'), true);
+});

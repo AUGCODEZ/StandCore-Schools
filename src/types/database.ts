@@ -62,6 +62,72 @@ export type PollStatus = 'active' | 'closed';
 
 export type SupportSessionStatus = 'scheduled' | 'completed' | 'cancelled';
 
+export type AnalyticsEventType =
+  | 'page_view'
+  | 'session_start'
+  | 'community_thread_created'
+  | 'community_reply_created'
+  | 'support_toggled';
+
+export type AnalyticsDeviceType = 'desktop' | 'mobile' | 'tablet';
+
+export type AnalyticsTimeframeDays = 1 | 7 | 30;
+
+export interface PlatformDailyTrafficPoint {
+  date: string;
+  visitor_sessions: number;
+  page_views: number;
+}
+
+export interface PlatformDeviceBreakdownItem {
+  device_type: AnalyticsDeviceType;
+  sessions: number;
+}
+
+export interface PlatformRouteBreakdownItem {
+  route_path: string;
+  views: number;
+}
+
+export interface PlatformInsightsSummary {
+  days_back: AnalyticsTimeframeDays;
+  unique_visitor_sessions: number;
+  total_page_views: number;
+  onboarded_schools: number;
+  active_schools: number;
+  community_activity: number;
+  daily_traffic: PlatformDailyTrafficPoint[];
+  device_breakdown: PlatformDeviceBreakdownItem[];
+  route_breakdown: PlatformRouteBreakdownItem[];
+}
+
+export interface PlatformSchoolActivityRow {
+  school_id: string;
+  school_code: string;
+  school_name: string;
+  status: SchoolStatus;
+  active_sessions: number;
+  threads_count: number;
+  replies_count: number;
+  last_active_at: string | null;
+}
+
+export interface PlatformRecentAnalyticsEvent {
+  id: string;
+  school_code: string | null;
+  school_name: string;
+  route_path: string;
+  event_type: AnalyticsEventType;
+  device_type: AnalyticsDeviceType;
+  created_at: string;
+}
+
+export interface PlatformSchoolActivityPayload {
+  days_back: AnalyticsTimeframeDays;
+  schools: PlatformSchoolActivityRow[];
+  recent_events: PlatformRecentAnalyticsEvent[];
+}
+
 export type Database = {
   public: {
     Tables: {
@@ -928,6 +994,77 @@ export type Database = {
         };
         Relationships: [];
       };
+      site_analytics_events: {
+        Row: {
+          id: string;
+          session_hash: string;
+          school_id: string | null;
+          user_role: string | null;
+          route_path: string;
+          event_type: AnalyticsEventType;
+          device_type: AnalyticsDeviceType;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          session_hash: string;
+          school_id?: string | null;
+          user_role?: string | null;
+          route_path: string;
+          event_type: AnalyticsEventType;
+          device_type: AnalyticsDeviceType;
+          created_at?: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: 'site_analytics_events_school_id_fkey';
+            columns: ['school_id'];
+            isOneToOne: false;
+            referencedRelation: 'schools';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      site_analytics_daily_rollups: {
+        Row: {
+          id: string;
+          rollup_date: string;
+          school_id: string | null;
+          device_type: AnalyticsDeviceType;
+          route_path: string;
+          unique_sessions: number;
+          page_views: number;
+          community_events: number;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          rollup_date: string;
+          school_id?: string | null;
+          device_type: AnalyticsDeviceType;
+          route_path: string;
+          unique_sessions?: number;
+          page_views?: number;
+          community_events?: number;
+          updated_at?: string;
+        };
+        Update: {
+          unique_sessions?: number;
+          page_views?: number;
+          community_events?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'site_analytics_daily_rollups_school_id_fkey';
+            columns: ['school_id'];
+            isOneToOne: false;
+            referencedRelation: 'schools';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -1021,6 +1158,14 @@ export type Database = {
           active_academic_year: string | null;
         }[];
       };
+      get_platform_insights_summary: {
+        Args: { days_back?: number };
+        Returns: PlatformInsightsSummary;
+      };
+      get_platform_school_activity: {
+        Args: { days_back?: number };
+        Returns: PlatformSchoolActivityPayload;
+      };
     };
     Enums: {
       user_role: UserRole;
@@ -1092,3 +1237,5 @@ export type Poll = PublicSchema['Tables']['polls']['Row'];
 export type PollOption = PublicSchema['Tables']['poll_options']['Row'];
 export type SchoolEvent = PublicSchema['Tables']['events']['Row'];
 export type SupportSession = PublicSchema['Tables']['support_sessions']['Row'];
+export type SiteAnalyticsEvent = PublicSchema['Tables']['site_analytics_events']['Row'];
+export type SiteAnalyticsDailyRollup = PublicSchema['Tables']['site_analytics_daily_rollups']['Row'];

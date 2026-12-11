@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  Activity,
   BarChart3,
   Bot,
   Building2,
@@ -60,6 +61,7 @@ const ROUTE_ICONS: Record<NavRouteId, LucideIcon> = {
   'case-management': ShieldCheck,
   'support-sessions': CalendarClock,
   schools: Building2,
+  'platform-insights': Activity,
   'platform-config': Sliders,
   'relay-ai': Bot,
   feedback: MessageSquarePlus,

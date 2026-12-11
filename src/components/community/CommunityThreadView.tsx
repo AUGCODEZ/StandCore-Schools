@@ -17,6 +17,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import { feedbackVariants } from '../../lib/motion';
+import { trackAnalyticsEvent } from '../../lib/analyticsTracker';
 import {
   createReply,
   deleteReply,
@@ -39,6 +40,7 @@ interface CommunityThreadViewProps {
   currentUserId: string | null;
   canModerate: boolean;
   canMutateRealData: boolean;
+  isSuperAdmin?: boolean;
   realtimeRevision?: number;
   onBack: () => void;
   onThreadUpdated: (updated: CommunityThreadWithSupport) => void;
@@ -73,6 +75,7 @@ export function CommunityThreadView({
   currentUserId,
   canModerate,
   canMutateRealData,
+  isSuperAdmin = false,
   realtimeRevision = 0,
   onBack,
   onThreadUpdated,
@@ -123,6 +126,12 @@ export function CommunityThreadView({
       ...thread,
       has_supported: result.data.supported,
       support_count: result.data.supportCount,
+    });
+
+    void trackAnalyticsEvent({
+      eventType: 'support_toggled',
+      routePath: '/community',
+      isSuperAdmin,
     });
   };
 
@@ -194,6 +203,12 @@ export function CommunityThreadView({
     onThreadUpdated({
       ...thread,
       reply_count: nextReplies.filter((r) => !r.is_hidden).length,
+    });
+
+    void trackAnalyticsEvent({
+      eventType: 'community_reply_created',
+      routePath: '/community',
+      isSuperAdmin,
     });
   };
 

@@ -87,6 +87,7 @@ export function canAccessRoute(
       return role === 'principal';
 
     case 'schools':
+    case 'platform-insights':
       return isSuperAdmin === true;
 
     case 'platform-config':
