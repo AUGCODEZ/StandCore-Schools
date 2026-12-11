@@ -14,6 +14,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import { cn } from '../lib/cn';
+import { GUEST_READONLY_NOTICE } from '../lib/guestDemoData';
 import {
   getFeedbackCategoryMeta,
   getFeedbackPriorityMeta,
@@ -77,8 +78,13 @@ function tabToCategory(tab: CategoryTab): FeedbackCategory | null {
 
 export function FeedbackPage() {
   const { user } = useAuth();
-  const { activeRole, permissions, isPreviewActive, canMutateRealData } =
-    useWorkspaceIdentity();
+  const {
+    activeRole,
+    permissions,
+    isPreviewActive,
+    isGuestMode,
+    canMutateRealData,
+  } = useWorkspaceIdentity();
 
   const usePreviewMode = !canMutateRealData && isPreviewActive;
   const isPlatformSuperAdmin = permissions.isSuperAdmin;
@@ -93,6 +99,12 @@ export function FeedbackPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const loadFeed = useCallback(async () => {
+    if (isGuestMode) {
+      setBundles([]);
+      setErrorMessage(null);
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
     setErrorMessage(null);
 
@@ -111,7 +123,7 @@ export function FeedbackPage() {
     }
 
     setBundles(res.data);
-  }, [user?.id, activeRole, isPlatformSuperAdmin, usePreviewMode]);
+  }, [user?.id, activeRole, isGuestMode, isPlatformSuperAdmin, usePreviewMode]);
 
   useEffect(() => {
     void loadFeed();
@@ -275,6 +287,7 @@ export function FeedbackPage() {
           <Button
             variant="primary"
             size="sm"
+            disabled={isGuestMode}
             onClick={() => setIsModalOpen(true)}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -282,6 +295,12 @@ export function FeedbackPage() {
           </Button>
         </div>
       </div>
+
+      {isGuestMode && (
+        <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+          {GUEST_READONLY_NOTICE}
+        </p>
+      )}
 
       {/* Category Privacy & Platform Boundary Notice */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-zinc-200 bg-white px-3.5 py-2.5 text-xs dark:border-[#27272A] dark:bg-[#111113]">

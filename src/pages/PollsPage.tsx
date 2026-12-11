@@ -13,6 +13,10 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import {
+  GUEST_READONLY_NOTICE,
+  GUEST_SAMPLE_POLLS,
+} from '../lib/guestDemoData';
+import {
   feedbackVariants,
   modalBackdropVariants,
   modalContentVariants,
@@ -35,8 +39,13 @@ const POLL_TABS = ['Active', 'Closed'] as const;
 
 export function PollsPage() {
   const { school } = useAuth();
-  const { activeRole, permissions, canMutateRealData, isPreviewActive } =
-    useWorkspaceIdentity();
+  const {
+    activeRole,
+    permissions,
+    canMutateRealData,
+    isPreviewActive,
+    isGuestMode,
+  } = useWorkspaceIdentity();
 
   const [activeTab, setActiveTab] = useState<(typeof POLL_TABS)[number]>('Active');
   const [polls, setPolls] = useState<PollWithOptions[]>([]);
@@ -60,6 +69,15 @@ export function PollsPage() {
     activeRole === 'super_admin';
 
   const loadPolls = useCallback(async () => {
+    if (isGuestMode) {
+      setErrorMessage(null);
+      setPolls(
+        activeTab === 'Active'
+          ? GUEST_SAMPLE_POLLS.filter((p) => p.status === 'active')
+          : GUEST_SAMPLE_POLLS.filter((p) => p.status === 'closed'),
+      );
+      return;
+    }
     if (!canMutateRealData || !school?.id) {
       setPolls([]);
       return;
@@ -76,7 +94,7 @@ export function PollsPage() {
       return;
     }
     setPolls(res.data);
-  }, [canMutateRealData, school?.id, activeTab]);
+  }, [canMutateRealData, isGuestMode, school?.id, activeTab]);
 
   useEffect(() => {
     void loadPolls();
@@ -203,6 +221,12 @@ export function PollsPage() {
           className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
         >
           {errorMessage}
+        </p>
+      )}
+
+      {isGuestMode && (
+        <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+          {GUEST_READONLY_NOTICE}
         </p>
       )}
 

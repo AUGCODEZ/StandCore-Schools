@@ -13,6 +13,10 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import {
+  GUEST_READONLY_NOTICE,
+  GUEST_SAMPLE_ANNOUNCEMENTS,
+} from '../lib/guestDemoData';
+import {
   feedbackVariants,
   modalBackdropVariants,
   modalContentVariants,
@@ -54,8 +58,13 @@ function formatDateTime(isoString: string): string {
 
 export function AnnouncementsPage() {
   const { school } = useAuth();
-  const { activeRole, permissions, canMutateRealData, isPreviewActive } =
-    useWorkspaceIdentity();
+  const {
+    activeRole,
+    permissions,
+    canMutateRealData,
+    isPreviewActive,
+    isGuestMode,
+  } = useWorkspaceIdentity();
 
   const [selectedCategory, setSelectedCategory] =
     useState<(typeof CATEGORIES)[number]>('All');
@@ -81,6 +90,17 @@ export function AnnouncementsPage() {
     activeRole === 'super_admin';
 
   const loadNotices = useCallback(async () => {
+    if (isGuestMode) {
+      setErrorMessage(null);
+      setNotices(
+        selectedCategory === 'All'
+          ? GUEST_SAMPLE_ANNOUNCEMENTS
+          : GUEST_SAMPLE_ANNOUNCEMENTS.filter(
+              (n) => n.category === selectedCategory,
+            ),
+      );
+      return;
+    }
     if (!canMutateRealData || !school?.id) {
       setNotices([]);
       return;
@@ -94,7 +114,7 @@ export function AnnouncementsPage() {
       return;
     }
     setNotices(res.data);
-  }, [canMutateRealData, school?.id, selectedCategory]);
+  }, [canMutateRealData, isGuestMode, school?.id, selectedCategory]);
 
   useEffect(() => {
     void loadNotices();
@@ -214,6 +234,12 @@ export function AnnouncementsPage() {
           className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
         >
           {errorMessage}
+        </p>
+      )}
+
+      {isGuestMode && (
+        <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+          {GUEST_READONLY_NOTICE}
         </p>
       )}
 

@@ -6,6 +6,7 @@ export interface PermissionContext {
   canAccessGrievances: boolean;
   isSuperAdmin: boolean;
   isActive: boolean;
+  isGuest?: boolean;
 }
 
 /**
@@ -36,6 +37,33 @@ export function canAccessRoute(
 ): boolean {
   if (!permissions.isActive) {
     return false;
+  }
+
+  // Strict Guest Mode isolation: allow only safe read-only preview routes,
+  // blocking all admin, staff moderation, counsellor, and super-admin routes.
+  if (permissions.isGuest === true) {
+    switch (route) {
+      case 'dashboard':
+      case 'community':
+      case 'announcements':
+      case 'polls':
+      case 'events':
+      case 'relay-ai':
+      case 'grievances':
+      case 'feedback':
+      case 'settings':
+        return true;
+      case 'case-management':
+      case 'support-sessions':
+      case 'academic-years':
+      case 'users':
+      case 'insights':
+      case 'schools':
+      case 'platform-insights':
+      case 'platform-config':
+      default:
+        return false;
+    }
   }
 
   const { role, canAccessGrievances, isSuperAdmin } = permissions;

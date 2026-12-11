@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import { cn } from '../lib/cn';
+import { GUEST_READONLY_NOTICE } from '../lib/guestDemoData';
 import {
   getGrievanceCategoryLabel,
   getGrievanceStatusMeta,
@@ -61,8 +62,13 @@ function matchesStatusTab(status: GrievanceStatus, tab: FilterTab): boolean {
 
 export function GrievancesPage() {
   const { user, school } = useAuth();
-  const { activeRole, permissions, isPreviewActive, canMutateRealData } =
-    useWorkspaceIdentity();
+  const {
+    activeRole,
+    permissions,
+    isPreviewActive,
+    isGuestMode,
+    canMutateRealData,
+  } = useWorkspaceIdentity();
 
   const isStudent = activeRole === 'student';
   const tabs = isStudent ? STUDENT_TABS : STAFF_TABS;
@@ -85,6 +91,12 @@ export function GrievancesPage() {
   }, [isStudent, activeTab]);
 
   const loadGrievances = useCallback(async () => {
+    if (isGuestMode) {
+      setItems([]);
+      setLoadError(null);
+      setIsLoading(false);
+      return;
+    }
     if (
       activeRole === 'teacher' ||
       activeRole === 'super_admin' ||
@@ -237,6 +249,7 @@ export function GrievancesPage() {
           <Button
             variant="primary"
             size="sm"
+            disabled={isGuestMode}
             onClick={() => setIsIntakeOpen(true)}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -244,6 +257,13 @@ export function GrievancesPage() {
           </Button>
         </div>
       </div>
+
+      {isGuestMode && (
+        <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+          Guest Preview keeps real student grievance records completely hidden.{' '}
+          {GUEST_READONLY_NOTICE}
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-zinc-200 bg-white px-3.5 py-2.5 text-xs dark:border-[#27272A] dark:bg-[#111113]">
         <div className="flex items-center gap-2.5">

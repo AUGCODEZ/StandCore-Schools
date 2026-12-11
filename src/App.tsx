@@ -9,6 +9,7 @@ import {
   IS_DEV_PREVIEW_ENABLED,
   useDevPreview,
 } from './context/DevPreviewContext';
+import { GuestModeProvider } from './context/GuestModeContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { useWorkspaceIdentity } from './hooks/useWorkspaceIdentity';
 import { trackAnalyticsEvent } from './lib/analyticsTracker';
@@ -67,7 +68,7 @@ function syncBrowserPath(targetPath: string): void {
 function ApplicationRouter() {
   const { authStatus, profile } = useAuth();
   const { isPreviewActive } = useDevPreview();
-  const { permissions, isAuthenticated } = useWorkspaceIdentity();
+  const { permissions, isAuthenticated, isGuestMode } = useWorkspaceIdentity();
 
   const [authRoute, setAuthRoute] = useState<AuthRoutePath>(getInitialAuthRoute);
   const [activeRoute, setActiveRoute] = useState<NavRouteId>(getInitialDashboardRoute);
@@ -105,16 +106,31 @@ function ApplicationRouter() {
 
   // Enforce protected route access whenever permissions or route change.
   useEffect(() => {
-    if (authStatus === 'authenticated' || (IS_DEV_PREVIEW_ENABLED && isPreviewActive)) {
+    if (
+      authStatus === 'authenticated' ||
+      isGuestMode ||
+      (IS_DEV_PREVIEW_ENABLED && isPreviewActive)
+    ) {
       if (!canAccessRoute(activeRoute, permissions)) {
         setActiveRoute('dashboard');
         syncBrowserPath(ROUTE_PATHS.dashboard);
       }
     }
-  }, [activeRoute, authStatus, isPreviewActive, permissions]);
+  }, [activeRoute, authStatus, isGuestMode, isPreviewActive, permissions]);
+
+  // Move URL cleanly to /dashboard when entering Guest Mode from /login or auth pages.
+  useEffect(() => {
+    if (!isGuestMode || typeof window === 'undefined') return;
+    const current = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (current === '/login' || current === '/forgot-password' || current === '/reset-password' || current === '/') {
+      const targetRoute = canAccessRoute(activeRoute, permissions) ? activeRoute : 'dashboard';
+      setActiveRoute(targetRoute);
+      syncBrowserPath(ROUTE_PATHS[targetRoute]);
+    }
+  }, [activeRoute, isGuestMode, permissions]);
 
   const canRenderWorkspaceNow =
-    isAuthenticated || (IS_DEV_PREVIEW_ENABLED && isPreviewActive);
+    isAuthenticated || isGuestMode || (IS_DEV_PREVIEW_ENABLED && isPreviewActive);
 
   const resolvedEffectiveRoute: NavRouteId = canAccessRoute(activeRoute, permissions)
     ? activeRoute
@@ -176,9 +192,9 @@ function ApplicationRouter() {
     return <AccountStatusGatePage status={authStatus} />;
   }
 
-  // 4. Unauthenticated state (unless explicitly in development-only preview mode).
+  // 4. Unauthenticated state (unless in read-only Guest Mode or development-only preview mode).
   const canRenderWorkspace =
-    isAuthenticated || (IS_DEV_PREVIEW_ENABLED && isPreviewActive);
+    isAuthenticated || isGuestMode || (IS_DEV_PREVIEW_ENABLED && isPreviewActive);
 
   if (!canRenderWorkspace) {
     if (authRoute === '/forgot-password') {
@@ -265,9 +281,11 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <ThemeProvider>
         <AuthProvider>
-          <DevPreviewProvider>
-            <ApplicationRouter />
-          </DevPreviewProvider>
+          <GuestModeProvider>
+            <DevPreviewProvider>
+              <ApplicationRouter />
+            </DevPreviewProvider>
+          </GuestModeProvider>
         </AuthProvider>
       </ThemeProvider>
     </MotionConfig>

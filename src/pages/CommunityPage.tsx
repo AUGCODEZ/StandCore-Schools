@@ -23,6 +23,12 @@ import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import { trackAnalyticsEvent } from '../lib/analyticsTracker';
 import { cn } from '../lib/cn';
 import {
+  GUEST_READONLY_NOTICE,
+  GUEST_SAMPLE_CHANNELS,
+  GUEST_SAMPLE_REPLIES_BY_THREAD,
+  GUEST_SAMPLE_THREADS,
+} from '../lib/guestDemoData';
+import {
   canModerateCommunity,
   formatCommunityRoleLabel,
   listChannelsBySchool,
@@ -104,8 +110,13 @@ function formatSlowMode(seconds: number): string {
 
 export function CommunityPage() {
   const { school, profile } = useAuth();
-  const { activeRole, permissions, canMutateRealData, isPreviewActive } =
-    useWorkspaceIdentity();
+  const {
+    activeRole,
+    permissions,
+    canMutateRealData,
+    isPreviewActive,
+    isGuestMode,
+  } = useWorkspaceIdentity();
 
   const [channels, setChannels] = useState<CommunityChannel[]>([]);
   const [selectedChannelId, setSelectedChannelId] = useState<string>('');
@@ -127,6 +138,15 @@ export function CommunityPage() {
   const canModerate = canModerateCommunity(activeRole, permissions.isSuperAdmin);
 
   const loadChannels = useCallback(async () => {
+    if (isGuestMode) {
+      setChannels(GUEST_SAMPLE_CHANNELS);
+      setSelectedChannelId((prev) =>
+        GUEST_SAMPLE_CHANNELS.some((c) => c.id === prev)
+          ? prev
+          : (GUEST_SAMPLE_CHANNELS[0]?.id ?? ''),
+      );
+      return;
+    }
     if (!canMutateRealData || !school?.id) {
       setChannels([]);
       return;
@@ -147,9 +167,18 @@ export function CommunityPage() {
         ? prev
         : (result.data[0]?.id ?? ''),
     );
-  }, [canMutateRealData, school?.id]);
+  }, [canMutateRealData, isGuestMode, school?.id]);
 
   const loadThreads = useCallback(async () => {
+    if (isGuestMode) {
+      setErrorMessage(null);
+      setThreads(
+        sortCommunityThreads(
+          GUEST_SAMPLE_THREADS.filter((t) => t.channel_id === selectedChannelId),
+        ),
+      );
+      return;
+    }
     if (!canMutateRealData || !school?.id || !selectedChannelId) {
       setThreads([]);
       return;
@@ -166,7 +195,7 @@ export function CommunityPage() {
     }
 
     setThreads(result.data);
-  }, [canMutateRealData, school?.id, selectedChannelId]);
+  }, [canMutateRealData, isGuestMode, school?.id, selectedChannelId]);
 
   useEffect(() => {
     void loadChannels();
@@ -405,6 +434,12 @@ export function CommunityPage() {
         canModerate={canModerate}
         canMutateRealData={canMutateRealData}
         isSuperAdmin={permissions.isSuperAdmin}
+        isGuestMode={isGuestMode}
+        guestReplies={
+          isGuestMode
+            ? (GUEST_SAMPLE_REPLIES_BY_THREAD[activeThread.id] ?? [])
+            : undefined
+        }
         realtimeRevision={replyRealtimeRevision}
         onBack={() => setActiveThread(null)}
         onThreadUpdated={handleThreadUpdated}
@@ -452,6 +487,12 @@ export function CommunityPage() {
           </Button>
         </div>
       </div>
+
+      {isGuestMode && (
+        <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+          {GUEST_READONLY_NOTICE}
+        </p>
+      )}
 
       {errorMessage && (
         <p

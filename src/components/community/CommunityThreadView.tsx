@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { feedbackVariants } from '../../lib/motion';
 import { trackAnalyticsEvent } from '../../lib/analyticsTracker';
+import { GUEST_READONLY_NOTICE } from '../../lib/guestDemoData';
 import {
   createReply,
   deleteReply,
@@ -41,6 +42,8 @@ interface CommunityThreadViewProps {
   canModerate: boolean;
   canMutateRealData: boolean;
   isSuperAdmin?: boolean;
+  isGuestMode?: boolean;
+  guestReplies?: CommunityReply[];
   realtimeRevision?: number;
   onBack: () => void;
   onThreadUpdated: (updated: CommunityThreadWithSupport) => void;
@@ -76,12 +79,14 @@ export function CommunityThreadView({
   canModerate,
   canMutateRealData,
   isSuperAdmin = false,
+  isGuestMode = false,
+  guestReplies,
   realtimeRevision = 0,
   onBack,
   onThreadUpdated,
   onThreadDeleted,
 }: CommunityThreadViewProps) {
-  const [replies, setReplies] = useState<CommunityReply[]>([]);
+  const [replies, setReplies] = useState<CommunityReply[]>(guestReplies ?? []);
   const [isLoadingReplies, setIsLoadingReplies] = useState(false);
   const [replyBody, setReplyBody] = useState('');
   const [isSendingReply, setIsSendingReply] = useState(false);
@@ -90,6 +95,10 @@ export function CommunityThreadView({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const loadReplies = useCallback(async () => {
+    if (isGuestMode) {
+      setReplies(guestReplies ?? []);
+      return;
+    }
     if (!canMutateRealData) {
       setReplies([]);
       return;
@@ -103,7 +112,7 @@ export function CommunityThreadView({
       return;
     }
     setReplies(result.data);
-  }, [thread.id, canMutateRealData]);
+  }, [thread.id, canMutateRealData, isGuestMode, guestReplies]);
 
   useEffect(() => {
     setErrorMessage(null);
@@ -492,7 +501,7 @@ export function CommunityThreadView({
                       {reply.body}
                     </p>
 
-                    {(canModerate || isReplyAuthor) && (
+                    {!isGuestMode && (canModerate || isReplyAuthor) && (
                       <div className="mt-3 flex items-center justify-end gap-3 border-t border-zinc-100 pt-2 dark:border-white/10">
                         {canModerate && (
                           <button
@@ -556,10 +565,21 @@ export function CommunityThreadView({
                 }
                 className="w-full resize-y rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-emerald-500/50 focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-zinc-950 dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:bg-zinc-950"
               />
-              <div className="flex justify-end">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {isGuestMode ? (
+                  <p className="text-xs text-emerald-700 dark:text-emerald-300">
+                    {GUEST_READONLY_NOTICE}
+                  </p>
+                ) : !canMutateRealData ? (
+                  <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                    Sign in with a verified school account to post replies.
+                  </p>
+                ) : (
+                  <span />
+                )}
                 <Button
                   type="submit"
-                  disabled={!canMutateRealData || !replyBody.trim()}
+                  disabled={!canMutateRealData || isGuestMode || !replyBody.trim()}
                   isLoading={isSendingReply}
                   loadingText="Posting…"
                 >

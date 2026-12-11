@@ -85,8 +85,13 @@ export function GrievanceStatusCard({
   variant: 'student' | 'admin' | 'principal' | 'counsellor';
 }) {
   const { user, school } = useAuth();
-  const { activeRole, permissions, isPreviewActive, canMutateRealData } =
-    useWorkspaceIdentity();
+  const {
+    activeRole,
+    permissions,
+    isPreviewActive,
+    isGuestMode,
+    canMutateRealData,
+  } = useWorkspaceIdentity();
   const hasPermission =
     variant === 'student' ? true : permissions.canAccessGrievances;
 
@@ -98,6 +103,10 @@ export function GrievanceStatusCard({
 
   useEffect(() => {
     if (!hasPermission) return;
+    if (isGuestMode) {
+      setCounts({ submitted: 0, inProgress: 0, resolved: 0 });
+      return;
+    }
     const useDemoFallback = !canMutateRealData && isPreviewActive;
     let cancelled = false;
 

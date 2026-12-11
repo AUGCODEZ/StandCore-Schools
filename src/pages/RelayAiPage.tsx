@@ -32,6 +32,7 @@ import { ROLE_META } from '../config/navigation';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import { cn } from '../lib/cn';
+import { GUEST_READONLY_NOTICE } from '../lib/guestDemoData';
 import { feedbackVariants, FAST_TRANSITION } from '../lib/motion';
 import {
   analyzePromptForDraft,
@@ -171,6 +172,7 @@ export function RelayAiPage() {
     activeRole,
     isAuthenticated,
     isPreviewActive,
+    isGuestMode,
     permissions,
     canMutateRealData,
   } = useWorkspaceIdentity();
@@ -248,6 +250,7 @@ export function RelayAiPage() {
   }, [triggerKey]);
 
   useEffect(() => {
+    if (isGuestMode) return;
     const canViewTickets =
       activeRole === 'student' ||
       (activeRole !== 'teacher' &&
@@ -496,6 +499,10 @@ export function RelayAiPage() {
     threadId: string,
     draft: RelayDraftData,
   ): Promise<string | void> => {
+    if (isGuestMode) {
+      return GUEST_READONLY_NOTICE;
+    }
+
     const useDemoFallback = !canMutateRealData && isPreviewActive;
 
     if (draft.kind === 'report') {
@@ -607,7 +614,7 @@ export function RelayAiPage() {
     });
 
     if (!isAuthenticated) {
-      if (isPreviewActive && initialDraft) {
+      if ((isPreviewActive && initialDraft) || isGuestMode) {
         const userMessage: RelayChatMessage = {
           id: `msg-${Date.now()}-u`,
           role: 'user',
@@ -618,11 +625,12 @@ export function RelayAiPage() {
         const previewReply: RelayChatMessage = {
           id: `msg-${Date.now()}-a`,
           role: 'assistant',
-          content:
-            'Preview Mode structured draft prepared. Review the detected Category, Priority, and Privacy Mode below or edit fields before confirming.',
-          draft: initialDraft,
+          content: initialDraft
+            ? 'Guest Preview Mode: structured draft prepared locally. Sign in with a verified school account to post or submit.'
+            : 'Guest Preview Mode: Relay AI runs sample local walkthrough previews here. Sign in with a verified school account to send live requests or submit drafts.\n\n1. Open School Community to view sample campus threads (Options: #general | #academics | #clubs)\n2. Explore Announcements, Polls & Surveys, and upcoming Campus Events\n\nSuggestions: Try /notice | Try /poll | Sign in with School ID',
+          ...(initialDraft ? { draft: initialDraft } : {}),
         };
-        const fallbackTitle = trimmed || 'Preview Session';
+        const fallbackTitle = trimmed || 'Guest Session';
         setPromptInput('');
         setCaretPos(0);
         setDismissedTriggerKey(null);
@@ -763,6 +771,12 @@ export function RelayAiPage() {
           New Session
         </Button>
       </div>
+
+      {isGuestMode && (
+        <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+          Guest Preview Mode — Sample local responses only. {GUEST_READONLY_NOTICE}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 overflow-hidden rounded-md border border-zinc-200 bg-white lg:grid-cols-12 dark:border-[#27272A] dark:bg-[#111113]">
         {/* Sessions Rail */}
@@ -1064,12 +1078,20 @@ export function RelayAiPage() {
                 className="hidden"
               />
 
-              <Tooltip content="Attach images, videos, PDFs, or files (max 100 MB)" side="top">
+              <Tooltip
+                content={
+                  isGuestMode
+                    ? GUEST_READONLY_NOTICE
+                    : 'Attach images, videos, PDFs, or files (max 100 MB)'
+                }
+                side="top"
+              >
                 <button
                   type="button"
+                  disabled={isGuestMode || isSending}
                   onClick={() => fileInputRef.current?.click()}
                   aria-label="Attach files"
-                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
+                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
                 >
                   <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>

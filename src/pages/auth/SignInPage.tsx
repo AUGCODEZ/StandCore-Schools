@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { IS_DEV_PREVIEW_ENABLED, useDevPreview } from '../../context/DevPreviewContext';
+import { useGuestMode } from '../../context/GuestModeContext';
 import { feedbackVariants } from '../../lib/motion';
 import { getRememberSessionPreference } from '../../lib/supabase';
 import {
@@ -39,6 +40,7 @@ interface SignUpConfirmationState {
 export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
   const { signIn, signUp, sessionExpired, clearSessionExpired } = useAuth();
   const { enterPreview } = useDevPreview();
+  const { enterGuestMode } = useGuestMode();
 
   const [mode, setMode] = useState<AuthTabMode>('signin');
 
@@ -562,6 +564,21 @@ export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
             ? 'Email sign-in works without a School ID. User ID sign-in requires your School ID.'
             : 'Teacher and staff accounts are provisioned by your school Principal or Administrator.'}
         </p>
+
+        <div className="space-y-1.5 border-t border-zinc-200 pt-3.5 dark:border-[#27272A]">
+          <Button
+            type="button"
+            variant="secondary"
+            size="lg"
+            className="w-full"
+            onClick={() => enterGuestMode()}
+          >
+            Explore as Guest
+          </Button>
+          <p className="text-center text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+            Preview the campus workspace with sample demo data
+          </p>
+        </div>
 
         {IS_DEV_PREVIEW_ENABLED && (
           <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50 p-3 dark:border-[#27272A] dark:bg-[#09090B]">

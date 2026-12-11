@@ -12,6 +12,10 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import {
+  GUEST_READONLY_NOTICE,
+  GUEST_SAMPLE_EVENTS,
+} from '../lib/guestDemoData';
+import {
   feedbackVariants,
   modalBackdropVariants,
   modalContentVariants,
@@ -44,8 +48,13 @@ function formatEventDate(isoString: string): string {
 
 export function EventsPage() {
   const { school, activeAcademicYear } = useAuth();
-  const { activeRole, permissions, canMutateRealData, isPreviewActive } =
-    useWorkspaceIdentity();
+  const {
+    activeRole,
+    permissions,
+    canMutateRealData,
+    isPreviewActive,
+    isGuestMode,
+  } = useWorkspaceIdentity();
 
   const [selectedView, setSelectedView] =
     useState<(typeof EVENT_VIEWS)[number]>('Upcoming');
@@ -71,6 +80,11 @@ export function EventsPage() {
     activeRole === 'super_admin';
 
   const loadEvents = useCallback(async () => {
+    if (isGuestMode) {
+      setErrorMessage(null);
+      setEvents(selectedView === 'Upcoming' ? GUEST_SAMPLE_EVENTS : []);
+      return;
+    }
     if (!canMutateRealData || !school?.id) {
       setEvents([]);
       return;
@@ -84,7 +98,7 @@ export function EventsPage() {
       return;
     }
     setEvents(res.data);
-  }, [canMutateRealData, school?.id, selectedView]);
+  }, [canMutateRealData, isGuestMode, school?.id, selectedView]);
 
   useEffect(() => {
     void loadEvents();
@@ -202,6 +216,12 @@ export function EventsPage() {
           className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
         >
           {errorMessage}
+        </p>
+      )}
+
+      {isGuestMode && (
+        <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+          {GUEST_READONLY_NOTICE}
         </p>
       )}
 

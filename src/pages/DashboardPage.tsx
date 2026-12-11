@@ -15,6 +15,10 @@ import { IS_DEV_PREVIEW_ENABLED, useDevPreview } from '../context/DevPreviewCont
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import { cn } from '../lib/cn';
 import {
+  GUEST_DASHBOARD_SUMMARY,
+  GUEST_SAMPLE_SCHOOL,
+} from '../lib/guestDemoData';
+import {
   FAST_TRANSITION,
   staggerContainerVariants,
   staggerItemVariants,
@@ -54,6 +58,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
   const {
     activeRole,
     isPreviewActive,
+    isGuestMode,
     canMutateRealData,
     permissions,
   } = useWorkspaceIdentity();
@@ -61,6 +66,10 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
   const [summary, setSummary] = useState<DashboardCampusSummary | null>(null);
 
   useEffect(() => {
+    if (isGuestMode) {
+      setSummary(GUEST_DASHBOARD_SUMMARY);
+      return;
+    }
     if (isLoading || !canMutateRealData) {
       setSummary(null);
       return;
@@ -85,6 +94,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
   }, [
     activeRole,
     canMutateRealData,
+    isGuestMode,
     isLoading,
     permissions.canAccessGrievances,
     permissions.isSuperAdmin,
@@ -94,9 +104,14 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
 
   const roleSwitchId = useId();
   const roleMeta = ROLE_META[activeRole];
-  const greetingName =
-    profile?.full_name?.trim() ||
-    (isPreviewActive ? `${roleMeta.label} Workspace` : 'School Workspace');
+  const greetingName = isGuestMode
+    ? 'Guest Campus Preview'
+    : profile?.full_name?.trim() ||
+      (isPreviewActive ? `${roleMeta.label} Workspace` : 'School Workspace');
+  const displaySchoolName = isGuestMode ? GUEST_SAMPLE_SCHOOL.name : school?.name;
+  const displayAcademicYear = isGuestMode
+    ? GUEST_SAMPLE_SCHOOL.academic_year
+    : activeAcademicYear?.year_name;
 
   if (isLoading) {
     return <DashboardLoadingSkeleton />;
@@ -117,17 +132,19 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       >
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="neutral">{roleMeta.label}</Badge>
-            {activeAcademicYear && (
+            <Badge variant="neutral">
+              {isGuestMode ? 'Guest Preview' : roleMeta.label}
+            </Badge>
+            {displayAcademicYear && (
               <span className="font-mono text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
-                AY {activeAcademicYear.year_name}
+                AY {displayAcademicYear}
               </span>
             )}
           </div>
 
           <h2 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
             {greetingName}
-            {school ? ` — ${school.name}` : ''}
+            {displaySchoolName ? ` — ${displaySchoolName}` : ''}
           </h2>
           <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
             {roleMeta.welcomeSubtitle}

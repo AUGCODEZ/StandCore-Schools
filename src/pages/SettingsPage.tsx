@@ -5,6 +5,10 @@ import { ROLE_META } from '../config/navigation';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import { feedbackVariants } from '../lib/motion';
+import {
+  GUEST_READONLY_NOTICE,
+  GUEST_SAMPLE_SCHOOL,
+} from '../lib/guestDemoData';
 import { updateOwnProfile } from '../services';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -18,7 +22,12 @@ export function SettingsPage() {
     activeAcademicYear,
     reloadProfile,
   } = useAuth();
-  const { activeRole, isAuthenticated, permissions } = useWorkspaceIdentity();
+  const {
+    activeRole,
+    isAuthenticated,
+    isGuestMode,
+    permissions,
+  } = useWorkspaceIdentity();
 
   const [fullNameInput, setFullNameInput] = useState(profile?.full_name ?? '');
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
@@ -144,22 +153,36 @@ export function SettingsPage() {
               <div className="flex items-center justify-between px-4 py-2">
                 <dt className="text-zinc-500 dark:text-[#A1A1AA]">School</dt>
                 <dd className="font-mono text-zinc-900 dark:text-[#FAFAFA]">
-                  {school ? `${school.name} (${school.school_code})` : '—'}
+                  {isGuestMode
+                    ? `${GUEST_SAMPLE_SCHOOL.name} (${GUEST_SAMPLE_SCHOOL.school_code})`
+                    : school
+                      ? `${school.name} (${school.school_code})`
+                      : '—'}
                 </dd>
               </div>
               <div className="flex items-center justify-between px-4 py-2">
                 <dt className="text-zinc-500 dark:text-[#A1A1AA]">Academic Year</dt>
                 <dd className="font-mono text-zinc-900 dark:text-[#FAFAFA]">
-                  {activeAcademicYear?.year_name ?? '—'}
+                  {isGuestMode
+                    ? GUEST_SAMPLE_SCHOOL.academic_year
+                    : activeAcademicYear?.year_name ?? '—'}
                 </dd>
               </div>
               <div className="flex items-center justify-between px-4 py-2">
                 <dt className="text-zinc-500 dark:text-[#A1A1AA]">Account Status</dt>
                 <dd className="font-mono text-zinc-900 dark:text-[#FAFAFA]">
-                  {profile?.account_status ?? 'preview'}
+                  {isGuestMode
+                    ? 'guest preview'
+                    : profile?.account_status ?? 'preview'}
                 </dd>
               </div>
             </dl>
+
+            {isGuestMode && (
+              <div className="border-t border-zinc-200 px-4 py-3 text-xs text-emerald-700 dark:border-[#27272A] dark:text-emerald-300">
+                {GUEST_READONLY_NOTICE}
+              </div>
+            )}
 
             {isAuthenticated && (
               <form

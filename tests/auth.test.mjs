@@ -1768,3 +1768,134 @@ test('Platform Insights authorization, migration 0012 SQL invariants, Edge Funct
   assert.equal(pageSrc.includes('RECONNECTING'), true);
   assert.equal(pageSrc.includes('DISCONNECTED'), true);
 });
+
+test('Guest Mode entry/exit, route isolation, read-only sample UI, and analytics compatibility', async () => {
+  // 1. Strict route isolation when isGuest === true (even if other flags were set)
+  const guestPermissions = {
+    role: 'super_admin',
+    canAccessGrievances: true,
+    isSuperAdmin: true,
+    isActive: true,
+    isGuest: true,
+  };
+
+  for (const blockedRoute of [
+    'platform-insights',
+    'schools',
+    'platform-config',
+    'users',
+    'academic-years',
+    'insights',
+    'case-management',
+    'support-sessions',
+  ]) {
+    assert.equal(
+      permissionsMod.canAccessRoute(blockedRoute, guestPermissions),
+      false,
+      `Guest Mode must strictly block ${blockedRoute}`,
+    );
+  }
+
+  for (const allowedRoute of [
+    'dashboard',
+    'community',
+    'announcements',
+    'polls',
+    'events',
+    'relay-ai',
+    'settings',
+  ]) {
+    assert.equal(
+      permissionsMod.canAccessRoute(allowedRoute, guestPermissions),
+      true,
+      `Guest Mode must permit read-only preview of ${allowedRoute}`,
+    );
+  }
+
+  // 2. Login screen exposes "Explore as Guest" and helper caption
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const guestCtxMod = await server.ssrLoadModule('/src/context/GuestModeContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const signInMod = await server.ssrLoadModule('/src/pages/auth/SignInPage.tsx');
+  const shellMod = await server.ssrLoadModule('/src/components/layout/DashboardShell.tsx');
+  const guestDemoMod = await server.ssrLoadModule('/src/lib/guestDemoData.ts');
+
+  const wrapWithProviders = (node) =>
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(
+          guestCtxMod.GuestModeProvider,
+          null,
+          React.createElement(devCtxMod.DevPreviewProvider, null, node),
+        ),
+      ),
+    );
+
+  const signInHtml = renderToStaticMarkup(
+    wrapWithProviders(
+      React.createElement(signInMod.SignInPage, {
+        onNavigateForgotPassword: () => {},
+      }),
+    ),
+  );
+  assert.equal(signInHtml.includes('Explore as Guest'), true);
+  assert.equal(
+    signInHtml.includes('Preview the campus workspace with sample demo data'),
+    true,
+  );
+
+  // 3. Guest sample demo datasets exist cleanly in memory with zero fake Supabase persistence
+  assert.equal(guestDemoMod.GUEST_SAMPLE_CHANNELS.length, 4);
+  assert.ok(guestDemoMod.GUEST_SAMPLE_THREADS.length >= 4);
+  assert.ok(guestDemoMod.GUEST_SAMPLE_ANNOUNCEMENTS.length >= 2);
+  assert.ok(guestDemoMod.GUEST_SAMPLE_POLLS.length >= 2);
+  assert.ok(guestDemoMod.GUEST_SAMPLE_EVENTS.length >= 2);
+  assert.equal(
+    guestDemoMod.GUEST_READONLY_NOTICE,
+    'Sign in with a verified school account to post or submit.',
+  );
+
+  // 4. Shell banner, entry/exit controls, and read-only mutation disabling invariants
+  assert.equal(typeof shellMod.DashboardShell, 'function');
+  const shellSrc = fs
+    .readFileSync(
+      path.resolve(process.cwd(), 'src/components/layout/DashboardShell.tsx'),
+      'utf8',
+    )
+    .replace(/\s+/g, ' ');
+  assert.equal(
+    shellSrc.includes(
+      'Guest Preview Mode — Sample campus data only. Sign in with your School ID to submit or view real records.',
+    ),
+    true,
+  );
+  assert.equal(shellSrc.includes('Sign In / Exit Guest Mode'), true);
+
+  const guestCtxSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/context/GuestModeContext.tsx'),
+    'utf8',
+  );
+  assert.equal(guestCtxSrc.includes('if (session && isGuestRequested)'), true);
+  assert.equal(guestCtxSrc.includes('enterGuestMode'), true);
+  assert.equal(guestCtxSrc.includes('exitGuestMode'), true);
+
+  const trackerSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/lib/analyticsTracker.ts'),
+    'utf8',
+  );
+  assert.equal(trackerSrc.includes('school_id'), false);
+  assert.equal(trackerSrc.includes('user_role'), false);
+  assert.equal(trackerSrc.includes('Authorization: `Bearer ${params.bearerToken}`'), true);
+
+  const appSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/App.tsx'),
+    'utf8',
+  );
+  assert.equal(appSrc.includes('isGuestMode'), true);
+  assert.equal(appSrc.includes("eventType: 'page_view'"), true);
+});

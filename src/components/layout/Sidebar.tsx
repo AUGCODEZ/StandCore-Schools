@@ -27,6 +27,7 @@ import {
 import { getNavigationForPermissions, ROLE_META } from '../../config/navigation';
 import { useAuth } from '../../context/AuthContext';
 import { useDevPreview } from '../../context/DevPreviewContext';
+import { useGuestMode } from '../../context/GuestModeContext';
 import { useWorkspaceIdentity } from '../../hooks/useWorkspaceIdentity';
 import { cn } from '../../lib/cn';
 import {
@@ -85,22 +86,32 @@ export function Sidebar({
 }: SidebarProps) {
   const { profile, school, signOut } = useAuth();
   const { exitPreview } = useDevPreview();
-  const { activeRole, permissions, isAuthenticated, isPreviewActive } =
-    useWorkspaceIdentity();
+  const { exitGuestMode } = useGuestMode();
+  const {
+    activeRole,
+    permissions,
+    isAuthenticated,
+    isPreviewActive,
+    isGuestMode,
+  } = useWorkspaceIdentity();
 
   const navItems = getNavigationForPermissions(permissions);
   const roleMeta = ROLE_META[activeRole];
 
-  const displayName =
-    profile?.full_name?.trim() ||
-    profile?.email ||
-    `${roleMeta.label} Preview`;
-  const schoolSubtitle =
-    school?.school_code ??
-    (activeRole === 'super_admin' ? 'PLATFORM' : 'UNLINKED');
-  const initials = profile?.full_name
-    ? getInitials(profile.full_name)
-    : roleMeta.shortLabel.slice(0, 2).toUpperCase();
+  const displayName = isGuestMode
+    ? 'Guest Visitor'
+    : profile?.full_name?.trim() ||
+      profile?.email ||
+      `${roleMeta.label} Preview`;
+  const schoolSubtitle = isGuestMode
+    ? 'DEMO-ACADEMY'
+    : school?.school_code ??
+      (activeRole === 'super_admin' ? 'PLATFORM' : 'UNLINKED');
+  const initials = isGuestMode
+    ? 'GV'
+    : profile?.full_name
+      ? getInitials(profile.full_name)
+      : roleMeta.shortLabel.slice(0, 2).toUpperCase();
 
   const handleSelectRoute = (route: NavRouteId) => {
     onNavigate(route);
@@ -111,6 +122,11 @@ export function Sidebar({
     onCloseMobile();
     if (isAuthenticated) {
       void signOut();
+    } else if (isGuestMode) {
+      exitGuestMode();
+      if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+        window.history.pushState({}, '', '/login');
+      }
     } else if (isPreviewActive) {
       exitPreview();
     }
