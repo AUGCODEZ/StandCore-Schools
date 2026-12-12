@@ -1899,3 +1899,231 @@ test('Guest Mode entry/exit, route isolation, read-only sample UI, and analytics
   assert.equal(appSrc.includes('isGuestMode'), true);
   assert.equal(appSrc.includes("eventType: 'page_view'"), true);
 });
+
+test('GuestDemoTour renders 4 steps when isGuestMode=true, hides when false or dismissed, and supports stepping/reopening', async () => {
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const guestCtxMod = await server.ssrLoadModule('/src/context/GuestModeContext.tsx');
+  const tourMod = await server.ssrLoadModule('/src/components/guest/GuestDemoTour.tsx');
+
+  // 1. Does NOT render when isGuestMode === false
+  const nonGuestHtml = renderToStaticMarkup(
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(
+          guestCtxMod.GuestModeProvider,
+          { initialGuestRequested: false },
+          React.createElement(tourMod.GuestDemoTour, { onNavigate: () => {} }),
+        ),
+      ),
+    ),
+  );
+  assert.equal(nonGuestHtml, '');
+
+  // 2. Does NOT render when dismissed inside Guest Mode
+  const dismissedHtml = renderToStaticMarkup(
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(
+          guestCtxMod.GuestModeProvider,
+          { initialGuestRequested: true, initialTourDismissed: true },
+          React.createElement(tourMod.GuestDemoTour, { onNavigate: () => {} }),
+        ),
+      ),
+    ),
+  );
+  assert.equal(dismissedHtml, '');
+
+  // 3. Renders all 4 steps cleanly when isGuestMode === true
+  const expectedTitles = [
+    'Multi-Tenant Campus Hub',
+    'Moderated School Community',
+    'Relay AI Campus Assistant',
+    'Zero-Trust Privacy &amp; Telemetry',
+  ];
+  const expectedTargetIds = [
+    'tour-dashboard-metrics',
+    'nav-community',
+    'nav-relay-ai',
+    'nav-grievances',
+  ];
+
+  for (let i = 0; i < 4; i += 1) {
+    assert.equal(guestCtxMod.GUEST_TOUR_STEPS[i].targetId, expectedTargetIds[i]);
+    const stepHtml = renderToStaticMarkup(
+      React.createElement(
+        themeMod.ThemeProvider,
+        null,
+        React.createElement(
+          authCtxMod.AuthProvider,
+          null,
+          React.createElement(
+            guestCtxMod.GuestModeProvider,
+            { initialGuestRequested: true, initialTourStepIndex: i },
+            React.createElement(tourMod.GuestDemoTour, { onNavigate: () => {} }),
+          ),
+        ),
+      ),
+    );
+    assert.equal(stepHtml.includes(`STEP ${i + 1} OF 4`), true);
+    assert.equal(stepHtml.includes('ESC to skip'), true);
+    assert.equal(stepHtml.includes('Skip Tour'), true);
+    assert.equal(stepHtml.includes(expectedTitles[i]), true);
+    assert.equal(stepHtml.includes(i === 3 ? 'Finish Tour' : 'Next Step'), true);
+  }
+
+  // Spotlight cutout, perimeter guards, and smart anchoring checks
+  const rightAnchor = tourMod.computeCoachMarkPosition(
+    { top: 180, left: 12, width: 220, height: 34, right: 232, bottom: 214 },
+    1280,
+    800,
+    'nav-community',
+  );
+  assert.equal(rightAnchor.mode, 'anchored-right');
+  assert.equal(rightAnchor.left, 248);
+
+  const belowAnchor = tourMod.computeCoachMarkPosition(
+    { top: 140, left: 260, width: 520, height: 110, right: 780, bottom: 250 },
+    1280,
+    800,
+    'tour-dashboard-metrics',
+  );
+  assert.equal(belowAnchor.mode, 'anchored-below');
+  assert.equal(belowAnchor.top, 266);
+
+  const mobileFallback = tourMod.computeCoachMarkPosition(
+    { top: 140, left: 16, width: 320, height: 90, right: 336, bottom: 230 },
+    390,
+    844,
+    'tour-dashboard-metrics',
+  );
+  assert.equal(mobileFallback.mode, 'fallback-bottom');
+
+  const tourSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/guest/GuestDemoTour.tsx'),
+    'utf8',
+  );
+  assert.equal(
+    tourSrc.includes('shadow-[0_0_0_9999px_rgba(2,6,23,0.78),0_0_24px_rgba(34,211,238,0.28)]'),
+    true,
+  );
+  assert.equal(tourSrc.includes('guest-spotlight-cutout'), true);
+  assert.equal(tourSrc.includes("event.key === 'Escape'"), true);
+  assert.equal(tourSrc.includes('aria-hidden="true"\n          className="pointer-events-none fixed inset-0 z-40'), true);
+
+  assert.equal(
+    tourMod.areTargetRectsEqual(
+      { top: 10, left: 20, width: 100, height: 40, right: 120, bottom: 50 },
+      { top: 10.2, left: 19.8, width: 100, height: 40, right: 120, bottom: 50 },
+    ),
+    true,
+  );
+  assert.equal(
+    tourMod.areTargetRectsEqual(
+      { top: 10, left: 20, width: 100, height: 40, right: 120, bottom: 50 },
+      null,
+    ),
+    false,
+  );
+
+  // Mount DashboardShell + GuestDemoTour with zero DOM targets (missing/0x0 fallback)
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const shellMod = await server.ssrLoadModule('/src/components/layout/DashboardShell.tsx');
+  const dashboardMod = await server.ssrLoadModule('/src/pages/DashboardPage.tsx');
+
+  const guestShellHtml = renderToStaticMarkup(
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(
+          guestCtxMod.GuestModeProvider,
+          { initialGuestRequested: true },
+          React.createElement(
+            devCtxMod.DevPreviewProvider,
+            null,
+            React.createElement(
+              shellMod.DashboardShell,
+              { activeRoute: 'dashboard', onNavigate: () => {} },
+              React.createElement(dashboardMod.DashboardPage, {
+                onNavigate: () => {},
+              }),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  assert.equal(guestShellHtml.includes('Guest Campus Preview'), true);
+  assert.equal(guestShellHtml.includes('STEP 1 OF 4'), true);
+  assert.equal(guestShellHtml.includes('Sign In / Exit Guest Mode'), true);
+  assert.equal(guestShellHtml.includes('pointer-events-none fixed inset-0 z-40'), true);
+  assert.equal(guestShellHtml.includes('pointer-events-auto fixed inset-0'), false);
+  // Only the coach-mark popover <aside> uses pointer-events-auto inside rendered GuestDemoTour
+  const tourAsideSection = guestShellHtml.slice(guestShellHtml.indexOf('aria-live="polite"'));
+  assert.equal((tourAsideSection.match(/pointer-events-auto/g) ?? []).length, 1);
+
+  const dashboardSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/pages/DashboardPage.tsx'),
+    'utf8',
+  );
+  assert.equal(dashboardSrc.includes('data-tour-id="tour-dashboard-metrics"'), true);
+
+  const sidebarSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/layout/Sidebar.tsx'),
+    'utf8',
+  );
+  assert.equal(sidebarSrc.includes('data-tour-id={`nav-${item.id}`}'), true);
+
+  // 4. Stepping forward, backward, dismissing, and reopening via restartTour() transitions accurately
+  let tourState = { stepIndex: 0, isDismissed: false };
+  tourState = guestCtxMod.reduceGuestTourState(tourState, { type: 'next' });
+  assert.deepEqual(tourState, { stepIndex: 1, isDismissed: false });
+  assert.equal(
+    guestCtxMod.GUEST_TOUR_STEPS[tourState.stepIndex].routeId,
+    'community',
+  );
+
+  tourState = guestCtxMod.reduceGuestTourState(tourState, { type: 'next' });
+  assert.equal(
+    guestCtxMod.GUEST_TOUR_STEPS[tourState.stepIndex].routeId,
+    'relay-ai',
+  );
+
+  tourState = guestCtxMod.reduceGuestTourState(tourState, { type: 'next' });
+  assert.equal(
+    guestCtxMod.GUEST_TOUR_STEPS[tourState.stepIndex].routeId,
+    'grievances',
+  );
+
+  tourState = guestCtxMod.reduceGuestTourState(tourState, { type: 'prev' });
+  assert.deepEqual(tourState, { stepIndex: 2, isDismissed: false });
+
+  tourState = guestCtxMod.reduceGuestTourState(tourState, { type: 'dismiss' });
+  assert.equal(tourState.isDismissed, true);
+
+  tourState = guestCtxMod.reduceGuestTourState(tourState, { type: 'restart' });
+  assert.deepEqual(tourState, { stepIndex: 0, isDismissed: false });
+  assert.equal(
+    guestCtxMod.GUEST_TOUR_STEPS[tourState.stepIndex].routeId,
+    'dashboard',
+  );
+
+  const shellSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/layout/DashboardShell.tsx'),
+    'utf8',
+  );
+  assert.equal(shellSrc.includes('Demo Tour'), true);
+  assert.equal(shellSrc.includes('restartTour'), true);
+  assert.equal(shellSrc.includes('<GuestDemoTour'), true);
+});

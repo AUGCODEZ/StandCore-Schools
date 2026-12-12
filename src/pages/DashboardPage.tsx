@@ -113,7 +113,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     ? GUEST_SAMPLE_SCHOOL.academic_year
     : activeAcademicYear?.year_name;
 
-  if (isLoading) {
+  if (isLoading && !isGuestMode) {
     return <DashboardLoadingSkeleton />;
   }
 
@@ -202,7 +202,10 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           className="grid grid-cols-1 gap-4 lg:grid-cols-12"
         >
           <div className="space-y-4 lg:col-span-7">
-            <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
+            <div
+              data-tour-id="tour-dashboard-metrics"
+              className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]"
+            >
               <StatCard
                 label="Enrollment"
                 value={enrollments[0]?.enrollment_status ?? '—'}

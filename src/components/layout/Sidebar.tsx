@@ -229,6 +229,7 @@ export function Sidebar({
               <motion.button
                 key={item.id}
                 type="button"
+                data-tour-id={`nav-${item.id}`}
                 onClick={() => handleSelectRoute(item.id)}
                 aria-current={isActive ? 'page' : undefined}
                 whileHover={collapsed ? undefined : { x: 1 }}

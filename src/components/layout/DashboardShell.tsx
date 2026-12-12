@@ -4,6 +4,7 @@ import { useGuestMode } from '../../context/GuestModeContext';
 import { useWorkspaceIdentity } from '../../hooks/useWorkspaceIdentity';
 import { cn } from '../../lib/cn';
 import type { NavRouteId } from '../../types/dashboard';
+import { GuestDemoTour } from '../guest/GuestDemoTour';
 import { Button } from '../ui/Button';
 import { Sidebar } from './Sidebar';
 import { TopNav } from './TopNav';
@@ -21,8 +22,13 @@ export function DashboardShell({
 }: DashboardShellProps) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const { exitGuestMode } = useGuestMode();
+  const { exitGuestMode, restartTour } = useGuestMode();
   const { isPreviewActive, isGuestMode } = useWorkspaceIdentity();
+
+  const handleRestartTour = () => {
+    restartTour();
+    onNavigate('dashboard');
+  };
 
   const handleExitGuest = () => {
     exitGuestMode();
@@ -57,11 +63,19 @@ export function DashboardShell({
         {isGuestMode && (
           <div
             role="status"
-            className="flex flex-wrap items-center justify-center gap-3 border-b border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-800 dark:text-emerald-300"
+            className="flex flex-wrap items-center justify-center gap-2.5 border-b border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-800 dark:text-emerald-300"
           >
             <span>
               Guest Preview Mode — Sample campus data only. Sign in with your School ID to submit or view real records.
             </span>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={handleRestartTour}
+            >
+              Demo Tour
+            </Button>
             <Button
               type="button"
               variant="secondary"
@@ -85,6 +99,8 @@ export function DashboardShell({
           </div>
         </main>
       </div>
+
+      <GuestDemoTour onNavigate={onNavigate} />
     </div>
   );
 }
