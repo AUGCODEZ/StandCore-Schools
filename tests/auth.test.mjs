@@ -2300,6 +2300,27 @@ test('Class Join Codes & QR migration, vector QR encoder, User Management modal,
   const url = inviteSvcMod.buildInviteJoinUrl('SPS-8B49', 'https://standcore.school');
   assert.equal(url, 'https://standcore.school/register?invite=SPS-8B49');
 
+  // Localhost / 127.0.0.1 / headless origins must never leak localhost:5173 into QR codes
+  assert.equal(
+    inviteSvcMod.buildInviteJoinUrl('DEM-E8MP'),
+    'https://standcoreai.vercel.app/register?invite=DEM-E8MP',
+  );
+  assert.equal(
+    inviteSvcMod.buildInviteJoinUrl('DEM-E8MP', 'http://localhost:5173'),
+    'https://standcoreai.vercel.app/register?invite=DEM-E8MP',
+  );
+  assert.equal(
+    inviteSvcMod.buildInviteJoinUrl('DEM-E8MP', 'http://127.0.0.1:5173'),
+    'https://standcoreai.vercel.app/register?invite=DEM-E8MP',
+  );
+  assert.equal(
+    inviteSvcMod.resolvePublicAppUrl(
+      { origin: 'https://standcoreai.vercel.app', hostname: 'standcoreai.vercel.app' },
+      'https://custom.campus.edu/',
+    ),
+    'https://custom.campus.edu',
+  );
+
   const svgA = qrMod.buildQrSvgData(url);
   const svgB = qrMod.buildQrSvgData(url);
   assert.equal(svgA.pathData, svgB.pathData);

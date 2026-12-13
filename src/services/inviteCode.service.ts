@@ -88,14 +88,56 @@ export function getInviteComputedStatus(
   return 'active';
 }
 
+export const DEFAULT_PUBLIC_APP_URL = 'https://standcoreai.vercel.app';
+
+function isLoopbackHostname(hostname: string): boolean {
+  const lower = hostname.trim().toLowerCase();
+  return lower === 'localhost' || lower === '127.0.0.1' || lower === '[::1]';
+}
+
+export function resolvePublicAppUrl(
+  locationLike?: { origin?: string; hostname?: string } | null,
+  publicAppUrlOverride?: string,
+): string {
+  const envUrl = (
+    publicAppUrlOverride ??
+    ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_PUBLIC_APP_URL ??
+      '')
+  )
+    .trim()
+    .replace(/\/+$/, '');
+  if (envUrl) return envUrl;
+
+  const loc =
+    locationLike !== undefined
+      ? locationLike
+      : typeof window !== 'undefined'
+        ? window.location
+        : null;
+
+  if (loc?.origin) {
+    let hostname = loc.hostname ?? '';
+    if (!hostname) {
+      try {
+        hostname = new URL(loc.origin).hostname;
+      } catch {
+        hostname = '';
+      }
+    }
+    if (hostname && !isLoopbackHostname(hostname)) {
+      return loc.origin.replace(/\/+$/, '');
+    }
+  }
+
+  return DEFAULT_PUBLIC_APP_URL;
+}
+
 export function buildInviteJoinUrl(code: string, origin?: string): string {
   const normalized = normalizeInviteCodeInput(code);
-  const baseOrigin =
-    origin ??
-    (typeof window !== 'undefined' && window.location?.origin
-      ? window.location.origin
-      : 'https://standcore.school');
-  return `${baseOrigin.replace(/\/+$/, '')}/register?invite=${encodeURIComponent(normalized)}`;
+  const baseOrigin = origin
+    ? resolvePublicAppUrl({ origin })
+    : resolvePublicAppUrl();
+  return `${baseOrigin}/register?invite=${encodeURIComponent(normalized)}`;
 }
 
 export async function listSchoolInviteCodes(

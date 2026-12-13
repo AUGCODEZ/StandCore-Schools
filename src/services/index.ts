@@ -206,6 +206,7 @@ export {
   computeInviteExpiryIso,
   type CreateSchoolInviteInput,
   createSchoolInviteCode,
+  DEFAULT_PUBLIC_APP_URL,
   deriveInvitePrefix,
   generateRandomClassInviteCode,
   getInviteComputedStatus,
@@ -216,5 +217,6 @@ export {
   normalizeInviteCodeInput,
   previewSchoolInviteCode,
   redeemSchoolInviteCode,
+  resolvePublicAppUrl,
   revokeSchoolInviteCode,
 } from './inviteCode.service';
