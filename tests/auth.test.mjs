@@ -115,6 +115,12 @@ test('role-based route access enforces strict isolation and explicit grievance p
     false,
   );
   assert.equal(permissionsMod.canAccessRoute('insights', principalWithoutGrievance), true);
+  assert.equal(permissionsMod.canAccessRoute('users', principalWithoutGrievance), true);
+  const principalNavItems = navigationMod.getNavigationForPermissions(principalWithoutGrievance);
+  const principalUsersNav = principalNavItems.find((item) => item.id === 'users');
+  assert.ok(principalUsersNav, 'Authenticated principal must see School Directory in sidebar');
+  assert.equal(principalUsersNav.label, 'School Directory');
+  assert.equal(principalUsersNav.path, '/users');
 
   const counsellorWithoutGrievance = permissionsMod.buildPermissionContext(
     makeProfile({ role: 'counsellor', can_access_grievances: false }),
@@ -2537,4 +2543,44 @@ test('Migration 0015 safely handles workspace_onboarding in handle_new_auth_user
   );
   assert.equal(edgeFnSrc.includes('workspace_onboarding: true'), true);
   assert.equal(edgeFnSrc.includes('[register-school-workspace] auth createUser failed'), true);
+});
+
+test('Authenticated principal sees School Directory in sidebar and passes UsersManagementPage access gate', async () => {
+  const principalPerms = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'principal', can_access_grievances: true }),
+  );
+  assert.equal(permissionsMod.canAccessRoute('users', principalPerms), true);
+  const principalNav = navigationMod.getNavigationForPermissions(principalPerms);
+  assert.equal(
+    principalNav.some((item) => item.id === 'users' && item.label === 'School Directory' && item.path === '/users'),
+    true,
+  );
+
+  const usersPageMod = await server.ssrLoadModule('/src/pages/UsersManagementPage.tsx');
+  assert.equal(
+    usersPageMod.hasUsersManagementAccess({ activeRole: 'principal', isPlatformSuperAdmin: false }),
+    true,
+  );
+  assert.equal(
+    usersPageMod.hasUsersManagementAccess({ activeRole: 'administrator', isPlatformSuperAdmin: false }),
+    true,
+  );
+  assert.equal(
+    usersPageMod.hasUsersManagementAccess({ activeRole: 'student', isPlatformSuperAdmin: false }),
+    false,
+  );
+  assert.equal(
+    usersPageMod.hasUsersManagementAccess({ activeRole: 'teacher', isPlatformSuperAdmin: false }),
+    false,
+  );
+  assert.equal(
+    usersPageMod.hasUsersManagementAccess({ activeRole: 'counsellor', isPlatformSuperAdmin: false }),
+    false,
+  );
+
+  const usersPageSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/pages/UsersManagementPage.tsx'),
+    'utf8',
+  );
+  assert.equal(usersPageSrc.includes('isGuestMode && activeRole === \'principal\''), false);
 });

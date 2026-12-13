@@ -316,6 +316,12 @@ const ROLE_ROUTE_CATALOG: Record<UserRole, NavItemConfig[]> = {
       description: 'School-wide attendance and engagement metrics.',
     },
     {
+      id: 'users',
+      path: ROUTE_PATHS.users,
+      label: 'School Directory',
+      description: 'School directory, account provisioning, and class join QR passes.',
+    },
+    {
       id: 'announcements',
       path: ROUTE_PATHS.announcements,
       label: 'Announcements',

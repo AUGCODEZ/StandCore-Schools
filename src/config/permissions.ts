@@ -111,7 +111,12 @@ export function canAccessRoute(
       return role === 'administrator';
 
     case 'users':
-      return role === 'administrator' || role === 'super_admin' || isSuperAdmin;
+      return (
+        role === 'principal' ||
+        role === 'administrator' ||
+        role === 'super_admin' ||
+        isSuperAdmin
+      );
 
     case 'insights':
       return role === 'principal';

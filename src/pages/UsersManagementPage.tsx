@@ -73,6 +73,18 @@ function formatExpiryDate(iso: string): string {
   })}`;
 }
 
+export function hasUsersManagementAccess(params: {
+  activeRole: UserRole;
+  isPlatformSuperAdmin: boolean;
+}): boolean {
+  return (
+    params.activeRole === 'principal' ||
+    params.activeRole === 'administrator' ||
+    params.activeRole === 'super_admin' ||
+    params.isPlatformSuperAdmin
+  );
+}
+
 export function UsersManagementPage({
   initialTab = 'Directory',
   initialOpenInviteId = null,
@@ -221,11 +233,10 @@ export function UsersManagementPage({
     };
   }, [inviteCodes]);
 
-  const canViewUsersPage =
-    activeRole === 'administrator' ||
-    activeRole === 'super_admin' ||
-    isPlatformSuperAdmin ||
-    (isGuestMode && activeRole === 'principal');
+  const canViewUsersPage = hasUsersManagementAccess({
+    activeRole,
+    isPlatformSuperAdmin,
+  });
 
   if (!canViewUsersPage) {
     return (
@@ -236,7 +247,7 @@ export function UsersManagementPage({
         </div>
         <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
           School user directory and account provisioning require an active
-          administrator or super-admin profile.
+          principal, administrator, or super-admin profile.
         </p>
       </Card>
     );
