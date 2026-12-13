@@ -146,6 +146,11 @@ Deno.serve(async (req) => {
     .single();
 
   if (schoolInsertError || !newSchool) {
+    console.error('[register-school-workspace] school insert failed', {
+      code: schoolInsertError?.code ?? null,
+      message: schoolInsertError?.message ?? 'unknown',
+      details: schoolInsertError?.details ?? null,
+    });
     const isConflict = schoolInsertError?.code === '23505';
     return jsonResponse(
       {
@@ -166,10 +171,17 @@ Deno.serve(async (req) => {
       user_metadata: {
         full_name: fullName,
         school_code: schoolCode,
+        workspace_onboarding: true,
       },
     });
 
   if (createUserError || !createdAuth.user) {
+    console.error('[register-school-workspace] auth createUser failed', {
+      status: createUserError?.status ?? null,
+      code: createUserError?.code ?? null,
+      message: createUserError?.message ?? 'unknown',
+    });
+
     // Roll back the created school row cleanly if user creation fails.
     await adminClient.from('schools').delete().eq('id', newSchool.id);
 
@@ -185,6 +197,7 @@ Deno.serve(async (req) => {
         error: isDuplicateEmail
           ? 'An account with this work email already exists. Use another email or sign in.'
           : msg,
+        detail: createUserError?.code ?? null,
       },
       isDuplicateEmail ? 409 : 400,
     );
@@ -213,6 +226,12 @@ Deno.serve(async (req) => {
     .single();
 
   if (profileUpsertError || !principalProfile) {
+    console.error('[register-school-workspace] profile upsert failed', {
+      code: profileUpsertError?.code ?? null,
+      message: profileUpsertError?.message ?? 'unknown',
+      details: profileUpsertError?.details ?? null,
+    });
+
     // Roll back both Auth user and newly created school row cleanly.
     await adminClient.auth.admin.deleteUser(createdAuth.user.id);
     await adminClient.from('schools').delete().eq('id', newSchool.id);
@@ -222,6 +241,7 @@ Deno.serve(async (req) => {
         error:
           profileUpsertError?.message ??
           'Unable to configure principal profile for the new school.',
+        detail: profileUpsertError?.code ?? null,
       },
       400,
     );

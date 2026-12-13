@@ -2514,3 +2514,27 @@ test('Register a School onboarding Edge Function invariants, validation, and /re
   assert.equal(schoolRegisterHtml.includes('Work Email'), true);
   assert.equal(schoolRegisterHtml.includes('Create School Workspace'), true);
 });
+
+test('Migration 0015 safely handles workspace_onboarding in handle_new_auth_user without exposing client privilege escalation', async () => {
+  const hotfixSql = fs.readFileSync(
+    path.resolve(
+      process.cwd(),
+      'supabase/migrations/202612130015_fix_handle_new_auth_user_principal_onboarding.sql',
+    ),
+    'utf8',
+  );
+  assert.equal(hotfixSql.includes('CREATE SEQUENCE IF NOT EXISTS public.student_user_id_seq START WITH 1001'), true);
+  assert.equal(hotfixSql.includes("raw_user_meta_data ->> 'workspace_onboarding'"), true);
+  assert.equal(hotfixSql.includes('IF is_workspace_onboarding THEN'), true);
+  assert.equal(hotfixSql.includes("'student'::public.user_role"), true);
+  assert.equal(hotfixSql.includes("'pending'::public.account_status"), true);
+  assert.equal(hotfixSql.includes('requested_invite_code'), true);
+  assert.equal(hotfixSql.includes("SET used_count = used_count + 1"), true);
+
+  const edgeFnSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/functions/register-school-workspace/index.ts'),
+    'utf8',
+  );
+  assert.equal(edgeFnSrc.includes('workspace_onboarding: true'), true);
+  assert.equal(edgeFnSrc.includes('[register-school-workspace] auth createUser failed'), true);
+});
