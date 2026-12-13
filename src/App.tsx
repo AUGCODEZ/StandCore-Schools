@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
-import { DashboardShell } from './components/layout/DashboardShell';
 import { getRouteIdFromPath, ROUTE_PATHS } from './config/navigation';
 import { canAccessRoute } from './config/permissions';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -14,29 +13,123 @@ import { ThemeProvider } from './context/ThemeContext';
 import { useWorkspaceIdentity } from './hooks/useWorkspaceIdentity';
 import { trackAnalyticsEvent } from './lib/analyticsTracker';
 import { pageTransitionVariants } from './lib/motion';
-import { AcademicYearsPage } from './pages/AcademicYearsPage';
-import { AnnouncementsPage } from './pages/AnnouncementsPage';
-import { AccountStatusGatePage } from './pages/auth/AccountStatusGatePage';
-import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
-import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { SessionLoadingScreen } from './pages/auth/SessionLoadingScreen';
 import { SignInPage } from './pages/auth/SignInPage';
-import { CaseManagementPage } from './pages/CaseManagementPage';
-import { CommunityPage } from './pages/CommunityPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { EventsPage } from './pages/EventsPage';
-import { FeedbackPage } from './pages/FeedbackPage';
-import { GrievancesPage } from './pages/GrievancesPage';
-import { InsightsPage } from './pages/InsightsPage';
-import { PlatformConfigPage } from './pages/PlatformConfigPage';
-import { PlatformInsightsPage } from './pages/PlatformInsightsPage';
-import { PollsPage } from './pages/PollsPage';
-import { RelayAiPage } from './pages/RelayAiPage';
-import { SchoolsManagementPage } from './pages/SchoolsManagementPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { SupportSessionsPage } from './pages/SupportSessionsPage';
-import { UsersManagementPage } from './pages/UsersManagementPage';
 import type { AuthRoutePath, NavRouteId } from './types/dashboard';
+
+// Route-level code splitting keeps /, /login, and /register?invite=... ultra-light on mobile.
+const DashboardShell = lazy(() =>
+  import('./components/layout/DashboardShell').then((m) => ({
+    default: m.DashboardShell,
+  })),
+);
+const AccountStatusGatePage = lazy(() =>
+  import('./pages/auth/AccountStatusGatePage').then((m) => ({
+    default: m.AccountStatusGatePage,
+  })),
+);
+const ForgotPasswordPage = lazy(() =>
+  import('./pages/auth/ForgotPasswordPage').then((m) => ({
+    default: m.ForgotPasswordPage,
+  })),
+);
+const ResetPasswordPage = lazy(() =>
+  import('./pages/auth/ResetPasswordPage').then((m) => ({
+    default: m.ResetPasswordPage,
+  })),
+);
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
+const AcademicYearsPage = lazy(() =>
+  import('./pages/AcademicYearsPage').then((m) => ({
+    default: m.AcademicYearsPage,
+  })),
+);
+const AnnouncementsPage = lazy(() =>
+  import('./pages/AnnouncementsPage').then((m) => ({
+    default: m.AnnouncementsPage,
+  })),
+);
+const CaseManagementPage = lazy(() =>
+  import('./pages/CaseManagementPage').then((m) => ({
+    default: m.CaseManagementPage,
+  })),
+);
+const CommunityPage = lazy(() =>
+  import('./pages/CommunityPage').then((m) => ({ default: m.CommunityPage })),
+);
+const EventsPage = lazy(() =>
+  import('./pages/EventsPage').then((m) => ({ default: m.EventsPage })),
+);
+const FeedbackPage = lazy(() =>
+  import('./pages/FeedbackPage').then((m) => ({ default: m.FeedbackPage })),
+);
+const GrievancesPage = lazy(() =>
+  import('./pages/GrievancesPage').then((m) => ({ default: m.GrievancesPage })),
+);
+const InsightsPage = lazy(() =>
+  import('./pages/InsightsPage').then((m) => ({ default: m.InsightsPage })),
+);
+const PlatformConfigPage = lazy(() =>
+  import('./pages/PlatformConfigPage').then((m) => ({
+    default: m.PlatformConfigPage,
+  })),
+);
+const PlatformInsightsPage = lazy(() =>
+  import('./pages/PlatformInsightsPage').then((m) => ({
+    default: m.PlatformInsightsPage,
+  })),
+);
+const PollsPage = lazy(() =>
+  import('./pages/PollsPage').then((m) => ({ default: m.PollsPage })),
+);
+const RelayAiPage = lazy(() =>
+  import('./pages/RelayAiPage').then((m) => ({ default: m.RelayAiPage })),
+);
+const SchoolsManagementPage = lazy(() =>
+  import('./pages/SchoolsManagementPage').then((m) => ({
+    default: m.SchoolsManagementPage,
+  })),
+);
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+const SupportSessionsPage = lazy(() =>
+  import('./pages/SupportSessionsPage').then((m) => ({
+    default: m.SupportSessionsPage,
+  })),
+);
+const UsersManagementPage = lazy(() =>
+  import('./pages/UsersManagementPage').then((m) => ({
+    default: m.UsersManagementPage,
+  })),
+);
+
+function RouteSuspenseFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="space-y-4 rounded-md border border-zinc-200 bg-white p-5 dark:border-[#27272A] dark:bg-[#111113]"
+    >
+      <div className="flex items-center gap-2.5">
+        <span
+          aria-hidden="true"
+          className="h-2 w-2 animate-pulse rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)]"
+        />
+        <span className="font-mono text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          Loading workspace module...
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="h-20 animate-pulse rounded-md bg-zinc-100 dark:bg-[#18181B]" />
+        <div className="h-20 animate-pulse rounded-md bg-zinc-100 dark:bg-[#18181B]" />
+        <div className="h-20 animate-pulse rounded-md bg-zinc-100 dark:bg-[#18181B]" />
+      </div>
+    </div>
+  );
+}
 
 function getInitialAuthRoute(): AuthRoutePath {
   if (typeof window === 'undefined') {
@@ -189,10 +282,12 @@ function ApplicationRouter() {
   // 2. Password recovery session state.
   if (authStatus === 'password_recovery') {
     return (
-      <ResetPasswordPage
-        onBackToSignIn={() => navigateAuth('/login')}
-        onRequestNewLink={() => navigateAuth('/forgot-password')}
-      />
+      <Suspense fallback={<SessionLoadingScreen />}>
+        <ResetPasswordPage
+          onBackToSignIn={() => navigateAuth('/login')}
+          onRequestNewLink={() => navigateAuth('/forgot-password')}
+        />
+      </Suspense>
     );
   }
 
@@ -203,7 +298,11 @@ function ApplicationRouter() {
     authStatus === 'school_suspended' ||
     authStatus === 'inactive'
   ) {
-    return <AccountStatusGatePage status={authStatus} />;
+    return (
+      <Suspense fallback={<SessionLoadingScreen />}>
+        <AccountStatusGatePage status={authStatus} />
+      </Suspense>
+    );
   }
 
   // 4. Unauthenticated state (unless in read-only Guest Mode or development-only preview mode).
@@ -212,14 +311,20 @@ function ApplicationRouter() {
 
   if (!canRenderWorkspace) {
     if (authRoute === '/forgot-password') {
-      return <ForgotPasswordPage onBackToSignIn={() => navigateAuth('/login')} />;
+      return (
+        <Suspense fallback={<SessionLoadingScreen />}>
+          <ForgotPasswordPage onBackToSignIn={() => navigateAuth('/login')} />
+        </Suspense>
+      );
     }
     if (authRoute === '/reset-password') {
       return (
-        <ResetPasswordPage
-          onBackToSignIn={() => navigateAuth('/login')}
-          onRequestNewLink={() => navigateAuth('/forgot-password')}
-        />
+        <Suspense fallback={<SessionLoadingScreen />}>
+          <ResetPasswordPage
+            onBackToSignIn={() => navigateAuth('/login')}
+            onRequestNewLink={() => navigateAuth('/forgot-password')}
+          />
+        </Suspense>
       );
     }
     if (authRoute === '/register') {
@@ -282,19 +387,23 @@ function ApplicationRouter() {
   };
 
   return (
-    <DashboardShell activeRoute={effectiveRoute} onNavigate={navigateWorkspace}>
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={`${effectiveRoute}-${permissions.role}`}
-          variants={pageTransitionVariants}
-          initial="initial"
-          animate="animate"
-          exit="exit"
-        >
-          {renderPage()}
-        </motion.div>
-      </AnimatePresence>
-    </DashboardShell>
+    <Suspense fallback={<SessionLoadingScreen />}>
+      <DashboardShell activeRoute={effectiveRoute} onNavigate={navigateWorkspace}>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`${effectiveRoute}-${permissions.role}`}
+            variants={pageTransitionVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+          >
+            <Suspense fallback={<RouteSuspenseFallback />}>
+              {renderPage()}
+            </Suspense>
+          </motion.div>
+        </AnimatePresence>
+      </DashboardShell>
+    </Suspense>
   );
 }
 
