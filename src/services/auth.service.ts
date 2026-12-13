@@ -50,6 +50,40 @@ export interface SignUpResult {
   invitePreview?: SchoolInvitePreview | null;
 }
 
+export interface RegisterSchoolWorkspaceInput {
+  schoolName: string;
+  schoolCode: string;
+  fullName: string;
+  email: string;
+  password: string;
+  rememberSession?: boolean;
+}
+
+export interface RegisterSchoolWorkspaceResult {
+  school: {
+    id: string;
+    name: string;
+    school_code: string;
+  };
+  schoolUserId: string;
+  session: Session;
+  user: User;
+}
+
+const SCHOOL_CODE_FORMAT_REGEX = /^[A-Z0-9-]{4,16}$/;
+
+export function normalizeSchoolCodeInput(code: string): string {
+  return code.trim().toUpperCase();
+}
+
+export function validateSchoolCodeFormat(code: string): string | null {
+  const normalized = normalizeSchoolCodeInput(code);
+  if (!SCHOOL_CODE_FORMAT_REGEX.test(normalized)) {
+    return 'School code must be 4–16 uppercase characters using letters, numbers, or hyphens (e.g., SCH-SPS).';
+  }
+  return null;
+}
+
 const GENERIC_CREDENTIALS_ERROR =
   'Invalid credentials. Check your email or User ID, School ID, and password.';
 
@@ -288,6 +322,96 @@ export async function signUp(
     needsEmailConfirmation: !data.session,
     schoolCodeUsed: effectiveSchoolCode,
     invitePreview,
+  });
+}
+
+/**
+ * Onboards a new school tenant and provisions its initial active principal via
+ * the register-school-workspace Edge Function, then signs the principal in immediately.
+ */
+export async function registerSchoolWorkspace(
+  input: RegisterSchoolWorkspaceInput,
+): Promise<ServiceResult<RegisterSchoolWorkspaceResult>> {
+  const client = requireSupabaseClient();
+  if (client.error) return client;
+
+  const schoolName = input.schoolName.trim();
+  const schoolCode = normalizeSchoolCodeInput(input.schoolCode);
+  const fullName = input.fullName.trim();
+  const email = input.email.trim().toLowerCase();
+  const password = input.password;
+
+  if (schoolName.length < 2 || schoolName.length > 120) {
+    return fail('School name must be between 2 and 120 characters.', 'VALIDATION_ERROR');
+  }
+
+  const codeError = validateSchoolCodeFormat(schoolCode);
+  if (codeError) {
+    return fail(codeError, 'VALIDATION_ERROR');
+  }
+
+  if (fullName.length < 2 || fullName.length > 120) {
+    return fail('Enter the principal full name.', 'VALIDATION_ERROR');
+  }
+
+  if (!isEmailFormat(email)) {
+    return fail('Enter a valid work email address.', 'VALIDATION_ERROR');
+  }
+
+  const passwordError = validatePasswordStrength(password);
+  if (passwordError) {
+    return fail(passwordError, 'VALIDATION_ERROR');
+  }
+
+  const { data, error } = await client.data.functions.invoke<{
+    school?: { id: string; name: string; school_code: string };
+    profile?: { school_user_id?: string | null };
+    error?: string;
+  }>('register-school-workspace', {
+    body: {
+      schoolName,
+      schoolCode,
+      fullName,
+      email,
+      password,
+    },
+  });
+
+  if (error) {
+    const parsed = await extractEdgeFunctionError(
+      error,
+      'Unable to register school workspace right now.',
+    );
+    return fail(parsed.message, parsed.code);
+  }
+
+  if (!data?.school?.id) {
+    return fail(
+      data?.error ?? 'Unable to create school workspace.',
+      'WORKSPACE_CREATE_FAILED',
+    );
+  }
+
+  const signInRes = await signIn({
+    schoolCode,
+    userIdentifier: email,
+    password,
+    rememberSession: input.rememberSession ?? true,
+  });
+
+  if (signInRes.error) {
+    return fail(
+      signInRes.error.message ||
+        'School workspace created, but automatic sign-in failed. Sign in with your work email.',
+      signInRes.error.code,
+    );
+  }
+
+  return ok({
+    school: data.school,
+    schoolUserId: data.profile?.school_user_id ?? 'PRI-1001',
+    session: signInRes.data.session,
+    user: signInRes.data.user,
   });
 }
 

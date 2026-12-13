@@ -2437,3 +2437,80 @@ test('Class Join Codes & QR migration, vector QR encoder, User Management modal,
   assert.equal(registerInviteHtml.includes('Verified Classroom Code'), true);
   assert.equal(registerInviteHtml.includes('value="SPS-8B49"'), true);
 });
+
+test('Register a School onboarding Edge Function invariants, validation, and /register UI toggle work cleanly', async () => {
+  // 1. Edge Function validation, rollback, and principal privilege invariants
+  const edgeFnSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/functions/register-school-workspace/index.ts'),
+    'utf8',
+  );
+  assert.equal(edgeFnSrc.includes('SCHOOL_CODE_REGEX = /^[A-Z0-9-]{4,16}$/'), true);
+  assert.equal(edgeFnSrc.includes("status: 'active'"), true);
+  assert.equal(edgeFnSrc.includes('email_confirm: true'), true);
+  assert.equal(edgeFnSrc.includes("role: 'principal'"), true);
+  assert.equal(edgeFnSrc.includes("account_status: 'active'"), true);
+  assert.equal(edgeFnSrc.includes('is_super_admin: false'), true);
+  assert.equal(edgeFnSrc.includes("from('schools').delete().eq('id', newSchool.id)"), true);
+  assert.equal(edgeFnSrc.includes('admin.deleteUser(createdAuth.user.id)'), true);
+
+  // 2. Service validation helpers
+  assert.equal(authServiceMod.validateSchoolCodeFormat('SCH-SPS'), null);
+  assert.notEqual(authServiceMod.validateSchoolCodeFormat('ab'), null);
+  assert.notEqual(authServiceMod.validateSchoolCodeFormat('BAD CODE!'), null);
+
+  const invalidWorkspaceRes = await authServiceMod.registerSchoolWorkspace({
+    schoolName: 'Silverline School',
+    schoolCode: 'BAD!',
+    fullName: 'Dr. Ananya Rao',
+    email: 'principal@silverline.edu',
+    password: 'Password123',
+  });
+  assert.notEqual(invalidWorkspaceRes.error, null);
+
+  // 3. UI toggle & Register a School form rendering
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const guestCtxMod = await server.ssrLoadModule('/src/context/GuestModeContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const signInMod = await server.ssrLoadModule('/src/pages/auth/SignInPage.tsx');
+
+  const renderAuth = (props) =>
+    renderToStaticMarkup(
+      React.createElement(
+        themeMod.ThemeProvider,
+        null,
+        React.createElement(
+          authCtxMod.AuthProvider,
+          null,
+          React.createElement(
+            guestCtxMod.GuestModeProvider,
+            null,
+            React.createElement(
+              devCtxMod.DevPreviewProvider,
+              null,
+              React.createElement(signInMod.SignInPage, {
+                onNavigateForgotPassword: () => {},
+                ...props,
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
+
+  const studentRegisterHtml = renderAuth({ initialMode: 'signup' });
+  assert.equal(studentRegisterHtml.includes('Join as Student'), true);
+  assert.equal(studentRegisterHtml.includes('Register a School'), true);
+  assert.equal(studentRegisterHtml.includes('Create Student Account'), true);
+
+  const schoolRegisterHtml = renderAuth({
+    initialMode: 'signup',
+    initialRegisterTrack: 'school',
+  });
+  assert.equal(schoolRegisterHtml.includes('Register a School'), true);
+  assert.equal(schoolRegisterHtml.includes('School Name'), true);
+  assert.equal(schoolRegisterHtml.includes('School Code'), true);
+  assert.equal(schoolRegisterHtml.includes('Principal Full Name'), true);
+  assert.equal(schoolRegisterHtml.includes('Work Email'), true);
+  assert.equal(schoolRegisterHtml.includes('Create School Workspace'), true);
+});

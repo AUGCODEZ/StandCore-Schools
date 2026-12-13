@@ -23,9 +23,11 @@ import {
   listenToAuthChanges,
   listStudentEnrollments,
   refreshSession as refreshSupabaseSession,
+  registerSchoolWorkspace as registerSchoolWorkspaceService,
   signIn as signInService,
   signOut as signOutService,
   signUp as signUpService,
+  type RegisterSchoolWorkspaceInput,
   type SignInCredentials,
   type SignUpCredentials,
 } from '../services';
@@ -71,6 +73,9 @@ interface AuthContextValue {
     schoolCodeUsed?: string;
     invitePreview?: SchoolInvitePreview | null;
   }>;
+  registerSchoolWorkspace: (
+    input: RegisterSchoolWorkspaceInput,
+  ) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshSession: () => Promise<void>;
   reloadProfile: () => Promise<void>;
@@ -331,6 +336,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const registerSchoolWorkspace = useCallback(
+    async (
+      input: RegisterSchoolWorkspaceInput,
+    ): Promise<{ error: string | null }> => {
+      setSessionExpired(false);
+      const result = await registerSchoolWorkspaceService(input);
+      if (result.error) {
+        return { error: result.error.message };
+      }
+      setIsRecoveryMode(false);
+      return { error: null };
+    },
+    [],
+  );
+
   const signOut = useCallback(async () => {
     manualSignOutRef.current = true;
     await signOutService();
@@ -418,6 +438,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearSessionExpired,
       signIn,
       signUp,
+      registerSchoolWorkspace,
       signOut,
       refreshSession,
       reloadProfile,
@@ -444,6 +465,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       clearSessionExpired,
       signIn,
       signUp,
+      registerSchoolWorkspace,
       signOut,
       refreshSession,
       reloadProfile,

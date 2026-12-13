@@ -9,7 +9,11 @@ export {
   getCurrentUser,
   isEmailFormat,
   listenToAuthChanges,
+  normalizeSchoolCodeInput,
   refreshSession,
+  registerSchoolWorkspace,
+  type RegisterSchoolWorkspaceInput,
+  type RegisterSchoolWorkspaceResult,
   requestPasswordReset,
   type SelfServeRole,
   signIn,
@@ -21,6 +25,7 @@ export {
   type SignUpResult,
   updatePassword,
   validatePasswordStrength,
+  validateSchoolCodeFormat,
 } from './auth.service';
 
 export {

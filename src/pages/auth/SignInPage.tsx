@@ -6,10 +6,12 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  GraduationCap,
   Info,
   Lock,
   Mail,
   QrCode,
+  ShieldCheck,
   User,
   UserPlus,
 } from 'lucide-react';
@@ -22,8 +24,10 @@ import {
   DEFAULT_DEMO_SCHOOL_CODE,
   isEmailFormat,
   normalizeInviteCodeInput,
+  normalizeSchoolCodeInput,
   previewSchoolInviteCode,
   validatePasswordStrength,
+  validateSchoolCodeFormat,
 } from '../../services';
 import type { SchoolInvitePreview } from '../../types/database';
 import { AuthLayout } from '../../components/auth/AuthLayout';
@@ -33,11 +37,13 @@ import { Button } from '../../components/ui/Button';
 interface SignInPageProps {
   onNavigateForgotPassword: () => void;
   initialMode?: AuthTabMode;
+  initialRegisterTrack?: RegisterTrackMode;
   initialInviteCode?: string;
   initialInvitePreview?: SchoolInvitePreview | null;
 }
 
 type AuthTabMode = 'signin' | 'signup';
+type RegisterTrackMode = 'student' | 'school';
 
 interface SignUpConfirmationState {
   email: string;
@@ -54,10 +60,17 @@ function getInitialUrlInviteCode(): string {
 export function SignInPage({
   onNavigateForgotPassword,
   initialMode = 'signin',
+  initialRegisterTrack = 'student',
   initialInviteCode,
   initialInvitePreview = null,
 }: SignInPageProps) {
-  const { signIn, signUp, sessionExpired, clearSessionExpired } = useAuth();
+  const {
+    signIn,
+    signUp,
+    registerSchoolWorkspace,
+    sessionExpired,
+    clearSessionExpired,
+  } = useAuth();
   const { enterPreview } = useDevPreview();
   const { enterGuestMode } = useGuestMode();
 
@@ -68,6 +81,9 @@ export function SignInPage({
 
   const [mode, setMode] = useState<AuthTabMode>(() =>
     hasLockedUrlInvite ? 'signup' : initialMode,
+  );
+  const [registerTrack, setRegisterTrack] = useState<RegisterTrackMode>(() =>
+    hasLockedUrlInvite ? 'student' : initialRegisterTrack,
   );
 
   // Sign In state
@@ -93,6 +109,14 @@ export function SignInPage({
   const [isVerifyingInvite, setIsVerifyingInvite] = useState(false);
   const [signUpConfirmation, setSignUpConfirmation] =
     useState<SignUpConfirmationState | null>(null);
+
+  // Register a School state (Principal Workspace Onboarding)
+  const [newSchoolName, setNewSchoolName] = useState('');
+  const [newSchoolCode, setNewSchoolCode] = useState('');
+  const [principalName, setPrincipalName] = useState('');
+  const [principalEmail, setPrincipalEmail] = useState('');
+  const [principalPassword, setPrincipalPassword] = useState('');
+  const [showPrincipalPassword, setShowPrincipalPassword] = useState(false);
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -132,6 +156,65 @@ export function SignInPage({
     setMode(nextMode);
     setErrorMessage(null);
     setSignUpConfirmation(null);
+  };
+
+  const switchRegisterTrack = (nextTrack: RegisterTrackMode) => {
+    setRegisterTrack(nextTrack);
+    setErrorMessage(null);
+    setSignUpConfirmation(null);
+  };
+
+  const handleSchoolRegisterSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMessage(null);
+    clearSessionExpired();
+
+    const trimmedSchoolName = newSchoolName.trim();
+    const normalizedSchoolCode = normalizeSchoolCodeInput(newSchoolCode);
+    const trimmedPrincipalName = principalName.trim();
+    const normalizedEmail = principalEmail.trim().toLowerCase();
+
+    if (trimmedSchoolName.length < 2) {
+      setErrorMessage('Enter your school name.');
+      return;
+    }
+
+    const codeError = validateSchoolCodeFormat(normalizedSchoolCode);
+    if (codeError) {
+      setErrorMessage(codeError);
+      return;
+    }
+
+    if (trimmedPrincipalName.length < 2) {
+      setErrorMessage('Enter the principal full name.');
+      return;
+    }
+
+    if (!isEmailFormat(normalizedEmail)) {
+      setErrorMessage('Enter a valid work email address.');
+      return;
+    }
+
+    const strengthError = validatePasswordStrength(principalPassword);
+    if (strengthError) {
+      setErrorMessage(strengthError);
+      return;
+    }
+
+    setIsSubmitting(true);
+    const { error } = await registerSchoolWorkspace({
+      schoolName: trimmedSchoolName,
+      schoolCode: normalizedSchoolCode,
+      fullName: trimmedPrincipalName,
+      email: normalizedEmail,
+      password: principalPassword,
+      rememberSession,
+    });
+    setIsSubmitting(false);
+
+    if (error) {
+      setErrorMessage(error);
+    }
   };
 
   const handleSignInSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -228,16 +311,20 @@ export function SignInPage({
       title={
         mode === 'signin'
           ? 'Welcome back'
-          : invitePreview
-            ? 'Create Your Student Account'
-            : 'Student registration'
+          : registerTrack === 'school'
+            ? 'Register a School'
+            : invitePreview
+              ? 'Create Your Student Account'
+              : 'Student registration'
       }
       subtitle={
         mode === 'signin'
           ? 'Sign in with your email address or school-issued User ID.'
-          : invitePreview
-            ? `Join ${invitePreview.label} workspace at ${invitePreview.school_name}.`
-            : 'Create a student account to join your school campus.'
+          : registerTrack === 'school'
+            ? 'Create an isolated school workspace and active principal account.'
+            : invitePreview
+              ? `Join ${invitePreview.label} workspace at ${invitePreview.school_name}.`
+              : 'Create a student account to join your school campus.'
       }
     >
       <div className="space-y-4">
@@ -480,11 +567,232 @@ export function SignInPage({
             </Button>
           </div>
         ) : (
-          <form
-            onSubmit={(e) => void handleSignUpSubmit(e)}
-            className="space-y-3"
-            noValidate
-          >
+          <div className="space-y-3.5">
+            {!hasLockedUrlInvite && (
+              <div
+                role="tablist"
+                aria-label="Registration type"
+                className="grid grid-cols-2 gap-1 rounded-md border border-zinc-200 bg-zinc-50 p-0.5 dark:border-[#27272A] dark:bg-[#09090B]"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={registerTrack === 'student'}
+                  onClick={() => switchRegisterTrack('student')}
+                  className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[5px] py-1.5 text-xs font-medium transition-colors ${
+                    registerTrack === 'student'
+                      ? 'border border-cyan-500/35 bg-cyan-500/10 text-cyan-700 dark:border-cyan-400/35 dark:bg-cyan-400/10 dark:text-cyan-300'
+                      : 'text-zinc-500 hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                  }`}
+                >
+                  <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Join as Student</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={registerTrack === 'school'}
+                  onClick={() => switchRegisterTrack('school')}
+                  className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[5px] py-1.5 text-xs font-medium transition-colors ${
+                    registerTrack === 'school'
+                      ? 'border border-cyan-500/35 bg-cyan-500/10 text-cyan-700 dark:border-cyan-400/35 dark:bg-cyan-400/10 dark:text-cyan-300'
+                      : 'text-zinc-500 hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                  }`}
+                >
+                  <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Register a School</span>
+                </button>
+              </div>
+            )}
+
+            {registerTrack === 'school' && !hasLockedUrlInvite ? (
+              <form
+                onSubmit={(e) => void handleSchoolRegisterSubmit(e)}
+                className="space-y-3"
+                noValidate
+              >
+                <div className="space-y-1">
+                  <label
+                    htmlFor="register-school-name"
+                    className="block text-xs font-medium text-zinc-700 dark:text-[#FAFAFA]"
+                  >
+                    School Name
+                  </label>
+                  <div className="relative">
+                    <Building2
+                      className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="register-school-name"
+                      type="text"
+                      required
+                      value={newSchoolName}
+                      onChange={(e) => setNewSchoolName(e.target.value)}
+                      placeholder="Silverline Prestige School"
+                      className="h-9 w-full rounded-md border border-zinc-200 bg-white pr-3 pl-8 text-xs text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-cyan-500 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-600"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="register-school-code"
+                      className="block text-xs font-medium text-zinc-700 dark:text-[#FAFAFA]"
+                    >
+                      School Code
+                    </label>
+                    <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                      4–16 chars (e.g. SCH-SPS)
+                    </span>
+                  </div>
+                  <div className="relative">
+                    <ShieldCheck
+                      className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="register-school-code"
+                      type="text"
+                      required
+                      value={newSchoolCode}
+                      onChange={(e) =>
+                        setNewSchoolCode(
+                          e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 16),
+                        )
+                      }
+                      placeholder="SCH-SPS"
+                      className="h-9 w-full rounded-md border border-zinc-200 bg-white pr-3 pl-8 font-mono text-xs text-zinc-900 placeholder:font-sans placeholder:text-zinc-400 transition-colors focus:border-cyan-500 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-600"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label
+                    htmlFor="register-principal-name"
+                    className="block text-xs font-medium text-zinc-700 dark:text-[#FAFAFA]"
+                  >
+                    Principal Full Name
+                  </label>
+                  <div className="relative">
+                    <User
+                      className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="register-principal-name"
+                      type="text"
+                      required
+                      autoComplete="name"
+                      value={principalName}
+                      onChange={(e) => setPrincipalName(e.target.value)}
+                      placeholder="Dr. Ananya Rao"
+                      className="h-9 w-full rounded-md border border-zinc-200 bg-white pr-3 pl-8 text-xs text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-cyan-500 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-600"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label
+                    htmlFor="register-principal-email"
+                    className="block text-xs font-medium text-zinc-700 dark:text-[#FAFAFA]"
+                  >
+                    Work Email
+                  </label>
+                  <div className="relative">
+                    <Mail
+                      className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="register-principal-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={principalEmail}
+                      onChange={(e) => setPrincipalEmail(e.target.value)}
+                      placeholder="principal@silverline.edu"
+                      className="h-9 w-full rounded-md border border-zinc-200 bg-white pr-3 pl-8 text-xs text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-cyan-500 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-600"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label
+                    htmlFor="register-principal-password"
+                    className="block text-xs font-medium text-zinc-700 dark:text-[#FAFAFA]"
+                  >
+                    Password
+                  </label>
+                  <div className="relative">
+                    <Lock
+                      className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="register-principal-password"
+                      type={showPrincipalPassword ? 'text' : 'password'}
+                      required
+                      autoComplete="new-password"
+                      value={principalPassword}
+                      onChange={(e) => setPrincipalPassword(e.target.value)}
+                      placeholder="Min. 10 chars (Aa1…)"
+                      className="h-9 w-full rounded-md border border-zinc-200 bg-white pr-9 pl-8 text-xs text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-cyan-500 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPrincipalPassword((prev) => !prev)}
+                      aria-label={showPrincipalPassword ? 'Hide password' : 'Show password'}
+                      className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded p-1 text-zinc-400 transition-colors hover:text-zinc-700 dark:hover:text-[#FAFAFA]"
+                    >
+                      {showPrincipalPassword ? (
+                        <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-[11px] text-zinc-500 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#A1A1AA]">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-500" aria-hidden="true" />
+                  <span>
+                    Creates a verified campus workspace and active Principal profile (PRI-1001) scoped strictly to your school.
+                  </span>
+                </div>
+
+                <AnimatePresence>
+                  {errorMessage && (
+                    <motion.p
+                      role="alert"
+                      variants={feedbackVariants}
+                      initial="hidden"
+                      animate="visible"
+                      exit="exit"
+                      className="overflow-hidden rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                    >
+                      {errorMessage}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="w-full bg-cyan-500 text-slate-950 hover:bg-cyan-400 dark:bg-cyan-400 dark:text-slate-950 dark:hover:bg-cyan-300"
+                  isLoading={isSubmitting}
+                  loadingText="Creating School Workspace…"
+                >
+                  Create School Workspace
+                </Button>
+              </form>
+            ) : (
+              <form
+                onSubmit={(e) => void handleSignUpSubmit(e)}
+                className="space-y-3"
+                noValidate
+              >
             {invitePreview && (
               <div className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-2.5 shadow-[0_0_18px_rgba(34,211,238,0.12)]">
                 <div className="flex items-start gap-2.5">
@@ -730,6 +1038,8 @@ export function SignInPage({
               Create Student Account
             </Button>
           </form>
+            )}
+          </div>
         )}
 
         <p className="border-t border-zinc-200 pt-3.5 text-center text-[11px] text-zinc-500 dark:border-[#27272A] dark:text-[#A1A1AA]">

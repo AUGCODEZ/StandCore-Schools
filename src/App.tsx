@@ -126,9 +126,9 @@ function ApplicationRouter() {
     }
   }, [activeRoute, authStatus, isGuestMode, isPreviewActive, permissions]);
 
-  // Move URL cleanly to /dashboard when entering Guest Mode from /login or auth pages.
+  // Move URL cleanly to /dashboard when entering Guest Mode or authenticating from /login or /register pages.
   useEffect(() => {
-    if (!isGuestMode || typeof window === 'undefined') return;
+    if ((!isGuestMode && !isAuthenticated) || typeof window === 'undefined') return;
     const current = window.location.pathname.replace(/\/+$/, '') || '/';
     if (
       current === '/login' ||
@@ -141,7 +141,7 @@ function ApplicationRouter() {
       setActiveRoute(targetRoute);
       syncBrowserPath(ROUTE_PATHS[targetRoute]);
     }
-  }, [activeRoute, isGuestMode, permissions]);
+  }, [activeRoute, isAuthenticated, isGuestMode, permissions]);
 
   const canRenderWorkspaceNow =
     isAuthenticated || isGuestMode || (IS_DEV_PREVIEW_ENABLED && isPreviewActive);
