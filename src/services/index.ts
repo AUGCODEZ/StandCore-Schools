@@ -4,6 +4,7 @@ export {
 } from './base';
 
 export {
+  buildAuthRedirectUrl,
   DEFAULT_DEMO_SCHOOL_CODE,
   getCurrentSession,
   getCurrentUser,

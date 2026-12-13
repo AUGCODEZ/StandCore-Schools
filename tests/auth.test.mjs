@@ -2605,3 +2605,30 @@ test('Authenticated principal sees School Directory in sidebar and passes UsersM
   );
   assert.equal(usersPageSrc.includes('isGuestMode && activeRole === \'principal\''), false);
 });
+
+test('signUp emailRedirectTo and password reset use non-localhost public app URL', () => {
+  const authSvcSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/services/auth.service.ts'),
+    'utf8',
+  );
+  assert.equal(authSvcSrc.includes('${resolvePublicAppUrl()}/dashboard'), true);
+  assert.equal(authSvcSrc.includes('${resolvePublicAppUrl()}/reset-password'), true);
+  assert.equal(authSvcSrc.includes('window.location.origin'), false);
+
+  assert.equal(
+    authServiceMod.buildAuthRedirectUrl('/dashboard'),
+    'https://standcoreai.vercel.app/dashboard',
+  );
+  assert.equal(
+    authServiceMod.buildAuthRedirectUrl('/dashboard', 'http://localhost:5173'),
+    'https://standcoreai.vercel.app/dashboard',
+  );
+  assert.equal(
+    authServiceMod.buildAuthRedirectUrl('/reset-password', 'http://localhost:3000'),
+    'https://standcoreai.vercel.app/reset-password',
+  );
+  assert.equal(
+    authServiceMod.buildAuthRedirectUrl('/dashboard', 'https://custom.standcore.edu'),
+    'https://custom.standcore.edu/dashboard',
+  );
+});

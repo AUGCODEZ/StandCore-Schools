@@ -12,6 +12,7 @@ import {
   normalizeInviteCodeInput,
   previewSchoolInviteCode,
   redeemSchoolInviteCode,
+  resolvePublicAppUrl,
 } from './inviteCode.service';
 import { getCurrentUserProfile } from './profiles.service';
 import { getSchoolById } from './schools.service';
@@ -89,6 +90,16 @@ const GENERIC_CREDENTIALS_ERROR =
 
 export function isEmailFormat(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+export function buildAuthRedirectUrl(
+  path: '/dashboard' | '/reset-password',
+  originOverride?: string,
+): string {
+  const baseOrigin = originOverride
+    ? resolvePublicAppUrl({ origin: originOverride })
+    : resolvePublicAppUrl();
+  return `${baseOrigin}${path}`;
 }
 
 /**
@@ -254,8 +265,7 @@ export async function signUp(
 
   setRememberSessionPreference(credentials.rememberSession ?? true);
 
-  const emailRedirectTo =
-    typeof window !== 'undefined' ? `${window.location.origin}/login` : undefined;
+  const emailRedirectTo = `${resolvePublicAppUrl()}/dashboard`;
 
   const { data, error } = await client.data.auth.signUp({
     email: normalizedEmail,
@@ -477,11 +487,7 @@ export async function requestPasswordReset(
     return fail('Please enter a valid school email address.', 'VALIDATION_ERROR');
   }
 
-  const targetRedirect =
-    redirectTo ??
-    (typeof window !== 'undefined'
-      ? `${window.location.origin}/reset-password`
-      : undefined);
+  const targetRedirect = redirectTo ?? `${resolvePublicAppUrl()}/reset-password`;
 
   const { error } = await client.data.auth.resetPasswordForEmail(normalizedEmail, {
     redirectTo: targetRedirect,
