@@ -99,7 +99,7 @@ export function Sidebar({
   const roleMeta = ROLE_META[activeRole];
 
   const displayName = isGuestMode
-    ? 'Guest Visitor'
+    ? `Guest Visitor · ${roleMeta.shortLabel}`
     : profile?.full_name?.trim() ||
       profile?.email ||
       `${roleMeta.label} Preview`;
@@ -307,7 +307,7 @@ export function Sidebar({
                     {displayName}
                   </div>
                   <div className="truncate font-mono text-[10px] text-zinc-500 dark:text-[#A1A1AA]">
-                    {roleMeta.shortLabel} &middot; {schoolSubtitle}
+                    {isGuestMode ? `Read-Only · ${schoolSubtitle}` : `${roleMeta.shortLabel} · ${schoolSubtitle}`}
                   </div>
                 </div>
               )}

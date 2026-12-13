@@ -3,9 +3,16 @@ import type {
   CommunityThreadWithSupport,
   DashboardCampusSummary,
   EventWithRsvp,
+  GrievanceWithHistory,
   PollWithOptions,
 } from '../services';
-import type { CommunityChannel, CommunityReply } from '../types/database';
+import type {
+  CommunityChannel,
+  CommunityReply,
+  Profile,
+  SchoolInviteCode,
+  SupportSession,
+} from '../types/database';
 
 export const GUEST_READONLY_NOTICE =
   'Sign in with a verified school account to post or submit.';
@@ -462,3 +469,219 @@ export const GUEST_DASHBOARD_SUMMARY: DashboardCampusSummary = {
   platformSchoolsCount: 0,
   platformActiveUsersCount: 0,
 };
+
+export const GUEST_SAMPLE_CASE_NOTES: GrievanceWithHistory[] = [
+  {
+    grievance: {
+      id: 'guest-case-1',
+      school_id: GUEST_SAMPLE_SCHOOL.id,
+      academic_year_id: null,
+      tracking_code: 'SC-4102',
+      reporter_id: null,
+      reporter_hash: 'guest-sample-hash-4102',
+      is_anonymous: false,
+      is_sensitive: false,
+      category: 'academic_concerns',
+      title: 'Chemistry practical scheduling conflict for Grade 11 Batch B',
+      description:
+        'Lab periods overlap with elective language assessments on Thursdays. Coordinated follow-up scheduled with academic coordinator.',
+      status: 'in_progress',
+      assigned_to: 'guest-author-pri',
+      duplicate_of: null,
+      created_at: '2026-12-09T09:15:00Z',
+      updated_at: '2026-12-10T11:20:00Z',
+    },
+    history: [
+      {
+        id: 'guest-hist-1',
+        grievance_id: 'guest-case-1',
+        changed_by: 'guest-author-tch1',
+        old_status: 'submitted',
+        new_status: 'in_progress',
+        note: 'Reviewed lab timetable; proposed staggered afternoon slot for Batch B.',
+        created_at: '2026-12-10T11:20:00Z',
+      },
+    ],
+  },
+  {
+    grievance: {
+      id: 'guest-case-2',
+      school_id: GUEST_SAMPLE_SCHOOL.id,
+      academic_year_id: null,
+      tracking_code: 'SC-4098',
+      reporter_id: null,
+      reporter_hash: 'guest-sample-hash-4098',
+      is_anonymous: true,
+      is_sensitive: false,
+      category: 'school_facilities',
+      title: 'Library silent study wing acoustic partition adjustment',
+      description:
+        'Sample read-only record demonstrating case progression notes and tracking history without accessing real school records.',
+      status: 'resolved',
+      assigned_to: 'guest-author-adm',
+      duplicate_of: null,
+      created_at: '2026-12-06T08:00:00Z',
+      updated_at: '2026-12-08T15:30:00Z',
+    },
+    history: [
+      {
+        id: 'guest-hist-2',
+        grievance_id: 'guest-case-2',
+        changed_by: 'guest-author-adm',
+        old_status: 'in_progress',
+        new_status: 'resolved',
+        note: 'Acoustic panels inspected and quiet zone signage installed.',
+        created_at: '2026-12-08T15:30:00Z',
+      },
+    ],
+  },
+];
+
+export const GUEST_SAMPLE_SUPPORT_SESSIONS: SupportSession[] = [
+  {
+    id: 'guest-sess-1',
+    school_id: GUEST_SAMPLE_SCHOOL.id,
+    counsellor_id: 'guest-author-cou',
+    counsellor_name: 'Dr. Meera Iyer',
+    student_label: 'Grade 10 Study Advisory (Sample)',
+    topic: 'Exam Readiness & Time Management Check-In',
+    notes: 'Focus on structured revision blocks ahead of mid-term practicals.',
+    scheduled_for: '2026-12-16T10:30:00Z',
+    status: 'scheduled',
+    created_at: '2026-12-10T08:00:00Z',
+    updated_at: '2026-12-10T08:00:00Z',
+  },
+  {
+    id: 'guest-sess-2',
+    school_id: GUEST_SAMPLE_SCHOOL.id,
+    counsellor_id: 'guest-author-cou',
+    counsellor_name: 'Dr. Meera Iyer',
+    student_label: 'Grade 12 Transfer Orientation (Sample)',
+    topic: 'University Application Portfolio Review',
+    notes: 'Verified transcript readiness and faculty recommendation timelines.',
+    scheduled_for: '2026-12-12T14:00:00Z',
+    status: 'completed',
+    created_at: '2026-12-07T09:00:00Z',
+    updated_at: '2026-12-12T15:00:00Z',
+  },
+];
+
+export const GUEST_SAMPLE_CAMPUS_INSIGHTS: {
+  summary: DashboardCampusSummary;
+  memberBreakdown: { students: number; teachers: number; staff: number };
+} = {
+  summary: {
+    ...GUEST_DASHBOARD_SUMMARY,
+    noticesReadCount: 312,
+    pollVotesCount: 79,
+    eventRsvpsCount: 215,
+  },
+  memberBreakdown: {
+    students: 420,
+    teachers: 34,
+    staff: 8,
+  },
+};
+
+export const GUEST_SAMPLE_DIRECTORY_PROFILES: Profile[] = [
+  {
+    id: 'guest-prof-1',
+    school_id: GUEST_SAMPLE_SCHOOL.id,
+    school_user_id: 'PRI-1001',
+    full_name: 'Dr. Ananya Rao',
+    email: 'principal.demo@standcore.example',
+    role: 'principal',
+    account_status: 'active',
+    can_access_grievances: false,
+    is_super_admin: false,
+    created_at: '2026-08-01T08:00:00Z',
+    updated_at: '2026-12-01T08:00:00Z',
+  },
+  {
+    id: 'guest-prof-2',
+    school_id: GUEST_SAMPLE_SCHOOL.id,
+    school_user_id: 'TCH-1004',
+    full_name: 'Ritu Verma',
+    email: 'r.verma.demo@standcore.example',
+    role: 'teacher',
+    account_status: 'active',
+    can_access_grievances: false,
+    is_super_admin: false,
+    created_at: '2026-08-05T08:00:00Z',
+    updated_at: '2026-12-01T08:00:00Z',
+  },
+  {
+    id: 'guest-prof-3',
+    school_id: GUEST_SAMPLE_SCHOOL.id,
+    school_user_id: 'STU-1014',
+    full_name: 'Aarav Mehta',
+    email: 'a.mehta.demo@standcore.example',
+    role: 'student',
+    account_status: 'active',
+    can_access_grievances: false,
+    is_super_admin: false,
+    created_at: '2026-08-12T08:00:00Z',
+    updated_at: '2026-12-01T08:00:00Z',
+  },
+  {
+    id: 'guest-prof-4',
+    school_id: GUEST_SAMPLE_SCHOOL.id,
+    school_user_id: 'STU-1028',
+    full_name: 'Maya Nair',
+    email: 'm.nair.demo@standcore.example',
+    role: 'student',
+    account_status: 'pending',
+    can_access_grievances: false,
+    is_super_admin: false,
+    created_at: '2026-12-04T08:00:00Z',
+    updated_at: '2026-12-04T08:00:00Z',
+  },
+];
+
+export const GUEST_SAMPLE_INVITE_CODES: SchoolInviteCode[] = [
+  {
+    id: 'guest-inv-1',
+    school_id: GUEST_SAMPLE_SCHOOL.id,
+    code: 'SPS-8B49',
+    label: 'Grade 8-B Computer Science',
+    grade_level: 'Grade 8',
+    section: 'Section B',
+    assigned_role: 'student',
+    max_uses: 45,
+    used_count: 28,
+    expires_at: '2027-01-12T18:30:00Z',
+    is_active: true,
+    created_by: 'guest-author-pri',
+    created_at: '2026-12-08T09:00:00Z',
+  },
+  {
+    id: 'guest-inv-2',
+    school_id: GUEST_SAMPLE_SCHOOL.id,
+    code: 'SPS-9A12',
+    label: 'Grade 9-A Physics Lab',
+    grade_level: 'Grade 9',
+    section: 'Section A',
+    assigned_role: 'student',
+    max_uses: 40,
+    used_count: 38,
+    expires_at: '2027-01-15T18:30:00Z',
+    is_active: true,
+    created_by: 'guest-author-pri',
+    created_at: '2026-12-07T09:00:00Z',
+  },
+  {
+    id: 'guest-inv-3',
+    school_id: GUEST_SAMPLE_SCHOOL.id,
+    code: 'SPS-10C4',
+    label: 'Grade 10-C Mathematics',
+    grade_level: 'Grade 10',
+    section: 'Section C',
+    assigned_role: 'student',
+    max_uses: 35,
+    used_count: 12,
+    expires_at: '2027-02-02T18:30:00Z',
+    is_active: true,
+    created_by: 'guest-author-adm',
+    created_at: '2026-12-06T09:00:00Z',
+  },
+];

@@ -34,6 +34,7 @@ import type {
   AccountStatus,
   Profile,
   School,
+  SchoolInvitePreview,
   StudentEnrollment,
   UserRole,
 } from '../types/database';
@@ -68,6 +69,7 @@ interface AuthContextValue {
     error: string | null;
     needsEmailConfirmation?: boolean;
     schoolCodeUsed?: string;
+    invitePreview?: SchoolInvitePreview | null;
   }>;
   signOut: () => Promise<void>;
   refreshSession: () => Promise<void>;
@@ -311,6 +313,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       error: string | null;
       needsEmailConfirmation?: boolean;
       schoolCodeUsed?: string;
+      invitePreview?: SchoolInvitePreview | null;
     }> => {
       setSessionExpired(false);
       const result = await signUpService(credentials);
@@ -322,6 +325,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         error: null,
         needsEmailConfirmation: result.data.needsEmailConfirmation,
         schoolCodeUsed: result.data.schoolCodeUsed,
+        invitePreview: result.data.invitePreview ?? null,
       };
     },
     [],

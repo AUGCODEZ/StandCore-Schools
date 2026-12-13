@@ -1,13 +1,35 @@
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
+import { motion } from 'framer-motion';
+import {
+  BookOpen,
+  Compass,
+  GraduationCap,
+  LogIn,
+  ShieldCheck,
+} from 'lucide-react';
 import { IS_DEV_PREVIEW_ENABLED } from '../../context/DevPreviewContext';
-import { useGuestMode } from '../../context/GuestModeContext';
+import {
+  useGuestMode,
+  type GuestPreviewRole,
+} from '../../context/GuestModeContext';
 import { useWorkspaceIdentity } from '../../hooks/useWorkspaceIdentity';
 import { cn } from '../../lib/cn';
+import { FAST_TRANSITION } from '../../lib/motion';
 import type { NavRouteId } from '../../types/dashboard';
 import { GuestDemoTour } from '../guest/GuestDemoTour';
 import { Button } from '../ui/Button';
 import { Sidebar } from './Sidebar';
 import { TopNav } from './TopNav';
+
+const GUEST_ROLE_OPTIONS: ReadonlyArray<{
+  id: GuestPreviewRole;
+  label: string;
+  icon: typeof GraduationCap;
+}> = [
+  { id: 'student', label: 'Student', icon: GraduationCap },
+  { id: 'teacher', label: 'Teacher', icon: BookOpen },
+  { id: 'principal', label: 'Principal', icon: ShieldCheck },
+];
 
 interface DashboardShellProps {
   activeRoute: NavRouteId;
@@ -22,7 +44,13 @@ export function DashboardShell({
 }: DashboardShellProps) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const { exitGuestMode, restartTour } = useGuestMode();
+  const roleSwitchLayoutId = useId();
+  const {
+    guestPreviewRole,
+    setGuestPreviewRole,
+    exitGuestMode,
+    restartTour,
+  } = useGuestMode();
   const { isPreviewActive, isGuestMode } = useWorkspaceIdentity();
 
   const handleRestartTour = () => {
@@ -63,27 +91,82 @@ export function DashboardShell({
         {isGuestMode && (
           <div
             role="status"
-            className="flex flex-wrap items-center justify-center gap-2.5 border-b border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs text-emerald-800 dark:text-emerald-300"
+            className="border-b border-cyan-500/20 bg-gradient-to-r from-cyan-500/[0.06] via-emerald-500/[0.04] to-cyan-500/[0.06] px-4 py-2 text-xs backdrop-blur-sm dark:border-cyan-500/20 dark:from-[#090D12] dark:via-[#0D1318] dark:to-[#090D12]"
           >
-            <span>
-              Guest Preview Mode — Sample campus data only. Sign in with your School ID to submit or view real records.
-            </span>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleRestartTour}
-            >
-              Demo Tour
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleExitGuest}
-            >
-              Sign In / Exit Guest Mode
-            </Button>
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5">
+              <div className="flex min-w-0 items-center gap-2 text-zinc-700 dark:text-zinc-300">
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.85)]"
+                />
+                <span className="truncate sm:whitespace-normal">
+                  Guest Preview Mode — Sample campus data only. Sign in with your School ID to submit or view real records.
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div
+                  role="group"
+                  aria-label="Guest preview role switcher"
+                  className="inline-flex items-center gap-0.5 rounded-lg border border-zinc-200/90 bg-white/90 p-0.5 shadow-xs dark:border-white/10 dark:bg-[#09090B]/90"
+                >
+                  <span className="hidden px-2 font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-500 sm:inline dark:text-zinc-400">
+                    Viewing as:
+                  </span>
+                  {GUEST_ROLE_OPTIONS.map((option) => {
+                    const isSelected = guestPreviewRole === option.id;
+                    const RoleIcon = option.icon;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setGuestPreviewRole(option.id)}
+                        className={cn(
+                          'relative inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400',
+                          isSelected
+                            ? 'text-cyan-700 dark:text-cyan-300'
+                            : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100',
+                        )}
+                      >
+                        {isSelected && (
+                          <motion.span
+                            layoutId={`guest-role-${roleSwitchLayoutId}`}
+                            transition={FAST_TRANSITION}
+                            aria-hidden="true"
+                            className="absolute inset-0 rounded-md border border-cyan-500/40 bg-cyan-500/12 shadow-[0_0_12px_rgba(34,211,238,0.14)] dark:border-cyan-400/40 dark:bg-cyan-400/10"
+                          />
+                        )}
+                        <RoleIcon
+                          className="relative z-10 h-3 w-3 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="relative z-10">{option.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleRestartTour}
+                >
+                  <Compass className="h-3 w-3 text-cyan-500 dark:text-cyan-400" aria-hidden="true" />
+                  Demo Tour
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleExitGuest}
+                >
+                  <LogIn className="h-3 w-3" aria-hidden="true" />
+                  Sign In / Exit Guest Mode
+                </Button>
+              </div>
+            </div>
           </div>
         )}
 

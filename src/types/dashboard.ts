@@ -1,6 +1,10 @@
 import type { UserRole } from './database';
 
-export type AuthRoutePath = '/login' | '/forgot-password' | '/reset-password';
+export type AuthRoutePath =
+  | '/login'
+  | '/register'
+  | '/forgot-password'
+  | '/reset-password';
 
 export type NavRouteId =
   | 'dashboard'

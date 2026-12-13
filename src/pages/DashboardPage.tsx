@@ -362,17 +362,24 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
 
       {activeRole === 'principal' && (
         <motion.div variants={staggerItemVariants} className="space-y-4">
-          <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
+          <div
+            data-tour-id="tour-dashboard-metrics"
+            className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]"
+          >
             <StatCard
               label="School"
-              value={school?.school_code ?? '—'}
-              sublabel={school?.name ?? 'Principal office'}
+              value={isGuestMode ? GUEST_SAMPLE_SCHOOL.school_code : (school?.school_code ?? '—')}
+              sublabel={isGuestMode ? GUEST_SAMPLE_SCHOOL.name : (school?.name ?? 'Principal office')}
               icon={ShieldCheck}
               monoValue
             />
             <StatCard
               label="Academic Year"
-              value={activeAcademicYear?.year_name ?? '—'}
+              value={
+                isGuestMode
+                  ? GUEST_SAMPLE_SCHOOL.academic_year
+                  : (activeAcademicYear?.year_name ?? '—')
+              }
               sublabel="Active cycle"
               icon={CalendarDays}
               monoValue
@@ -380,7 +387,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
             <StatCard
               label="Oversight"
               value={permissions.canAccessGrievances ? 'AUTHORIZED' : 'RESTRICTED'}
-              sublabel="Grievance permission"
+              sublabel={isGuestMode ? 'Sample preview only' : 'Grievance permission'}
               icon={ShieldAlert}
               monoValue
             />
@@ -414,11 +421,18 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
 
       {activeRole === 'teacher' && (
         <motion.div variants={staggerItemVariants} className="space-y-4">
-          <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
+          <div
+            data-tour-id="tour-dashboard-metrics"
+            className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]"
+          >
             <StatCard
               label="School"
-              value={school?.school_code ?? '—'}
-              sublabel={activeAcademicYear?.year_name ?? 'Academic year'}
+              value={isGuestMode ? GUEST_SAMPLE_SCHOOL.school_code : (school?.school_code ?? '—')}
+              sublabel={
+                isGuestMode
+                  ? GUEST_SAMPLE_SCHOOL.academic_year
+                  : (activeAcademicYear?.year_name ?? 'Academic year')
+              }
               icon={Building2}
               monoValue
             />

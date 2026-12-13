@@ -3,6 +3,11 @@ import { BarChart3, LineChart, RefreshCw, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import {
+  GUEST_READONLY_NOTICE,
+  GUEST_SAMPLE_CAMPUS_INSIGHTS,
+  GUEST_SAMPLE_SCHOOL,
+} from '../lib/guestDemoData';
+import {
   getDashboardCampusSummary,
   listSchoolProfiles,
   type DashboardCampusSummary,
@@ -15,8 +20,13 @@ import { StatCard } from '../components/ui/StatCard';
 
 export function InsightsPage() {
   const { school, user } = useAuth();
-  const { activeRole, permissions, canMutateRealData, isPreviewActive } =
-    useWorkspaceIdentity();
+  const {
+    activeRole,
+    permissions,
+    canMutateRealData,
+    isPreviewActive,
+    isGuestMode,
+  } = useWorkspaceIdentity();
 
   const [summary, setSummary] = useState<DashboardCampusSummary | null>(null);
   const [memberBreakdown, setMemberBreakdown] = useState({
@@ -27,6 +37,11 @@ export function InsightsPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   const loadInsights = useCallback(async () => {
+    if (isGuestMode) {
+      setSummary(GUEST_SAMPLE_CAMPUS_INSIGHTS.summary);
+      setMemberBreakdown(GUEST_SAMPLE_CAMPUS_INSIGHTS.memberBreakdown);
+      return;
+    }
     if (!canMutateRealData || !school?.id) return;
     setIsLoading(true);
     const [sumRes, profRes] = await Promise.all([
@@ -55,6 +70,7 @@ export function InsightsPage() {
       setMemberBreakdown({ students, teachers, staff });
     }
   }, [
+    isGuestMode,
     canMutateRealData,
     school?.id,
     activeRole,
@@ -76,7 +92,7 @@ export function InsightsPage() {
           </h2>
           <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
             Real notice reach, survey participation, event RSVPs, and community activity
-            for {school?.name ?? 'your school'}.
+            for {isGuestMode ? GUEST_SAMPLE_SCHOOL.name : (school?.name ?? 'your school')}.
           </p>
         </div>
 
@@ -85,12 +101,18 @@ export function InsightsPage() {
           size="sm"
           onClick={() => void loadInsights()}
           isLoading={isLoading}
-          disabled={!canMutateRealData}
+          disabled={!canMutateRealData && !isGuestMode}
         >
           <RefreshCw className="h-3 w-3" aria-hidden="true" />
           Refresh
         </Button>
       </div>
+
+      {isGuestMode && (
+        <div className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-2 text-xs text-cyan-800 dark:text-cyan-300">
+          Sample campus insights preview &mdash; {GUEST_READONLY_NOTICE}
+        </div>
+      )}
 
       {isPreviewActive ? (
         <Card>

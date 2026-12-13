@@ -444,10 +444,55 @@ const ROLE_ROUTE_CATALOG: Record<UserRole, NavItemConfig[]> = {
   ],
 };
 
+const GUEST_PREVIEW_EXTRA_ITEMS: Readonly<
+  Partial<Record<NavRouteId, NavItemConfig>>
+> = {
+  'case-management': {
+    id: 'case-management',
+    path: ROUTE_PATHS['case-management'],
+    label: 'Case Notes',
+    description: 'Read-only preview of student case notes.',
+  },
+  'support-sessions': {
+    id: 'support-sessions',
+    path: ROUTE_PATHS['support-sessions'],
+    label: 'Support Sessions',
+    description: 'Read-only preview of student counselling sessions.',
+  },
+  users: {
+    id: 'users',
+    path: ROUTE_PATHS.users,
+    label: 'School Directory',
+    description: 'Read-only preview of school staff and student directory.',
+  },
+};
+
+function appendMissingNavItem(
+  catalog: NavItemConfig[],
+  item: NavItemConfig | undefined,
+): void {
+  if (!item || catalog.some((existing) => existing.id === item.id)) return;
+  const feedbackIndex = catalog.findIndex((existing) => existing.id === 'feedback');
+  const insertAt = feedbackIndex >= 0 ? feedbackIndex : catalog.length;
+  catalog.splice(insertAt, 0, item);
+}
+
 export function getNavigationForPermissions(
   permissions: PermissionContext,
 ): NavItemConfig[] {
   const catalog = [...(ROLE_ROUTE_CATALOG[permissions.role] ?? [])];
+
+  if (permissions.isGuest === true) {
+    if (permissions.role === 'teacher' || permissions.role === 'principal') {
+      appendMissingNavItem(catalog, GUEST_PREVIEW_EXTRA_ITEMS['case-management']);
+      appendMissingNavItem(catalog, GUEST_PREVIEW_EXTRA_ITEMS['support-sessions']);
+    }
+    if (permissions.role === 'principal') {
+      appendMissingNavItem(catalog, GUEST_PREVIEW_EXTRA_ITEMS.users);
+    }
+    return catalog.filter((item) => canAccessRoute(item.id, permissions));
+  }
+
   if (
     permissions.isSuperAdmin &&
     !catalog.some((item) => item.id === 'schools')

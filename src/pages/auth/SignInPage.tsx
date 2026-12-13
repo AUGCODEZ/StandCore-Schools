@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
@@ -9,6 +9,7 @@ import {
   Info,
   Lock,
   Mail,
+  QrCode,
   User,
   UserPlus,
 } from 'lucide-react';
@@ -20,14 +21,20 @@ import { getRememberSessionPreference } from '../../lib/supabase';
 import {
   DEFAULT_DEMO_SCHOOL_CODE,
   isEmailFormat,
+  normalizeInviteCodeInput,
+  previewSchoolInviteCode,
   validatePasswordStrength,
 } from '../../services';
+import type { SchoolInvitePreview } from '../../types/database';
 import { AuthLayout } from '../../components/auth/AuthLayout';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 
 interface SignInPageProps {
   onNavigateForgotPassword: () => void;
+  initialMode?: AuthTabMode;
+  initialInviteCode?: string;
+  initialInvitePreview?: SchoolInvitePreview | null;
 }
 
 type AuthTabMode = 'signin' | 'signup';
@@ -35,14 +42,33 @@ type AuthTabMode = 'signin' | 'signup';
 interface SignUpConfirmationState {
   email: string;
   schoolCodeUsed: string;
+  inviteLabel?: string | null;
 }
 
-export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
+function getInitialUrlInviteCode(): string {
+  if (typeof window === 'undefined') return '';
+  const raw = new URLSearchParams(window.location.search).get('invite');
+  return raw ? normalizeInviteCodeInput(raw) : '';
+}
+
+export function SignInPage({
+  onNavigateForgotPassword,
+  initialMode = 'signin',
+  initialInviteCode,
+  initialInvitePreview = null,
+}: SignInPageProps) {
   const { signIn, signUp, sessionExpired, clearSessionExpired } = useAuth();
   const { enterPreview } = useDevPreview();
   const { enterGuestMode } = useGuestMode();
 
-  const [mode, setMode] = useState<AuthTabMode>('signin');
+  const urlInviteCode = initialInviteCode
+    ? normalizeInviteCodeInput(initialInviteCode)
+    : getInitialUrlInviteCode();
+  const hasLockedUrlInvite = urlInviteCode.length > 0;
+
+  const [mode, setMode] = useState<AuthTabMode>(() =>
+    hasLockedUrlInvite ? 'signup' : initialMode,
+  );
 
   // Sign In state
   const [schoolCode, setSchoolCode] = useState('');
@@ -59,11 +85,44 @@ export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
   const [signUpPassword, setSignUpPassword] = useState('');
   const [showSignUpPassword, setShowSignUpPassword] = useState(false);
   const [signUpSchoolCode, setSignUpSchoolCode] = useState('');
+  const [inviteCodeInput, setInviteCodeInput] = useState(urlInviteCode);
+  const [invitePreview, setInvitePreview] = useState<SchoolInvitePreview | null>(
+    initialInvitePreview,
+  );
+  const [inviteLookupError, setInviteLookupError] = useState<string | null>(null);
+  const [isVerifyingInvite, setIsVerifyingInvite] = useState(false);
   const [signUpConfirmation, setSignUpConfirmation] =
     useState<SignUpConfirmationState | null>(null);
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const resolveInvitePreview = useCallback(async (rawCode: string) => {
+    const normalized = normalizeInviteCodeInput(rawCode);
+    if (!normalized) {
+      setInvitePreview(null);
+      setInviteLookupError(null);
+      return null;
+    }
+    setIsVerifyingInvite(true);
+    setInviteLookupError(null);
+    const res = await previewSchoolInviteCode(normalized);
+    setIsVerifyingInvite(false);
+    if (res.error) {
+      setInvitePreview(null);
+      setInviteLookupError(res.error.message);
+      return null;
+    }
+    setInvitePreview(res.data);
+    setInviteLookupError(null);
+    return res.data;
+  }, []);
+
+  useEffect(() => {
+    if (urlInviteCode && !initialInvitePreview) {
+      void resolveInvitePreview(urlInviteCode);
+    }
+  }, [urlInviteCode, initialInvitePreview, resolveInvitePreview]);
 
   const trimmedIdentifier = userIdentifier.trim();
   const identifierNeedsSchoolCode =
@@ -134,12 +193,14 @@ export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
     }
 
     setIsSubmitting(true);
+    const normalizedInvite = normalizeInviteCodeInput(inviteCodeInput);
     const result = await signUp({
       fullName: trimmedName,
       email: normalizedEmail,
       password: signUpPassword,
       role: 'student',
       schoolCode: signUpSchoolCode,
+      inviteCode: normalizedInvite || undefined,
       rememberSession,
     });
     setIsSubmitting(false);
@@ -153,17 +214,30 @@ export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
       setSignUpConfirmation({
         email: normalizedEmail,
         schoolCodeUsed: result.schoolCodeUsed ?? DEFAULT_DEMO_SCHOOL_CODE,
+        inviteLabel: result.invitePreview?.label ?? invitePreview?.label ?? null,
       });
     }
   };
 
+  const inviteGradeSection = invitePreview
+    ? [invitePreview.grade_level, invitePreview.section].filter(Boolean).join(' - ')
+    : '';
+
   return (
     <AuthLayout
-      title={mode === 'signin' ? 'Welcome back' : 'Student registration'}
+      title={
+        mode === 'signin'
+          ? 'Welcome back'
+          : invitePreview
+            ? 'Create Your Student Account'
+            : 'Student registration'
+      }
       subtitle={
         mode === 'signin'
           ? 'Sign in with your email address or school-issued User ID.'
-          : 'Create a student account to join your school campus.'
+          : invitePreview
+            ? `Join ${invitePreview.label} workspace at ${invitePreview.school_name}.`
+            : 'Create a student account to join your school campus.'
       }
     >
       <div className="space-y-4">
@@ -384,6 +458,9 @@ export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
                   <span className="font-mono font-medium">
                     {signUpConfirmation.schoolCodeUsed}
                   </span>
+                  {signUpConfirmation.inviteLabel
+                    ? ` (${signUpConfirmation.inviteLabel})`
+                    : ''}
                   .
                 </p>
               </div>
@@ -408,6 +485,26 @@ export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
             className="space-y-3"
             noValidate
           >
+            {invitePreview && (
+              <div className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-2.5 shadow-[0_0_18px_rgba(34,211,238,0.12)]">
+                <div className="flex items-start gap-2.5">
+                  <span className="mt-0.5 shrink-0 rounded-full border border-cyan-400/40 bg-cyan-500/20 px-2 py-0.5 text-[10px] font-semibold text-cyan-700 dark:text-cyan-300">
+                    Class Join Code
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-zinc-900 dark:text-[#FAFAFA]">
+                      {invitePreview.code} &middot; {invitePreview.school_name}
+                      {inviteGradeSection ? ` (${inviteGradeSection})` : ''}
+                    </p>
+                    <p className="mt-0.5 flex items-center gap-1 text-[11px] text-zinc-600 dark:text-zinc-400">
+                      <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden="true" />
+                      <span>Verified Classroom Code &mdash; {invitePreview.label}</span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="space-y-1">
               <label
                 htmlFor="signup-full-name"
@@ -498,31 +595,107 @@ export function SignInPage({ onNavigateForgotPassword }: SignInPageProps) {
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <label
-                  htmlFor="signup-school-code"
+                  htmlFor="signup-invite-code"
                   className="block text-xs font-medium text-zinc-700 dark:text-[#FAFAFA]"
                 >
-                  School Code
+                  {hasLockedUrlInvite
+                    ? 'Class Join Code (Auto-filled)'
+                    : 'Have a Class Join Code?'}
                 </label>
-                <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                  Optional
-                </span>
+                {!hasLockedUrlInvite && (
+                  <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                    {isVerifyingInvite ? 'Checking…' : 'Optional'}
+                  </span>
+                )}
               </div>
-              <div className="relative">
-                <Building2
-                  className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
-                  aria-hidden="true"
-                />
-                <input
-                  id="signup-school-code"
-                  type="text"
-                  autoComplete="organization"
-                  value={signUpSchoolCode}
-                  onChange={(e) => setSignUpSchoolCode(e.target.value)}
-                  placeholder={`${DEFAULT_DEMO_SCHOOL_CODE} (leave blank for demo school)`}
-                  className="h-9 w-full rounded-md border border-zinc-200 bg-white pr-3 pl-8 font-mono text-xs text-zinc-900 placeholder:font-sans placeholder:text-zinc-400 transition-colors focus:border-zinc-400 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-600 dark:focus:border-zinc-600"
-                />
+              <div className="flex gap-1.5">
+                <div className="relative flex-1">
+                  {hasLockedUrlInvite ? (
+                    <Lock
+                      className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-cyan-500"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <QrCode
+                      className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <input
+                    id="signup-invite-code"
+                    type="text"
+                    readOnly={hasLockedUrlInvite}
+                    value={inviteCodeInput}
+                    onChange={(e) => {
+                      const next = normalizeInviteCodeInput(e.target.value);
+                      setInviteCodeInput(next);
+                      if (!next) {
+                        setInvitePreview(null);
+                        setInviteLookupError(null);
+                      }
+                    }}
+                    onBlur={() => {
+                      if (!hasLockedUrlInvite && inviteCodeInput.trim().length >= 8) {
+                        void resolveInvitePreview(inviteCodeInput);
+                      }
+                    }}
+                    placeholder="e.g. SPS-8B49"
+                    className={`h-9 w-full rounded-md border pr-3 pl-8 font-mono text-xs transition-colors focus:outline-none ${
+                      hasLockedUrlInvite
+                        ? 'cursor-not-allowed border-cyan-500/35 bg-cyan-500/5 text-zinc-800 dark:border-cyan-500/30 dark:bg-cyan-500/5 dark:text-[#FAFAFA]'
+                        : 'border-zinc-200 bg-white text-zinc-900 placeholder:font-sans placeholder:text-zinc-400 focus:border-zinc-400 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-600 dark:focus:border-zinc-600'
+                    }`}
+                  />
+                </div>
+                {!hasLockedUrlInvite && inviteCodeInput.trim().length >= 8 && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void resolveInvitePreview(inviteCodeInput)}
+                    isLoading={isVerifyingInvite}
+                  >
+                    Apply
+                  </Button>
+                )}
               </div>
+              {inviteLookupError && (
+                <p className="text-[11px] text-rose-600 dark:text-rose-400">
+                  {inviteLookupError}
+                </p>
+              )}
             </div>
+
+            {!invitePreview && !hasLockedUrlInvite && (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="signup-school-code"
+                    className="block text-xs font-medium text-zinc-700 dark:text-[#FAFAFA]"
+                  >
+                    School Code
+                  </label>
+                  <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                    Optional
+                  </span>
+                </div>
+                <div className="relative">
+                  <Building2
+                    className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="signup-school-code"
+                    type="text"
+                    autoComplete="organization"
+                    value={signUpSchoolCode}
+                    onChange={(e) => setSignUpSchoolCode(e.target.value)}
+                    placeholder={`${DEFAULT_DEMO_SCHOOL_CODE} (leave blank for demo school)`}
+                    className="h-9 w-full rounded-md border border-zinc-200 bg-white pr-3 pl-8 font-mono text-xs text-zinc-900 placeholder:font-sans placeholder:text-zinc-400 transition-colors focus:border-zinc-400 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-600 dark:focus:border-zinc-600"
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="flex items-start gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-[11px] text-zinc-500 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#A1A1AA]">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden="true" />

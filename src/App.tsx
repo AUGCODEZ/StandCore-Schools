@@ -47,6 +47,9 @@ function getInitialAuthRoute(): AuthRoutePath {
   if (path === '/reset-password' || window.location.hash.includes('type=recovery')) {
     return '/reset-password';
   }
+  if (path === '/register' || new URLSearchParams(window.location.search).has('invite')) {
+    return '/register';
+  }
   return '/login';
 }
 
@@ -91,7 +94,12 @@ function ApplicationRouter() {
   useEffect(() => {
     const handlePopState = () => {
       const path = window.location.pathname.replace(/\/+$/, '');
-      if (path === '/forgot-password' || path === '/reset-password' || path === '/login') {
+      if (
+        path === '/forgot-password' ||
+        path === '/reset-password' ||
+        path === '/login' ||
+        path === '/register'
+      ) {
         setAuthRoute(path);
         return;
       }
@@ -122,7 +130,13 @@ function ApplicationRouter() {
   useEffect(() => {
     if (!isGuestMode || typeof window === 'undefined') return;
     const current = window.location.pathname.replace(/\/+$/, '') || '/';
-    if (current === '/login' || current === '/forgot-password' || current === '/reset-password' || current === '/') {
+    if (
+      current === '/login' ||
+      current === '/register' ||
+      current === '/forgot-password' ||
+      current === '/reset-password' ||
+      current === '/'
+    ) {
       const targetRoute = canAccessRoute(activeRoute, permissions) ? activeRoute : 'dashboard';
       setActiveRoute(targetRoute);
       syncBrowserPath(ROUTE_PATHS[targetRoute]);
@@ -205,6 +219,14 @@ function ApplicationRouter() {
         <ResetPasswordPage
           onBackToSignIn={() => navigateAuth('/login')}
           onRequestNewLink={() => navigateAuth('/forgot-password')}
+        />
+      );
+    }
+    if (authRoute === '/register') {
+      return (
+        <SignInPage
+          initialMode="signup"
+          onNavigateForgotPassword={() => navigateAuth('/forgot-password')}
         />
       );
     }

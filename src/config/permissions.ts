@@ -39,8 +39,8 @@ export function canAccessRoute(
     return false;
   }
 
-  // Strict Guest Mode isolation: allow only safe read-only preview routes,
-  // blocking all admin, staff moderation, counsellor, and super-admin routes.
+  // Strict Guest Mode isolation: allow role-appropriate read-only preview routes,
+  // while blocking super-admin, platform, and destructive configuration routes across all guest roles.
   if (permissions.isGuest === true) {
     switch (route) {
       case 'dashboard':
@@ -55,9 +55,11 @@ export function canAccessRoute(
         return true;
       case 'case-management':
       case 'support-sessions':
-      case 'academic-years':
-      case 'users':
+        return permissions.role === 'teacher' || permissions.role === 'principal';
       case 'insights':
+      case 'users':
+        return permissions.role === 'principal';
+      case 'academic-years':
       case 'schools':
       case 'platform-insights':
       case 'platform-config':

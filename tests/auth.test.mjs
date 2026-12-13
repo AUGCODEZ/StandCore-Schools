@@ -2127,3 +2127,313 @@ test('GuestDemoTour renders 4 steps when isGuestMode=true, hides when false or d
   assert.equal(shellSrc.includes('restartTour'), true);
   assert.equal(shellSrc.includes('<GuestDemoTour'), true);
 });
+
+test('Guest Mode One-Click Role Switcher adapts permissions, navigation, UI, and read-only pages cleanly', async () => {
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const guestCtxMod = await server.ssrLoadModule('/src/context/GuestModeContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const shellMod = await server.ssrLoadModule('/src/components/layout/DashboardShell.tsx');
+  const casePageMod = await server.ssrLoadModule('/src/pages/CaseManagementPage.tsx');
+  const sessionsPageMod = await server.ssrLoadModule('/src/pages/SupportSessionsPage.tsx');
+  const insightsPageMod = await server.ssrLoadModule('/src/pages/InsightsPage.tsx');
+  const usersPageMod = await server.ssrLoadModule('/src/pages/UsersManagementPage.tsx');
+  const guestDemoMod = await server.ssrLoadModule('/src/lib/guestDemoData.ts');
+
+  // 1. Dynamic permissions and strict super-admin / platform lockouts per guest role
+  const makeGuestPerms = (role) => ({
+    role,
+    canAccessGrievances: true,
+    isSuperAdmin: true,
+    isActive: true,
+    isGuest: true,
+  });
+
+  // Student guest role
+  const studentGuestPerms = makeGuestPerms('student');
+  assert.equal(permissionsMod.canAccessRoute('case-management', studentGuestPerms), false);
+  assert.equal(permissionsMod.canAccessRoute('support-sessions', studentGuestPerms), false);
+  assert.equal(permissionsMod.canAccessRoute('insights', studentGuestPerms), false);
+  assert.equal(permissionsMod.canAccessRoute('users', studentGuestPerms), false);
+  assert.equal(permissionsMod.canAccessRoute('platform-insights', studentGuestPerms), false);
+
+  // Teacher guest role
+  const teacherGuestPerms = makeGuestPerms('teacher');
+  assert.equal(permissionsMod.canAccessRoute('case-management', teacherGuestPerms), true);
+  assert.equal(permissionsMod.canAccessRoute('support-sessions', teacherGuestPerms), true);
+  assert.equal(permissionsMod.canAccessRoute('insights', teacherGuestPerms), false);
+  assert.equal(permissionsMod.canAccessRoute('users', teacherGuestPerms), false);
+  assert.equal(permissionsMod.canAccessRoute('platform-insights', teacherGuestPerms), false);
+  assert.equal(permissionsMod.canAccessRoute('schools', teacherGuestPerms), false);
+
+  // Principal guest role
+  const principalGuestPerms = makeGuestPerms('principal');
+  assert.equal(permissionsMod.canAccessRoute('case-management', principalGuestPerms), true);
+  assert.equal(permissionsMod.canAccessRoute('support-sessions', principalGuestPerms), true);
+  assert.equal(permissionsMod.canAccessRoute('insights', principalGuestPerms), true);
+  assert.equal(permissionsMod.canAccessRoute('users', principalGuestPerms), true);
+  assert.equal(permissionsMod.canAccessRoute('platform-insights', principalGuestPerms), false);
+  assert.equal(permissionsMod.canAccessRoute('schools', principalGuestPerms), false);
+  assert.equal(permissionsMod.canAccessRoute('platform-config', principalGuestPerms), false);
+  assert.equal(permissionsMod.canAccessRoute('academic-years', principalGuestPerms), false);
+
+  // 2. Sidebar navigation updates dynamically per guest preview role without super-admin items
+  const studentGuestNav = navigationMod.getNavigationForPermissions(studentGuestPerms).map((n) => n.id);
+  const teacherGuestNav = navigationMod.getNavigationForPermissions(teacherGuestPerms).map((n) => n.id);
+  const principalGuestNav = navigationMod.getNavigationForPermissions(principalGuestPerms).map((n) => n.id);
+
+  assert.equal(studentGuestNav.includes('case-management'), false);
+  assert.equal(teacherGuestNav.includes('case-management'), true);
+  assert.equal(teacherGuestNav.includes('support-sessions'), true);
+  assert.equal(teacherGuestNav.includes('insights'), false);
+  assert.equal(principalGuestNav.includes('insights'), true);
+  assert.equal(principalGuestNav.includes('users'), true);
+  assert.equal(principalGuestNav.includes('platform-insights'), false);
+  assert.equal(principalGuestNav.includes('schools'), false);
+
+  // 3. Security invariants in hooks/useWorkspaceIdentity.ts and GuestModeContext.tsx
+  const hookSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/hooks/useWorkspaceIdentity.ts'),
+    'utf8',
+  );
+  assert.equal(hookSrc.includes('guestPreviewRole'), true);
+  assert.equal(hookSrc.includes('canMutateRealData: false'), true);
+  assert.equal(hookSrc.includes('isSuperAdmin: false'), true);
+
+  const guestCtxSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/context/GuestModeContext.tsx'),
+    'utf8',
+  );
+  assert.equal(guestCtxSrc.includes('VALID_GUEST_ROLES'), true);
+  assert.equal(guestCtxSrc.includes("setGuestPreviewRoleState('student')"), true);
+
+  // 4. SSR verification of DashboardShell role switcher banner + Sidebar visitor badge across all 3 roles
+  const renderGuestView = (role, element) =>
+    renderToStaticMarkup(
+      React.createElement(
+        themeMod.ThemeProvider,
+        null,
+        React.createElement(
+          authCtxMod.AuthProvider,
+          null,
+          React.createElement(
+            guestCtxMod.GuestModeProvider,
+            { initialGuestRequested: true, initialGuestPreviewRole: role },
+            React.createElement(devCtxMod.DevPreviewProvider, null, element),
+          ),
+        ),
+      ),
+    );
+
+  for (const [role, expectedLabel] of [
+    ['student', 'Guest Visitor · Student'],
+    ['teacher', 'Guest Visitor · Teacher'],
+    ['principal', 'Guest Visitor · Principal'],
+  ]) {
+    const shellHtml = renderGuestView(
+      role,
+      React.createElement(
+        shellMod.DashboardShell,
+        { activeRoute: 'dashboard', onNavigate: () => {} },
+        React.createElement('div', null, 'Sample workspace body'),
+      ),
+    );
+    assert.equal(shellHtml.includes('Viewing as:'), true);
+    assert.equal(shellHtml.includes(expectedLabel), true);
+    assert.equal(shellHtml.includes('Platform Insights'), false);
+  }
+
+  // 5. Read-only sample pages render safely without Supabase access errors
+  const teacherCaseHtml = renderGuestView('teacher', React.createElement(casePageMod.CaseManagementPage));
+  assert.equal(teacherCaseHtml.includes('Permission Required'), false);
+  assert.equal(teacherCaseHtml.includes(guestDemoMod.GUEST_READONLY_NOTICE), true);
+
+  const principalSessionsHtml = renderGuestView('principal', React.createElement(sessionsPageMod.SupportSessionsPage));
+  assert.equal(principalSessionsHtml.includes(guestDemoMod.GUEST_READONLY_NOTICE), true);
+
+  const principalInsightsHtml = renderGuestView('principal', React.createElement(insightsPageMod.InsightsPage));
+  assert.equal(principalInsightsHtml.includes('Authentication required'), false);
+  assert.equal(principalInsightsHtml.includes(guestDemoMod.GUEST_READONLY_NOTICE), true);
+
+  const principalUsersHtml = renderGuestView('principal', React.createElement(usersPageMod.UsersManagementPage));
+  assert.equal(principalUsersHtml.includes('Restricted'), false);
+  assert.equal(principalUsersHtml.includes(guestDemoMod.GUEST_READONLY_NOTICE), true);
+
+  assert.ok(guestDemoMod.GUEST_SAMPLE_CASE_NOTES.length >= 2);
+  assert.ok(guestDemoMod.GUEST_SAMPLE_SUPPORT_SESSIONS.length >= 2);
+  assert.ok(guestDemoMod.GUEST_SAMPLE_DIRECTORY_PROFILES.length >= 3);
+});
+
+test('Class Join Codes & QR migration, vector QR encoder, User Management modal, Guest preview, and /register invite flow work cleanly', async () => {
+  // 1. Migration 0014 schema, constraints, RLS isolation, and redeem RPC invariants
+  const inviteSql = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/migrations/202612130014_class_join_invites.sql'),
+    'utf8',
+  );
+  assert.equal(inviteSql.includes('CREATE TABLE IF NOT EXISTS public.school_invite_codes'), true);
+  assert.equal(inviteSql.includes("assigned_role TEXT NOT NULL DEFAULT 'student'"), true);
+  assert.equal(inviteSql.includes("CHECK (assigned_role = 'student')"), true);
+  assert.equal(inviteSql.includes('CHECK (max_uses BETWEEN 1 AND 500)'), true);
+  assert.equal(inviteSql.includes('used_count >= 0 AND used_count <= max_uses'), true);
+  assert.equal(inviteSql.includes('ALTER TABLE public.school_invite_codes ENABLE ROW LEVEL SECURITY'), true);
+  assert.equal(inviteSql.includes('REVOKE ALL ON TABLE public.school_invite_codes FROM PUBLIC, anon'), true);
+  assert.equal(inviteSql.includes('public.is_school_admin(school_id)'), true);
+  assert.equal(inviteSql.includes('CREATE OR REPLACE FUNCTION public.redeem_school_invite_code(p_code TEXT)'), true);
+  assert.equal(inviteSql.includes('IF v_user_id IS NULL THEN'), true);
+  assert.equal(inviteSql.includes('SET used_count = used_count + 1'), true);
+  assert.equal(
+    inviteSql.includes('GRANT EXECUTE ON FUNCTION public.redeem_school_invite_code(TEXT) TO authenticated'),
+    true,
+  );
+  assert.equal(inviteSql.includes('CREATE OR REPLACE FUNCTION public.preview_school_invite_code(p_code TEXT)'), true);
+
+  // 2. Deterministic vector QR generator & inviteCode service helpers
+  const qrMod = await server.ssrLoadModule('/src/lib/qrCode.ts');
+  const inviteSvcMod = await server.ssrLoadModule('/src/services/inviteCode.service.ts');
+
+  const url = inviteSvcMod.buildInviteJoinUrl('SPS-8B49', 'https://standcore.school');
+  assert.equal(url, 'https://standcore.school/register?invite=SPS-8B49');
+
+  const svgA = qrMod.buildQrSvgData(url);
+  const svgB = qrMod.buildQrSvgData(url);
+  assert.equal(svgA.pathData, svgB.pathData);
+  assert.ok(svgA.size >= 29);
+  assert.equal(svgA.modules[0][0], true); // Top-left finder corner
+  assert.equal(svgA.modules[0][svgA.size - 1], true); // Top-right finder corner
+  assert.equal(svgA.modules[svgA.size - 1][0], true); // Bottom-left finder corner
+  assert.ok(svgA.pathData.length > 200);
+
+  const generated = inviteSvcMod.generateRandomClassInviteCode('SCH-SPS');
+  assert.match(generated, /^SPS-[A-Z2-9]{4}$/);
+  assert.equal(inviteSvcMod.isValidInviteCodeFormat(generated), true);
+
+  assert.equal(
+    inviteSvcMod.getInviteComputedStatus({
+      is_active: true,
+      expires_at: '2099-01-01T00:00:00Z',
+      used_count: 10,
+      max_uses: 45,
+    }),
+    'active',
+  );
+  assert.equal(
+    inviteSvcMod.getInviteComputedStatus({
+      is_active: false,
+      expires_at: '2099-01-01T00:00:00Z',
+      used_count: 10,
+      max_uses: 45,
+    }),
+    'revoked',
+  );
+  assert.equal(
+    inviteSvcMod.getInviteComputedStatus({
+      is_active: true,
+      expires_at: '2020-01-01T00:00:00Z',
+      used_count: 10,
+      max_uses: 45,
+    }),
+    'expired',
+  );
+  assert.equal(
+    inviteSvcMod.getInviteComputedStatus({
+      is_active: true,
+      expires_at: '2099-01-01T00:00:00Z',
+      used_count: 45,
+      max_uses: 45,
+    }),
+    'full',
+  );
+
+  // 3. UsersManagementPage Class Join Codes & QR tab + QR Pass Modal in Guest Mode (Principal)
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const guestCtxMod = await server.ssrLoadModule('/src/context/GuestModeContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const usersPageMod = await server.ssrLoadModule('/src/pages/UsersManagementPage.tsx');
+  const signInMod = await server.ssrLoadModule('/src/pages/auth/SignInPage.tsx');
+  const guestDemoMod = await server.ssrLoadModule('/src/lib/guestDemoData.ts');
+
+  const wrapGuestPrincipal = (node) =>
+    renderToStaticMarkup(
+      React.createElement(
+        themeMod.ThemeProvider,
+        null,
+        React.createElement(
+          authCtxMod.AuthProvider,
+          null,
+          React.createElement(
+            guestCtxMod.GuestModeProvider,
+            { initialGuestRequested: true, initialGuestPreviewRole: 'principal' },
+            React.createElement(devCtxMod.DevPreviewProvider, null, node),
+          ),
+        ),
+      ),
+    );
+
+  const tabHtml = wrapGuestPrincipal(
+    React.createElement(usersPageMod.UsersManagementPage, {
+      initialTab: 'Class Join Codes & QR',
+    }),
+  );
+  assert.equal(tabHtml.includes('Generate New Class Join Code'), true);
+  assert.equal(tabHtml.includes('Active Class Codes Overview'), true);
+  assert.equal(tabHtml.includes('SPS-8B49'), true);
+  assert.equal(tabHtml.includes('Grade 8-B Computer Science'), true);
+  assert.equal(tabHtml.includes('28 / 45 claimed'), true);
+  assert.equal(tabHtml.includes('View QR Pass'), true);
+  assert.equal(tabHtml.includes('Copy Link'), true);
+  assert.equal(tabHtml.includes('Guest Preview'), true);
+  assert.ok(guestDemoMod.GUEST_SAMPLE_INVITE_CODES.length >= 3);
+
+  const modalHtml = wrapGuestPrincipal(
+    React.createElement(usersPageMod.UsersManagementPage, {
+      initialTab: 'Class Join Codes & QR',
+      initialOpenInviteId: 'guest-inv-1',
+    }),
+  );
+  assert.equal(modalHtml.includes('Class Join Pass'), true);
+  assert.equal(modalHtml.includes('JOIN CODE: SPS-8B49'), true);
+  assert.equal(modalHtml.includes('Print Pass / Project to Board'), true);
+  assert.equal(modalHtml.includes('role="img"'), true);
+  assert.equal(modalHtml.includes('will pre-fill automatically'), true);
+
+  // 4. Student /register?invite=SPS-8B49 prefill, verified badge, and locked invite input
+  const registerInviteHtml = renderToStaticMarkup(
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(
+          guestCtxMod.GuestModeProvider,
+          null,
+          React.createElement(
+            devCtxMod.DevPreviewProvider,
+            null,
+            React.createElement(signInMod.SignInPage, {
+              onNavigateForgotPassword: () => {},
+              initialMode: 'signup',
+              initialInviteCode: 'SPS-8B49',
+              initialInvitePreview: {
+                code: 'SPS-8B49',
+                school_id: 'school-1',
+                school_code: 'SCH-SPS',
+                school_name: 'Silverline Prestige School',
+                label: 'Grade 8-B Computer Science',
+                grade_level: 'Grade 8',
+                section: 'Section B',
+              },
+            }),
+          ),
+        ),
+      ),
+    ),
+  );
+  assert.equal(registerInviteHtml.includes('Create Your Student Account'), true);
+  assert.equal(registerInviteHtml.includes('Class Join Code (Auto-filled)'), true);
+  assert.equal(registerInviteHtml.includes('Silverline Prestige School'), true);
+  assert.equal(registerInviteHtml.includes('Grade 8 - Section B'), true);
+  assert.equal(registerInviteHtml.includes('Verified Classroom Code'), true);
+  assert.equal(registerInviteHtml.includes('value="SPS-8B49"'), true);
+});

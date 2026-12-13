@@ -10,6 +10,14 @@ import {
 import type { NavRouteId } from '../types/dashboard';
 import { useAuth } from './AuthContext';
 
+export type GuestPreviewRole = 'student' | 'teacher' | 'principal';
+
+const VALID_GUEST_ROLES = new Set<GuestPreviewRole>([
+  'student',
+  'teacher',
+  'principal',
+]);
+
 export interface GuestTourStep {
   id: string;
   targetId: string;
@@ -110,10 +118,12 @@ export function reduceGuestTourState(
 
 export interface GuestModeContextValue {
   isGuestMode: boolean;
+  guestPreviewRole: GuestPreviewRole;
   tourStepIndex: number;
   isTourDismissed: boolean;
   enterGuestMode: () => void;
   exitGuestMode: () => void;
+  setGuestPreviewRole: (role: GuestPreviewRole) => void;
   setTourStep: (index: number) => void;
   dismissTour: () => void;
   restartTour: () => void;
@@ -121,10 +131,12 @@ export interface GuestModeContextValue {
 
 const DEFAULT_GUEST_CONTEXT: GuestModeContextValue = {
   isGuestMode: false,
+  guestPreviewRole: 'student',
   tourStepIndex: 0,
   isTourDismissed: false,
   enterGuestMode: () => {},
   exitGuestMode: () => {},
+  setGuestPreviewRole: () => {},
   setTourStep: () => {},
   dismissTour: () => {},
   restartTour: () => {},
@@ -141,16 +153,23 @@ const GuestModeContext = createContext<GuestModeContextValue | undefined>(
 export function GuestModeProvider({
   children,
   initialGuestRequested = false,
+  initialGuestPreviewRole = 'student',
   initialTourStepIndex = 0,
   initialTourDismissed = false,
 }: {
   children: ReactNode;
   initialGuestRequested?: boolean;
+  initialGuestPreviewRole?: GuestPreviewRole;
   initialTourStepIndex?: number;
   initialTourDismissed?: boolean;
 }) {
   const { session } = useAuth();
   const [isGuestRequested, setIsGuestRequested] = useState(initialGuestRequested);
+  const [guestPreviewRole, setGuestPreviewRoleState] = useState<GuestPreviewRole>(
+    VALID_GUEST_ROLES.has(initialGuestPreviewRole)
+      ? initialGuestPreviewRole
+      : 'student',
+  );
   const [tourState, setTourState] = useState<GuestTourState>({
     stepIndex: clampGuestTourStep(initialTourStepIndex),
     isDismissed: initialTourDismissed,
@@ -159,6 +178,7 @@ export function GuestModeProvider({
   useEffect(() => {
     if (session && isGuestRequested) {
       setIsGuestRequested(false);
+      setGuestPreviewRoleState('student');
       setTourState({ stepIndex: 0, isDismissed: false });
     }
   }, [session, isGuestRequested]);
@@ -168,12 +188,19 @@ export function GuestModeProvider({
   const enterGuestMode = useCallback(() => {
     if (session) return;
     setIsGuestRequested(true);
+    setGuestPreviewRoleState('student');
     setTourState({ stepIndex: 0, isDismissed: false });
   }, [session]);
 
   const exitGuestMode = useCallback(() => {
     setIsGuestRequested(false);
+    setGuestPreviewRoleState('student');
     setTourState({ stepIndex: 0, isDismissed: false });
+  }, []);
+
+  const setGuestPreviewRole = useCallback((role: GuestPreviewRole) => {
+    if (!VALID_GUEST_ROLES.has(role)) return;
+    setGuestPreviewRoleState(role);
   }, []);
 
   const setTourStep = useCallback((index: number) => {
@@ -191,10 +218,12 @@ export function GuestModeProvider({
   const value = useMemo<GuestModeContextValue>(
     () => ({
       isGuestMode,
+      guestPreviewRole,
       tourStepIndex: tourState.stepIndex,
       isTourDismissed: tourState.isDismissed,
       enterGuestMode,
       exitGuestMode,
+      setGuestPreviewRole,
       setTourStep,
       dismissTour,
       restartTour,
@@ -203,8 +232,10 @@ export function GuestModeProvider({
       dismissTour,
       enterGuestMode,
       exitGuestMode,
+      guestPreviewRole,
       isGuestMode,
       restartTour,
+      setGuestPreviewRole,
       setTourStep,
       tourState.isDismissed,
       tourState.stepIndex,

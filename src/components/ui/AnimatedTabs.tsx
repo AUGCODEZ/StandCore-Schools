@@ -10,6 +10,7 @@ interface AnimatedTabsProps<T extends string> {
   ariaLabel?: string;
   size?: 'sm' | 'md';
   className?: string;
+  tabBadges?: Partial<Record<T, string>>;
 }
 
 export function AnimatedTabs<T extends string>({
@@ -19,6 +20,7 @@ export function AnimatedTabs<T extends string>({
   ariaLabel = 'Tabs',
   size = 'md',
   className,
+  tabBadges,
 }: AnimatedTabsProps<T>) {
   const layoutGroupId = useId();
 
@@ -56,7 +58,14 @@ export function AnimatedTabs<T extends string>({
                 className="absolute inset-0 rounded-sm border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#18181B]"
               />
             )}
-            <span className="relative z-10">{tab}</span>
+            <span className="relative z-10 inline-flex items-center gap-1.5">
+              <span>{tab}</span>
+              {tabBadges?.[tab] && (
+                <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wider text-cyan-600 uppercase dark:bg-cyan-400/15 dark:text-cyan-300">
+                  {tabBadges[tab]}
+                </span>
+              )}
+            </span>
           </button>
         );
       })}

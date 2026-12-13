@@ -1,6 +1,6 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { setRememberSessionPreference } from '../lib/supabase';
-import type { Profile } from '../types/database';
+import type { Profile, SchoolInvitePreview } from '../types/database';
 import {
   extractEdgeFunctionError,
   fail,
@@ -8,6 +8,11 @@ import {
   requireSupabaseClient,
   type ServiceResult,
 } from './base';
+import {
+  normalizeInviteCodeInput,
+  previewSchoolInviteCode,
+  redeemSchoolInviteCode,
+} from './inviteCode.service';
 import { getCurrentUserProfile } from './profiles.service';
 import { getSchoolById } from './schools.service';
 
@@ -33,6 +38,7 @@ export interface SignUpCredentials {
   password: string;
   role?: SelfServeRole;
   schoolCode?: string;
+  inviteCode?: string;
   rememberSession?: boolean;
 }
 
@@ -41,6 +47,7 @@ export interface SignUpResult {
   session: Session | null;
   needsEmailConfirmation: boolean;
   schoolCodeUsed: string;
+  invitePreview?: SchoolInvitePreview | null;
 }
 
 const GENERIC_CREDENTIALS_ERROR =
@@ -182,8 +189,12 @@ export async function signUp(
 
   const fullName = credentials.fullName.trim();
   const normalizedEmail = credentials.email.trim().toLowerCase();
+  const normalizedInviteCode = credentials.inviteCode
+    ? normalizeInviteCodeInput(credentials.inviteCode)
+    : '';
   const rawSchoolCode = (credentials.schoolCode ?? '').trim();
-  const effectiveSchoolCode = rawSchoolCode || DEFAULT_DEMO_SCHOOL_CODE;
+  let effectiveSchoolCode = rawSchoolCode || DEFAULT_DEMO_SCHOOL_CODE;
+  let invitePreview: SchoolInvitePreview | null = null;
   const safeRole: SelfServeRole = 'student';
 
   if (fullName.length < 2) {
@@ -196,6 +207,15 @@ export async function signUp(
   const passwordError = validatePasswordStrength(credentials.password);
   if (passwordError) {
     return fail(passwordError, 'VALIDATION_ERROR');
+  }
+
+  if (normalizedInviteCode) {
+    const previewRes = await previewSchoolInviteCode(normalizedInviteCode);
+    if (previewRes.error) {
+      return fail(previewRes.error.message, previewRes.error.code);
+    }
+    invitePreview = previewRes.data;
+    effectiveSchoolCode = previewRes.data.school_code;
   }
 
   setRememberSessionPreference(credentials.rememberSession ?? true);
@@ -212,12 +232,16 @@ export async function signUp(
         full_name: fullName,
         role: safeRole,
         school_code: effectiveSchoolCode,
+        ...(normalizedInviteCode ? { invite_code: normalizedInviteCode } : {}),
       },
     },
   });
 
   if (error) {
     const lowerMsg = error.message.toLowerCase();
+    if (lowerMsg.includes('class join code')) {
+      return fail(error.message, 'INVALID_INVITE_CODE');
+    }
     if (
       lowerMsg.includes('invalid school code') ||
       lowerMsg.includes('database error saving new user')
@@ -254,11 +278,16 @@ export async function signUp(
     );
   }
 
+  if (normalizedInviteCode && data.session) {
+    await redeemSchoolInviteCode(normalizedInviteCode);
+  }
+
   return ok({
     user: data.user,
     session: data.session ?? null,
     needsEmailConfirmation: !data.session,
     schoolCodeUsed: effectiveSchoolCode,
+    invitePreview,
   });
 }
 

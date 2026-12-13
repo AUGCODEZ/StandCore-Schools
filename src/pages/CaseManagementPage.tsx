@@ -9,6 +9,11 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import {
+  GUEST_READONLY_NOTICE,
+  GUEST_SAMPLE_CASE_NOTES,
+  GUEST_SAMPLE_SCHOOL,
+} from '../lib/guestDemoData';
+import {
   GRIEVANCE_STATUS_OPTIONS,
   getGrievanceCategoryLabel,
   getGrievanceStatusMeta,
@@ -35,8 +40,13 @@ function formatTimestamp(isoString: string): string {
 
 export function CaseManagementPage() {
   const { user, school } = useAuth();
-  const { activeRole, permissions, isPreviewActive, canMutateRealData } =
-    useWorkspaceIdentity();
+  const {
+    activeRole,
+    permissions,
+    isPreviewActive,
+    isGuestMode,
+    canMutateRealData,
+  } = useWorkspaceIdentity();
 
   const [cases, setCases] = useState<GrievanceWithHistory[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -50,6 +60,12 @@ export function CaseManagementPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const loadCases = useCallback(async () => {
+    if (isGuestMode) {
+      setErrorMessage(null);
+      setCases(GUEST_SAMPLE_CASE_NOTES);
+      return;
+    }
+
     setIsLoading(true);
     setErrorMessage(null);
     const res = await listGrievancesForRole({
@@ -69,6 +85,7 @@ export function CaseManagementPage() {
 
     setCases(res.data);
   }, [
+    isGuestMode,
     activeRole,
     canMutateRealData,
     permissions.canAccessGrievances,
@@ -102,7 +119,11 @@ export function CaseManagementPage() {
     }
   }, [activeCase]);
 
-  if (activeRole !== 'counsellor' || !permissions.canAccessGrievances) {
+  const hasCaseAccess =
+    (activeRole === 'counsellor' && permissions.canAccessGrievances) ||
+    (isGuestMode && (activeRole === 'teacher' || activeRole === 'principal'));
+
+  if (!hasCaseAccess) {
     return (
       <Card className="mx-auto max-w-xl space-y-2.5">
         <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
@@ -121,7 +142,7 @@ export function CaseManagementPage() {
 
   async function handleSaveCaseNote(event: FormEvent) {
     event.preventDefault();
-    if (!activeCase || isPreviewActive) return;
+    if (!activeCase || isPreviewActive || isGuestMode) return;
 
     setErrorMessage(null);
     setFeedback(null);
@@ -196,9 +217,15 @@ export function CaseManagementPage() {
       <div className="flex items-center gap-2.5 rounded-md border border-zinc-200 bg-white px-3.5 py-2.5 text-xs dark:border-[#27272A] dark:bg-[#111113]">
         <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
         <span className="text-zinc-600 dark:text-[#A1A1AA]">
-          Case files are strictly scoped to {school?.name ?? 'your school'} and visible only to authorized counsellors and school principals.
+          Case files are strictly scoped to {isGuestMode ? GUEST_SAMPLE_SCHOOL.name : (school?.name ?? 'your school')} and visible only to authorized counsellors and school principals.
         </span>
       </div>
+
+      {isGuestMode && (
+        <div className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-2 text-xs text-cyan-800 dark:text-cyan-300">
+          Sample case notes preview &mdash; {GUEST_READONLY_NOTICE}
+        </div>
+      )}
 
       {errorMessage && (
         <div className="rounded-md border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-400">
@@ -378,7 +405,8 @@ export function CaseManagementPage() {
                     <Button
                       type="submit"
                       size="sm"
-                      disabled={isSaving || isPreviewActive}
+                      disabled={isSaving || isPreviewActive || isGuestMode}
+                      title={isGuestMode ? GUEST_READONLY_NOTICE : undefined}
                     >
                       {isSaving ? 'Saving...' : 'Record Case Update'}
                     </Button>

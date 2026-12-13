@@ -195,3 +195,21 @@ export {
   type SubscribeToPlatformInsightsParams,
   subscribeToPlatformInsightsUpdates,
 } from './platformInsights.service';
+
+export {
+  buildInviteJoinUrl,
+  computeInviteExpiryIso,
+  type CreateSchoolInviteInput,
+  createSchoolInviteCode,
+  deriveInvitePrefix,
+  generateRandomClassInviteCode,
+  getInviteComputedStatus,
+  type InviteComputedStatus,
+  type InviteExpiryPreset,
+  isValidInviteCodeFormat,
+  listSchoolInviteCodes,
+  normalizeInviteCodeInput,
+  previewSchoolInviteCode,
+  redeemSchoolInviteCode,
+  revokeSchoolInviteCode,
+} from './inviteCode.service';

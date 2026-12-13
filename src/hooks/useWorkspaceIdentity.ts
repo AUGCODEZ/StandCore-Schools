@@ -21,7 +21,7 @@ export interface WorkspaceIdentity {
 export function useWorkspaceIdentity(): WorkspaceIdentity {
   const { authStatus, permissions, profile } = useAuth();
   const { isPreviewActive, previewPermissions, previewRole } = useDevPreview();
-  const { isGuestMode } = useGuestMode();
+  const { isGuestMode, guestPreviewRole } = useGuestMode();
 
   if (authStatus === 'authenticated' && permissions && profile) {
     return {
@@ -39,9 +39,9 @@ export function useWorkspaceIdentity(): WorkspaceIdentity {
       isAuthenticated: false,
       isPreviewActive: false,
       isGuestMode: true,
-      activeRole: 'student',
+      activeRole: guestPreviewRole,
       permissions: {
-        role: 'student',
+        role: guestPreviewRole,
         canAccessGrievances: false,
         isSuperAdmin: false,
         isActive: true,

@@ -128,6 +128,24 @@ export interface PlatformSchoolActivityPayload {
   recent_events: PlatformRecentAnalyticsEvent[];
 }
 
+export interface SchoolInvitePreview {
+  code: string;
+  school_id: string;
+  school_code: string;
+  school_name: string;
+  label: string;
+  grade_level: string | null;
+  section: string | null;
+}
+
+export interface RedeemInviteResult {
+  school_id: string;
+  school_code: string;
+  label: string;
+  grade_level: string | null;
+  section: string | null;
+}
+
 export type Database = {
   public: {
     Tables: {
@@ -1065,6 +1083,55 @@ export type Database = {
           },
         ];
       };
+      school_invite_codes: {
+        Row: {
+          id: string;
+          school_id: string;
+          code: string;
+          label: string;
+          grade_level: string | null;
+          section: string | null;
+          assigned_role: 'student';
+          max_uses: number;
+          used_count: number;
+          expires_at: string;
+          is_active: boolean;
+          created_by: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          school_id: string;
+          code: string;
+          label: string;
+          grade_level?: string | null;
+          section?: string | null;
+          assigned_role?: 'student';
+          max_uses?: number;
+          used_count?: number;
+          expires_at: string;
+          is_active?: boolean;
+          created_by: string;
+          created_at?: string;
+        };
+        Update: {
+          label?: string;
+          grade_level?: string | null;
+          section?: string | null;
+          max_uses?: number;
+          expires_at?: string;
+          is_active?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'school_invite_codes_school_id_fkey';
+            columns: ['school_id'];
+            isOneToOne: false;
+            referencedRelation: 'schools';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -1166,6 +1233,14 @@ export type Database = {
         Args: { days_back?: number };
         Returns: PlatformSchoolActivityPayload;
       };
+      preview_school_invite_code: {
+        Args: { p_code: string };
+        Returns: SchoolInvitePreview;
+      };
+      redeem_school_invite_code: {
+        Args: { p_code: string };
+        Returns: RedeemInviteResult;
+      };
     };
     Enums: {
       user_role: UserRole;
@@ -1239,3 +1314,6 @@ export type SchoolEvent = PublicSchema['Tables']['events']['Row'];
 export type SupportSession = PublicSchema['Tables']['support_sessions']['Row'];
 export type SiteAnalyticsEvent = PublicSchema['Tables']['site_analytics_events']['Row'];
 export type SiteAnalyticsDailyRollup = PublicSchema['Tables']['site_analytics_daily_rollups']['Row'];
+export type SchoolInviteCode = PublicSchema['Tables']['school_invite_codes']['Row'];
+export type SchoolInviteCodeInsert = PublicSchema['Tables']['school_invite_codes']['Insert'];
+export type SchoolInviteCodeUpdate = PublicSchema['Tables']['school_invite_codes']['Update'];

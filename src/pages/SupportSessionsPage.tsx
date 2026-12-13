@@ -11,6 +11,10 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import {
+  GUEST_READONLY_NOTICE,
+  GUEST_SAMPLE_SUPPORT_SESSIONS,
+} from '../lib/guestDemoData';
+import {
   createSupportSession,
   deleteSupportSession,
   listSupportSessions,
@@ -45,8 +49,13 @@ function formatDateTime(isoString: string): string {
 
 export function SupportSessionsPage() {
   const { school } = useAuth();
-  const { activeRole, permissions, canMutateRealData, isPreviewActive } =
-    useWorkspaceIdentity();
+  const {
+    activeRole,
+    permissions,
+    canMutateRealData,
+    isPreviewActive,
+    isGuestMode,
+  } = useWorkspaceIdentity();
 
   const [sessions, setSessions] = useState<SupportSession[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -66,6 +75,12 @@ export function SupportSessionsPage() {
     activeRole === 'principal';
 
   const loadSessions = useCallback(async () => {
+    if (isGuestMode) {
+      setErrorMessage(null);
+      setSessions(GUEST_SAMPLE_SUPPORT_SESSIONS);
+      return;
+    }
+
     if (!canMutateRealData || !school?.id) {
       setSessions([]);
       return;
@@ -83,7 +98,7 @@ export function SupportSessionsPage() {
     }
 
     setSessions(res.data);
-  }, [canMutateRealData, school?.id]);
+  }, [isGuestMode, canMutateRealData, school?.id]);
 
   useEffect(() => {
     void loadSessions();
@@ -91,7 +106,7 @@ export function SupportSessionsPage() {
 
   async function handleScheduleSession(event: FormEvent) {
     event.preventDefault();
-    if (!school?.id || isPreviewActive) return;
+    if (!school?.id || isPreviewActive || isGuestMode) return;
 
     setFormError(null);
     setIsSubmitting(true);
@@ -130,7 +145,7 @@ export function SupportSessionsPage() {
     sessionId: string,
     nextStatus: SupportSessionStatus,
   ) {
-    if (isPreviewActive) return;
+    if (isPreviewActive || isGuestMode) return;
     const res = await updateSupportSessionStatus(sessionId, nextStatus);
     if (res.error) {
       setErrorMessage(res.error.message);
@@ -142,7 +157,7 @@ export function SupportSessionsPage() {
   }
 
   async function handleDelete(sessionId: string) {
-    if (isPreviewActive) return;
+    if (isPreviewActive || isGuestMode) return;
     const res = await deleteSupportSession(sessionId);
     if (res.error) {
       setErrorMessage(res.error.message);
@@ -177,10 +192,12 @@ export function SupportSessionsPage() {
             <Button
               size="sm"
               onClick={() => {
+                if (isGuestMode) return;
                 setFormError(null);
                 setIsModalOpen(true);
               }}
-              disabled={!canMutateRealData}
+              disabled={!canMutateRealData || isGuestMode}
+              title={isGuestMode ? GUEST_READONLY_NOTICE : undefined}
             >
               <Plus className="h-3.5 w-3.5" />
               Schedule Session
@@ -188,6 +205,12 @@ export function SupportSessionsPage() {
           )}
         </div>
       </div>
+
+      {isGuestMode && (
+        <div className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-2 text-xs text-cyan-800 dark:text-cyan-300">
+          Sample support sessions preview &mdash; {GUEST_READONLY_NOTICE}
+        </div>
+      )}
 
       {errorMessage && (
         <div className="rounded-md border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-400">
@@ -230,7 +253,7 @@ export function SupportSessionsPage() {
                   )}
                 </div>
 
-                {canManageSessions && !isPreviewActive && (
+                {canManageSessions && !isPreviewActive && !isGuestMode && (
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-2.5 dark:border-[#27272A]">
                     <div className="flex items-center gap-1.5">
                       {session.status !== 'completed' && (
