@@ -2784,3 +2784,31 @@ test('Feature Engagement & Funnel events, zero-PII payload sanitization, migrati
   assert.equal(pageSrc.includes('Grievance Submissions'), true);
   assert.equal(pageSrc.includes('Guest Demo Sessions'), true);
 });
+
+test('Super Admin sidebar replaces Platform Config with temporary Security Architecture overview page', async () => {
+  const superAdminPerms = permissionsMod.buildPermissionContext(
+    makeProfile({ role: 'super_admin', school_id: null, is_super_admin: true }),
+  );
+  const superAdminNav = navigationMod.getNavigationForPermissions(superAdminPerms);
+  assert.equal(
+    superAdminNav.some((item) => item.label === 'Platform Config'),
+    false,
+  );
+  const secItem = superAdminNav.find((item) => item.id === 'platform-config');
+  assert.ok(secItem);
+  assert.equal(secItem.label, 'Security Architecture');
+  assert.equal(secItem.badge, 'TEMP');
+  assert.equal(secItem.path, '/security-architecture');
+
+  const pageSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/pages/PlatformConfigPage.tsx'),
+    'utf8',
+  );
+  assert.equal(pageSrc.includes('Public signup disabled'), false);
+  assert.equal(pageSrc.includes('Student Self-Registration (/register)'), true);
+  assert.equal(pageSrc.includes('Classroom QR &amp; Join Code Onboarding') || pageSrc.includes('Classroom QR & Join Code Onboarding'), true);
+  assert.equal(pageSrc.includes('Principal Workspace Self-Onboarding'), true);
+  assert.equal(pageSrc.includes('Staff Account Provisioning & Auth Gateway'), true);
+  assert.equal(pageSrc.includes('Multi-Tenant RLS & Grievance Privacy Isolation'), true);
+  assert.equal(pageSrc.includes('Guest Sandbox & Zero-PII Telemetry'), true);
+});

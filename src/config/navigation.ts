@@ -97,7 +97,7 @@ export const ROUTE_PATHS: Record<NavRouteId, string> = {
   'support-sessions': '/support-sessions',
   schools: '/schools',
   'platform-insights': '/super-admin/insights',
-  'platform-config': '/platform-config',
+  'platform-config': '/security-architecture',
   'relay-ai': '/relay-ai',
   feedback: '/feedback',
   settings: '/settings',
@@ -432,8 +432,9 @@ const ROLE_ROUTE_CATALOG: Record<UserRole, NavItemConfig[]> = {
     {
       id: 'platform-config',
       path: ROUTE_PATHS['platform-config'],
-      label: 'Platform Config',
-      description: 'Security posture and service status.',
+      label: 'Security Architecture',
+      description: 'Temporary overview of auth, QR onboarding, and RLS safeguards.',
+      badge: 'TEMP',
     },
     {
       id: 'feedback',
@@ -670,8 +671,8 @@ export function getQuickActionsForRole(
         },
         {
           id: 'platform-config',
-          label: 'Platform Config',
-          description: 'RLS & system checks',
+          label: 'Security Architecture',
+          description: 'Auth, QR invites, and RLS safeguards',
           targetRoute: 'platform-config',
         },
         {
