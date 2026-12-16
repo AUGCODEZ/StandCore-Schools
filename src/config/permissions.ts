@@ -62,7 +62,6 @@ export function canAccessRoute(
       case 'academic-years':
       case 'schools':
       case 'platform-insights':
-      case 'platform-config':
       default:
         return false;
     }
@@ -124,9 +123,6 @@ export function canAccessRoute(
     case 'schools':
     case 'platform-insights':
       return isSuperAdmin === true;
-
-    case 'platform-config':
-      return isSuperAdmin === true || role === 'super_admin';
 
     case 'relay-ai':
       return role !== 'super_admin';

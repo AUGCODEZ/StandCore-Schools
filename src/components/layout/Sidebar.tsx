@@ -62,7 +62,6 @@ const ROUTE_ICONS: Record<NavRouteId, LucideIcon> = {
   'support-sessions': CalendarClock,
   schools: Building2,
   'platform-insights': Activity,
-  'platform-config': ShieldCheck,
   'relay-ai': Bot,
   feedback: MessageSquarePlus,
   settings: Settings,

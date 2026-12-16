@@ -20,7 +20,6 @@ export type NavRouteId =
   | 'support-sessions'
   | 'schools'
   | 'platform-insights'
-  | 'platform-config'
   | 'relay-ai'
   | 'feedback'
   | 'settings';

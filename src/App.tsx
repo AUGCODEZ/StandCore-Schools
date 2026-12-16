@@ -71,11 +71,6 @@ const GrievancesPage = lazy(() =>
 const InsightsPage = lazy(() =>
   import('./pages/InsightsPage').then((m) => ({ default: m.InsightsPage })),
 );
-const PlatformConfigPage = lazy(() =>
-  import('./pages/PlatformConfigPage').then((m) => ({
-    default: m.PlatformConfigPage,
-  })),
-);
 const PlatformInsightsPage = lazy(() =>
   import('./pages/PlatformInsightsPage').then((m) => ({
     default: m.PlatformInsightsPage,
@@ -372,8 +367,6 @@ function ApplicationRouter() {
         return <SchoolsManagementPage />;
       case 'platform-insights':
         return <PlatformInsightsPage />;
-      case 'platform-config':
-        return <PlatformConfigPage />;
       case 'relay-ai':
         return <RelayAiPage />;
       case 'feedback':

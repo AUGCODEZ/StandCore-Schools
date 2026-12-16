@@ -147,7 +147,7 @@ test('role-based route access enforces strict isolation and explicit grievance p
     makeProfile({ role: 'super_admin', school_id: null, is_super_admin: true }),
   );
   assert.equal(permissionsMod.canAccessRoute('schools', superAdminPerms), true);
-  assert.equal(permissionsMod.canAccessRoute('platform-config', superAdminPerms), true);
+  assert.equal(permissionsMod.canAccessRoute('platform-insights', superAdminPerms), true);
   assert.equal(permissionsMod.canAccessRoute('grievances', superAdminPerms), false);
 });
 
@@ -1788,7 +1788,6 @@ test('Guest Mode entry/exit, route isolation, read-only sample UI, and analytics
   for (const blockedRoute of [
     'platform-insights',
     'schools',
-    'platform-config',
     'users',
     'academic-years',
     'insights',
@@ -2180,7 +2179,6 @@ test('Guest Mode One-Click Role Switcher adapts permissions, navigation, UI, and
   assert.equal(permissionsMod.canAccessRoute('users', principalGuestPerms), true);
   assert.equal(permissionsMod.canAccessRoute('platform-insights', principalGuestPerms), false);
   assert.equal(permissionsMod.canAccessRoute('schools', principalGuestPerms), false);
-  assert.equal(permissionsMod.canAccessRoute('platform-config', principalGuestPerms), false);
   assert.equal(permissionsMod.canAccessRoute('academic-years', principalGuestPerms), false);
 
   // 2. Sidebar navigation updates dynamically per guest preview role without super-admin items
@@ -2785,30 +2783,22 @@ test('Feature Engagement & Funnel events, zero-PII payload sanitization, migrati
   assert.equal(pageSrc.includes('Guest Demo Sessions'), true);
 });
 
-test('Super Admin sidebar replaces Platform Config with temporary Security Architecture overview page', async () => {
+test('Temporary Platform Config / Security Architecture tab is cleanly removed from Super Admin navigation', () => {
   const superAdminPerms = permissionsMod.buildPermissionContext(
     makeProfile({ role: 'super_admin', school_id: null, is_super_admin: true }),
   );
   const superAdminNav = navigationMod.getNavigationForPermissions(superAdminPerms);
   assert.equal(
-    superAdminNav.some((item) => item.label === 'Platform Config'),
+    superAdminNav.some(
+      (item) =>
+        item.id === 'platform-config' ||
+        item.label === 'Platform Config' ||
+        item.label === 'Security Architecture',
+    ),
     false,
   );
-  const secItem = superAdminNav.find((item) => item.id === 'platform-config');
-  assert.ok(secItem);
-  assert.equal(secItem.label, 'Security Architecture');
-  assert.equal(secItem.badge, 'TEMP');
-  assert.equal(secItem.path, '/security-architecture');
-
-  const pageSrc = fs.readFileSync(
-    path.resolve(process.cwd(), 'src/pages/PlatformConfigPage.tsx'),
-    'utf8',
+  assert.equal(
+    fs.existsSync(path.resolve(process.cwd(), 'src/pages/PlatformConfigPage.tsx')),
+    false,
   );
-  assert.equal(pageSrc.includes('Public signup disabled'), false);
-  assert.equal(pageSrc.includes('Student Self-Registration (/register)'), true);
-  assert.equal(pageSrc.includes('Classroom QR &amp; Join Code Onboarding') || pageSrc.includes('Classroom QR & Join Code Onboarding'), true);
-  assert.equal(pageSrc.includes('Principal Workspace Self-Onboarding'), true);
-  assert.equal(pageSrc.includes('Staff Account Provisioning & Auth Gateway'), true);
-  assert.equal(pageSrc.includes('Multi-Tenant RLS & Grievance Privacy Isolation'), true);
-  assert.equal(pageSrc.includes('Guest Sandbox & Zero-PII Telemetry'), true);
 });
