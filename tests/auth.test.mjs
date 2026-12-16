@@ -2632,3 +2632,155 @@ test('signUp emailRedirectTo and password reset use non-localhost public app URL
     'https://custom.standcore.edu/dashboard',
   );
 });
+
+test('Feature Engagement & Funnel events, zero-PII payload sanitization, migration 0016, and PlatformInsightsPage UI work cleanly', async () => {
+  const analyticsSvcMod = await server.ssrLoadModule('/src/services/analytics.service.ts');
+  const trackerMod = await server.ssrLoadModule('/src/lib/analyticsTracker.ts');
+  const platformInsightsPageMod = await server.ssrLoadModule('/src/pages/PlatformInsightsPage.tsx');
+
+  // 1. All 5 new funnel event types are allowlisted in client, Edge Function, and SQL migration 0016
+  const funnelEvents = [
+    'relay_ai_interaction',
+    'grievance_submitted',
+    'signup_completed',
+    'login_completed',
+    'guest_demo_session',
+  ];
+
+  const edgeFnSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/functions/ingest-analytics/index.ts'),
+    'utf8',
+  );
+  const mig0016Sql = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/migrations/202612160016_feature_engagement_metrics.sql'),
+    'utf8',
+  );
+
+  for (const evt of funnelEvents) {
+    assert.equal(analyticsSvcMod.ANALYTICS_ALLOWED_EVENT_TYPES.has(evt), true);
+    assert.equal(edgeFnSrc.includes(`'${evt}'`), true);
+    assert.equal(mig0016Sql.includes(`'${evt}'`), true);
+  }
+
+  // 2. Payload builder outputs only sanitized allowlisted keys (zero PII / prompt / grievance fields)
+  const sanitized = analyticsSvcMod.buildSanitizedAnalyticsPayload({
+    clientSessionToken: '12345678-1234-4123-8123-1234567890ab',
+    eventType: 'relay_ai_interaction',
+    deviceType: 'desktop',
+    routePath: '/relay-ai?secret=ignore#hash',
+    isReturning: true,
+    prompt: 'MUST_NEVER_BE_SENT',
+    title: 'MUST_NEVER_BE_SENT',
+    email: 'student@school.edu',
+  });
+  assert.deepEqual(Object.keys(sanitized).sort(), [
+    'client_session_token',
+    'device_type',
+    'event_type',
+    'is_returning',
+    'route_path',
+  ]);
+  assert.equal(sanitized.route_path, '/relay-ai');
+  assert.equal(sanitized.is_returning, true);
+
+  // Unknown event type falls back safely
+  const fallbackPayload = analyticsSvcMod.buildSanitizedAnalyticsPayload({
+    clientSessionToken: '12345678-1234-4123-8123-1234567890ab',
+    eventType: 'untrusted_event',
+    deviceType: 'mobile',
+    routePath: '/dashboard',
+  });
+  assert.equal(fallbackPayload.event_type, 'page_view');
+  assert.equal(fallbackPayload.is_returning, false);
+
+  // 3. Returning browser flag sets sc_returning_browser = '1' cleanly across sessions
+  const storeMap = new Map();
+  const mockStore = {
+    getItem: (k) => storeMap.get(k) ?? null,
+    setItem: (k, v) => storeMap.set(k, v),
+  };
+
+  const firstSession = trackerMod.getOrRotateDailyAnalyticsSession(
+    new Date('2026-12-16T08:00:00Z'),
+    mockStore,
+  );
+  assert.equal(firstSession.isReturning, false);
+  assert.equal(storeMap.get(analyticsSvcMod.RETURNING_BROWSER_STORAGE_KEY), '1');
+
+  const secondDaySession = trackerMod.getOrRotateDailyAnalyticsSession(
+    new Date('2026-12-17T08:00:00Z'),
+    mockStore,
+  );
+  assert.notEqual(secondDaySession.token, firstSession.token);
+  assert.equal(secondDaySession.isReturning, true);
+
+  // 4. Migration 0016 security & non-PII invariants
+  assert.equal(mig0016Sql.includes('IF NOT public.is_platform_super_admin()'), true);
+  assert.equal(mig0016Sql.includes('FROM public.grievances'), false);
+  assert.equal(mig0016Sql.includes('relay_ai_interactions'), true);
+  assert.equal(mig0016Sql.includes('grievance_submissions'), true);
+  assert.equal(mig0016Sql.includes('successful_signups'), true);
+  assert.equal(mig0016Sql.includes('successful_logins'), true);
+  assert.equal(mig0016Sql.includes('returning_sessions'), true);
+  assert.equal(mig0016Sql.includes('guest_demo_sessions'), true);
+
+  // 5. PlatformInsightsPage engagement metric computation, feed labels, and UI cards
+  const engagementRows = platformInsightsPageMod.buildFeatureEngagementRows({
+    days_back: 7,
+    unique_visitor_sessions: 40,
+    total_page_views: 150,
+    onboarded_schools: 3,
+    active_schools: 2,
+    community_activity: 12,
+    relay_ai_interactions: 18,
+    relay_ai_views: 24,
+    grievance_submissions: 5,
+    successful_signups: 8,
+    successful_logins: 22,
+    returning_sessions: 14,
+    guest_demo_sessions: 10,
+    daily_traffic: [],
+    device_breakdown: [],
+    route_breakdown: [],
+  });
+  assert.equal(engagementRows.length, 6);
+  const relayRow = engagementRows.find((r) => r.id === 'relay_ai_interactions');
+  assert.equal(relayRow?.count, 18);
+  assert.equal(relayRow?.context, '75% of 24 /relay-ai views');
+  const returningRow = engagementRows.find((r) => r.id === 'returning_sessions');
+  assert.equal(returningRow?.count, 14);
+  assert.equal(returningRow?.context, '35% repeat browser sessions');
+
+  assert.equal(
+    platformInsightsPageMod.formatEventFeedLabel('relay_ai_interaction', '/relay-ai'),
+    'Used Relay AI assistant',
+  );
+  assert.equal(
+    platformInsightsPageMod.formatEventFeedLabel('grievance_submitted', '/grievances'),
+    'Submitted a campus grievance',
+  );
+  assert.equal(
+    platformInsightsPageMod.formatEventFeedLabel('signup_completed', '/register'),
+    'Completed account registration',
+  );
+  assert.equal(
+    platformInsightsPageMod.formatEventFeedLabel('login_completed', '/login'),
+    'Signed in to workspace',
+  );
+  assert.equal(
+    platformInsightsPageMod.formatEventFeedLabel('guest_demo_session', '/dashboard'),
+    'Started Guest Mode demo',
+  );
+
+  const pageSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/pages/PlatformInsightsPage.tsx'),
+    'utf8',
+  );
+  assert.equal(pageSrc.includes('Feature Engagement &amp; Conversion'), true);
+  assert.equal(pageSrc.includes('Relay AI Interactions'), true);
+  assert.equal(pageSrc.includes('Successful Sign-Ups'), true);
+  assert.equal(pageSrc.includes('Successful Logins'), true);
+  assert.equal(pageSrc.includes('Returning Sessions'), true);
+  assert.equal(pageSrc.includes('Grievance Submissions'), true);
+  assert.equal(pageSrc.includes('Guest Demo Sessions'), true);
+});

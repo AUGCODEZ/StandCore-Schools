@@ -67,7 +67,12 @@ export type AnalyticsEventType =
   | 'session_start'
   | 'community_thread_created'
   | 'community_reply_created'
-  | 'support_toggled';
+  | 'support_toggled'
+  | 'relay_ai_interaction'
+  | 'grievance_submitted'
+  | 'signup_completed'
+  | 'login_completed'
+  | 'guest_demo_session';
 
 export type AnalyticsDeviceType = 'desktop' | 'mobile' | 'tablet';
 
@@ -96,6 +101,13 @@ export interface PlatformInsightsSummary {
   onboarded_schools: number;
   active_schools: number;
   community_activity: number;
+  relay_ai_interactions?: number;
+  relay_ai_views?: number;
+  grievance_submissions?: number;
+  successful_signups?: number;
+  successful_logins?: number;
+  returning_sessions?: number;
+  guest_demo_sessions?: number;
   daily_traffic: PlatformDailyTrafficPoint[];
   device_breakdown: PlatformDeviceBreakdownItem[];
   route_breakdown: PlatformRouteBreakdownItem[];
@@ -1021,6 +1033,7 @@ export type Database = {
           route_path: string;
           event_type: AnalyticsEventType;
           device_type: AnalyticsDeviceType;
+          is_returning: boolean;
           created_at: string;
         };
         Insert: {
@@ -1031,6 +1044,7 @@ export type Database = {
           route_path: string;
           event_type: AnalyticsEventType;
           device_type: AnalyticsDeviceType;
+          is_returning?: boolean;
           created_at?: string;
         };
         Update: never;
@@ -1054,6 +1068,7 @@ export type Database = {
           unique_sessions: number;
           page_views: number;
           community_events: number;
+          engagement_events: number;
           updated_at: string;
         };
         Insert: {
@@ -1065,12 +1080,14 @@ export type Database = {
           unique_sessions?: number;
           page_views?: number;
           community_events?: number;
+          engagement_events?: number;
           updated_at?: string;
         };
         Update: {
           unique_sessions?: number;
           page_views?: number;
           community_events?: number;
+          engagement_events?: number;
           updated_at?: string;
         };
         Relationships: [

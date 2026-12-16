@@ -6,6 +6,7 @@ import type {
   UserRole,
 } from '../types/database';
 import { fail, ok, requireSupabaseClient, type ServiceResult } from './base';
+import { trackGrievanceSubmitted } from './analytics.service';
 
 export interface GrievanceCategoryOption {
   value: GrievanceCategory;
@@ -481,6 +482,8 @@ export async function submitGrievance(
           : 'Submitted via StandCore intake',
         created_at: now,
       };
+
+      void trackGrievanceSubmitted();
 
       return ok({
         grievance,

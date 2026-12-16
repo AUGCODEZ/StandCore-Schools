@@ -22,6 +22,11 @@ const ALLOWED_EVENT_TYPES = new Set([
   'community_thread_created',
   'community_reply_created',
   'support_toggled',
+  'relay_ai_interaction',
+  'grievance_submitted',
+  'signup_completed',
+  'login_completed',
+  'guest_demo_session',
 ]);
 
 const ALLOWED_DEVICE_TYPES = new Set(['desktop', 'mobile', 'tablet']);
@@ -250,6 +255,7 @@ Deno.serve(async (req) => {
       ? payloadRecord.device_type.trim()
       : '';
   const routePath = normalizeRoutePath(payloadRecord.route_path);
+  const isReturning = payloadRecord.is_returning === true;
 
   if (!SESSION_TOKEN_REGEX.test(clientSessionToken)) {
     return jsonResponse({ error: 'Invalid client_session_token.' }, 400);
@@ -346,6 +352,7 @@ Deno.serve(async (req) => {
       route_path: routePath,
       event_type: eventType,
       device_type: deviceType,
+      is_returning: isReturning,
     });
 
   if (insertError) {

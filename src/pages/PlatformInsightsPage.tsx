@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
+  Bot,
   Building2,
+  Compass,
   Eye,
   Globe,
   Laptop,
   Lock,
+  LogIn,
   MessageSquare,
   RefreshCw,
+  Repeat,
+  ShieldAlert,
   Smartphone,
   Tablet,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
@@ -84,8 +90,158 @@ export function formatEventFeedLabel(
       return 'Posted community reply';
     case 'support_toggled':
       return 'Toggled thread support';
+    case 'relay_ai_interaction':
+      return 'Used Relay AI assistant';
+    case 'grievance_submitted':
+      return 'Submitted a campus grievance';
+    case 'signup_completed':
+      return 'Completed account registration';
+    case 'login_completed':
+      return 'Signed in to workspace';
+    case 'guest_demo_session':
+      return 'Started Guest Mode demo';
     default:
       return `${eventType} on ${routePath}`;
+  }
+}
+
+export interface FeatureEngagementMetricRow {
+  id:
+    | 'relay_ai_interactions'
+    | 'successful_signups'
+    | 'successful_logins'
+    | 'returning_sessions'
+    | 'grievance_submissions'
+    | 'guest_demo_sessions';
+  label: string;
+  count: number;
+  context: string;
+  barPct: number;
+  tone: 'cyan' | 'emerald';
+}
+
+function formatRatioPct(numerator: number, denominator: number): number {
+  if (denominator <= 0 || numerator <= 0) return 0;
+  return Math.min(100, Math.round((numerator / denominator) * 100));
+}
+
+export function buildFeatureEngagementRows(
+  summary: PlatformInsightsSummary | null,
+): FeatureEngagementMetricRow[] {
+  const uniqueSessions = summary?.unique_visitor_sessions ?? 0;
+  const relayInteractions = summary?.relay_ai_interactions ?? 0;
+  const relayViews = summary?.relay_ai_views ?? 0;
+  const signups = summary?.successful_signups ?? 0;
+  const logins = summary?.successful_logins ?? 0;
+  const returningSessions = summary?.returning_sessions ?? 0;
+  const grievanceSubmissions = summary?.grievance_submissions ?? 0;
+  const guestDemoSessions = summary?.guest_demo_sessions ?? 0;
+
+  const maxCount = Math.max(
+    1,
+    relayInteractions,
+    signups,
+    logins,
+    returningSessions,
+    grievanceSubmissions,
+    guestDemoSessions,
+  );
+
+  const relayConversionPct = formatRatioPct(relayInteractions, relayViews);
+  const signupRatePct = formatRatioPct(signups, uniqueSessions);
+  const loginRatePct = formatRatioPct(logins, uniqueSessions);
+  const returningRatePct = formatRatioPct(returningSessions, uniqueSessions);
+  const guestRatePct = formatRatioPct(guestDemoSessions, uniqueSessions);
+
+  return [
+    {
+      id: 'relay_ai_interactions',
+      label: 'Relay AI Interactions',
+      count: relayInteractions,
+      context:
+        relayViews > 0
+          ? `${relayConversionPct}% of ${relayViews} /relay-ai views`
+          : 'Prompts sent (zero prompt text logged)',
+      barPct: relayInteractions > 0 ? Math.max(8, Math.round((relayInteractions / maxCount) * 100)) : 0,
+      tone: 'cyan',
+    },
+    {
+      id: 'successful_signups',
+      label: 'Successful Sign-Ups',
+      count: signups,
+      context:
+        uniqueSessions > 0
+          ? `${signupRatePct}% visitor-to-signup rate`
+          : 'Student & workspace registrations',
+      barPct: signups > 0 ? Math.max(8, Math.round((signups / maxCount) * 100)) : 0,
+      tone: 'emerald',
+    },
+    {
+      id: 'successful_logins',
+      label: 'Successful Logins',
+      count: logins,
+      context:
+        uniqueSessions > 0
+          ? `${loginRatePct}% across ${uniqueSessions} sessions`
+          : 'Authenticated workspace sign-ins',
+      barPct: logins > 0 ? Math.max(8, Math.round((logins / maxCount) * 100)) : 0,
+      tone: 'emerald',
+    },
+    {
+      id: 'returning_sessions',
+      label: 'Returning Sessions',
+      count: returningSessions,
+      context:
+        uniqueSessions > 0
+          ? `${returningRatePct}% repeat browser sessions`
+          : 'Multi-visit browser retention',
+      barPct: returningSessions > 0 ? Math.max(8, Math.round((returningSessions / maxCount) * 100)) : 0,
+      tone: 'cyan',
+    },
+    {
+      id: 'grievance_submissions',
+      label: 'Grievance Submissions',
+      count: grievanceSubmissions,
+      context: 'Aggregate count only (zero ticket content)',
+      barPct:
+        grievanceSubmissions > 0
+          ? Math.max(8, Math.round((grievanceSubmissions / maxCount) * 100))
+          : 0,
+      tone: 'emerald',
+    },
+    {
+      id: 'guest_demo_sessions',
+      label: 'Guest Demo Sessions',
+      count: guestDemoSessions,
+      context:
+        uniqueSessions > 0
+          ? `${guestRatePct}% evaluator preview share`
+          : 'Read-only sandbox launches',
+      barPct: guestDemoSessions > 0 ? Math.max(8, Math.round((guestDemoSessions / maxCount) * 100)) : 0,
+      tone: 'cyan',
+    },
+  ];
+}
+
+function EngagementMetricIcon({
+  id,
+}: {
+  id: FeatureEngagementMetricRow['id'];
+}) {
+  switch (id) {
+    case 'relay_ai_interactions':
+      return <Bot className="h-3.5 w-3.5 text-cyan-500" aria-hidden="true" />;
+    case 'successful_signups':
+      return <UserPlus className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />;
+    case 'successful_logins':
+      return <LogIn className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />;
+    case 'returning_sessions':
+      return <Repeat className="h-3.5 w-3.5 text-cyan-500" aria-hidden="true" />;
+    case 'grievance_submissions':
+      return <ShieldAlert className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />;
+    case 'guest_demo_sessions':
+    default:
+      return <Compass className="h-3.5 w-3.5 text-cyan-500" aria-hidden="true" />;
   }
 }
 
@@ -508,6 +664,52 @@ export function PlatformInsightsPage() {
           monoValue
         />
       </div>
+
+      {/* Feature Engagement & Conversion */}
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-[#27272A]">
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-900 dark:text-[#FAFAFA]">
+              Feature Engagement &amp; Conversion
+            </h3>
+            <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+              Aggregate funnel counts across AI interactions, onboarding, logins, grievances, and guest demos (zero PII or prompt content)
+            </p>
+          </div>
+          <Badge variant="neutral">Aggregate Only</Badge>
+        </div>
+
+        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {buildFeatureEngagementRows(summary).map((item) => (
+            <div
+              key={item.id}
+              className="rounded-md border border-zinc-200 bg-zinc-50/70 p-3 dark:border-[#27272A] dark:bg-[#09090B]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-800 dark:text-zinc-200">
+                  <EngagementMetricIcon id={item.id} />
+                  {item.label}
+                </span>
+                <span className="font-mono text-sm font-semibold text-zinc-900 dark:text-[#FAFAFA]">
+                  {item.count}
+                </span>
+              </div>
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+                <div
+                  style={{ width: `${item.barPct}%` }}
+                  className={cn(
+                    'h-full rounded-full transition-all',
+                    item.tone === 'cyan' ? 'bg-cyan-500' : 'bg-emerald-500',
+                  )}
+                />
+              </div>
+              <p className="mt-1.5 text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+                {item.context}
+              </p>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       {/* Visualizations Row: Daily Traffic Chart + Device & Route Breakdowns */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

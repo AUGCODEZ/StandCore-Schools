@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { NavRouteId } from '../types/dashboard';
+import { trackGuestDemoSession } from '../services/analytics.service';
 import { useAuth } from './AuthContext';
 
 export type GuestPreviewRole = 'student' | 'teacher' | 'principal';
@@ -190,6 +191,7 @@ export function GuestModeProvider({
     setIsGuestRequested(true);
     setGuestPreviewRoleState('student');
     setTourState({ stepIndex: 0, isDismissed: false });
+    void trackGuestDemoSession('/dashboard');
   }, [session]);
 
   const exitGuestMode = useCallback(() => {

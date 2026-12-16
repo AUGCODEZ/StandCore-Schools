@@ -26,6 +26,8 @@ import {
   normalizeInviteCodeInput,
   normalizeSchoolCodeInput,
   previewSchoolInviteCode,
+  trackLoginCompleted,
+  trackSignupCompleted,
   validatePasswordStrength,
   validateSchoolCodeFormat,
 } from '../../services';
@@ -214,7 +216,10 @@ export function SignInPage({
 
     if (error) {
       setErrorMessage(error);
+      return;
     }
+
+    void trackSignupCompleted('/register');
   };
 
   const handleSignInSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -248,7 +253,10 @@ export function SignInPage({
 
     if (error) {
       setErrorMessage(error);
+      return;
     }
+
+    void trackLoginCompleted('/login');
   };
 
   const handleSignUpSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -292,6 +300,8 @@ export function SignInPage({
       setErrorMessage(result.error);
       return;
     }
+
+    void trackSignupCompleted('/register');
 
     if (result.needsEmailConfirmation) {
       setSignUpConfirmation({

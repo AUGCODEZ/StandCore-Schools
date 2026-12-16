@@ -203,6 +203,19 @@ export {
 } from './platformInsights.service';
 
 export {
+  ANALYTICS_ALLOWED_EVENT_TYPES,
+  buildSanitizedAnalyticsPayload,
+  RETURNING_BROWSER_STORAGE_KEY,
+  type SanitizedAnalyticsPayload,
+  trackAnalyticsEvent,
+  trackGrievanceSubmitted,
+  trackGuestDemoSession,
+  trackLoginCompleted,
+  trackRelayAiInteraction,
+  trackSignupCompleted,
+} from './analytics.service';
+
+export {
   buildInviteJoinUrl,
   computeInviteExpiryIso,
   type CreateSchoolInviteInput,

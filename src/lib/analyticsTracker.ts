@@ -5,12 +5,36 @@ import type {
 } from '../types/database';
 
 const STORAGE_KEY = 'standcore_analytics_session_v1';
+export const RETURNING_BROWSER_STORAGE_KEY = 'sc_returning_browser';
 const DEDUP_WINDOW_MS = 5000;
+
+export const ANALYTICS_ALLOWED_EVENT_TYPES: ReadonlySet<AnalyticsEventType> =
+  new Set<AnalyticsEventType>([
+    'page_view',
+    'session_start',
+    'community_thread_created',
+    'community_reply_created',
+    'support_toggled',
+    'relay_ai_interaction',
+    'grievance_submitted',
+    'signup_completed',
+    'login_completed',
+    'guest_demo_session',
+  ]);
 
 interface DailyAnalyticsSessionState {
   token: string;
   date: string;
   sessionStartSent: boolean;
+  isReturning: boolean;
+}
+
+export interface SanitizedAnalyticsPayload {
+  client_session_token: string;
+  event_type: AnalyticsEventType;
+  device_type: AnalyticsDeviceType;
+  route_path: string;
+  is_returning: boolean;
 }
 
 export interface TrackAnalyticsEventInput {
@@ -103,6 +127,24 @@ export function resetAnalyticsTrackerState(): void {
   recentClientEventTimestamps.clear();
 }
 
+export function buildSanitizedAnalyticsPayload(params: {
+  clientSessionToken: string;
+  eventType: AnalyticsEventType;
+  deviceType: AnalyticsDeviceType;
+  routePath: string;
+  isReturning?: boolean;
+}): SanitizedAnalyticsPayload {
+  return {
+    client_session_token: params.clientSessionToken,
+    event_type: ANALYTICS_ALLOWED_EVENT_TYPES.has(params.eventType)
+      ? params.eventType
+      : 'page_view',
+    device_type: params.deviceType,
+    route_path: normalizeAnalyticsRoutePath(params.routePath),
+    is_returning: params.isReturning === true,
+  };
+}
+
 export function getOrRotateDailyAnalyticsSession(
   now: Date = new Date(),
   storage?: Pick<Storage, 'getItem' | 'setItem'>,
@@ -126,6 +168,7 @@ export function getOrRotateDailyAnalyticsSession(
             token: parsed.token,
             date: parsed.date,
             sessionStartSent: Boolean(parsed.sessionStartSent),
+            isReturning: Boolean(parsed.isReturning),
           };
         }
       }
@@ -134,10 +177,21 @@ export function getOrRotateDailyAnalyticsSession(
     }
   }
 
+  let hasVisitedBefore = false;
+  if (store) {
+    try {
+      hasVisitedBefore = store.getItem(RETURNING_BROWSER_STORAGE_KEY) === '1';
+      store.setItem(RETURNING_BROWSER_STORAGE_KEY, '1');
+    } catch {
+      hasVisitedBefore = false;
+    }
+  }
+
   const freshState: DailyAnalyticsSessionState = {
     token: generateDailySessionToken(),
     date: today,
     sessionStartSent: false,
+    isReturning: hasVisitedBefore,
   };
 
   if (store) {
@@ -160,12 +214,14 @@ function markDailySessionStartSent(
     (typeof window !== 'undefined' ? window.localStorage : undefined);
   if (!store) return;
   try {
+    store.setItem(RETURNING_BROWSER_STORAGE_KEY, '1');
     store.setItem(
       STORAGE_KEY,
       JSON.stringify({
         token: state.token,
         date: state.date,
         sessionStartSent: true,
+        isReturning: state.isReturning,
       }),
     );
   } catch {
@@ -178,6 +234,7 @@ async function postAnalyticsPayload(params: {
   eventType: AnalyticsEventType;
   deviceType: AnalyticsDeviceType;
   routePath: string;
+  isReturning: boolean;
   bearerToken: string;
 }): Promise<void> {
   if (!supabaseUrl || !supabaseAnonKey || typeof fetch !== 'function') {
@@ -193,12 +250,15 @@ async function postAnalyticsPayload(params: {
         apikey: supabaseAnonKey,
         Authorization: `Bearer ${params.bearerToken}`,
       },
-      body: JSON.stringify({
-        client_session_token: params.clientSessionToken,
-        event_type: params.eventType,
-        device_type: params.deviceType,
-        route_path: params.routePath,
-      }),
+      body: JSON.stringify(
+        buildSanitizedAnalyticsPayload({
+          clientSessionToken: params.clientSessionToken,
+          eventType: params.eventType,
+          deviceType: params.deviceType,
+          routePath: params.routePath,
+          isReturning: params.isReturning,
+        }),
+      ),
     });
   } catch {
     // Never interrupt application workflows on telemetry failure.
@@ -214,6 +274,9 @@ export async function trackAnalyticsEvent({
     return;
   }
   if (!supabaseUrl || !supabaseAnonKey) {
+    return;
+  }
+  if (!ANALYTICS_ALLOWED_EVENT_TYPES.has(eventType)) {
     return;
   }
 
@@ -242,6 +305,7 @@ export async function trackAnalyticsEvent({
           eventType: 'session_start',
           deviceType,
           routePath: normalizedRoute,
+          isReturning: sessionState.isReturning,
           bearerToken,
         });
       }
@@ -252,6 +316,7 @@ export async function trackAnalyticsEvent({
       eventType,
       deviceType,
       routePath: normalizedRoute,
+      isReturning: sessionState.isReturning,
       bearerToken,
     });
   } catch {

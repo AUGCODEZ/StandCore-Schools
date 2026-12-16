@@ -64,6 +64,7 @@ import {
   mapRelayCategoryToGrievanceCategory,
   sendRelayAiMessage,
   submitGrievance,
+  trackRelayAiInteraction,
   type RelayChatMessage,
 } from '../services';
 import { RelayCommandPalette, type RelayPaletteMode } from '../components/relay/RelayCommandPalette';
@@ -693,6 +694,7 @@ export function RelayAiPage() {
     );
 
     setIsSending(true);
+    void trackRelayAiInteraction(permissions.isSuperAdmin);
     const result = await sendRelayAiMessage(updatedMessages);
     setIsSending(false);
 
