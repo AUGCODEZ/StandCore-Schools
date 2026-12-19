@@ -6,6 +6,12 @@ import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import { feedbackVariants } from '../lib/motion';
 import {
+  getPushSubscriptionStatus,
+  subscribeUserToPush,
+  unsubscribeUserFromPush,
+  type PushSubscriptionStatus,
+} from '../lib/pushNotifications';
+import {
   GUEST_READONLY_NOTICE,
   GUEST_SAMPLE_SCHOOL,
 } from '../lib/guestDemoData';
@@ -37,10 +43,52 @@ export function SettingsPage() {
 
   const [emailAlertsEnabled, setEmailAlertsEnabled] = useState(true);
   const [grievanceUpdatesEnabled, setGrievanceUpdatesEnabled] = useState(true);
+  const [pushStatus, setPushStatus] = useState<PushSubscriptionStatus>({
+    supported: true,
+    permission: 'default',
+    isSubscribed: false,
+    hasVapidKey: false,
+    endpoint: null,
+  });
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushFeedback, setPushFeedback] = useState<{
+    tone: 'ok' | 'err';
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     setFullNameInput(profile?.full_name ?? '');
   }, [profile?.full_name]);
+
+  useEffect(() => {
+    let active = true;
+    void getPushSubscriptionStatus().then((status) => {
+      if (active) {
+        setPushStatus(status);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleTogglePushAlerts = async (enable: boolean) => {
+    if (!isAuthenticated || !profile?.id) return;
+    setPushBusy(true);
+    setPushFeedback(null);
+
+    const result = enable
+      ? await subscribeUserToPush(profile.id)
+      : await unsubscribeUserFromPush(profile.id);
+
+    const latest = await getPushSubscriptionStatus();
+    setPushStatus(latest);
+    setPushBusy(false);
+    setPushFeedback({
+      tone: result.ok ? 'ok' : 'err',
+      message: result.message,
+    });
+  };
 
   const roleMeta = ROLE_META[activeRole];
 
@@ -113,6 +161,39 @@ export function SettingsPage() {
                   label="Case status alerts"
                   description="Highlight updates inside notifications."
                 />
+              </div>
+              <div className="space-y-1.5 px-4 py-3">
+                <Switch
+                  checked={pushStatus.isSubscribed}
+                  onChange={(next) => void handleTogglePushAlerts(next)}
+                  disabled={
+                    pushBusy ||
+                    !isAuthenticated ||
+                    !pushStatus.supported ||
+                    pushStatus.permission === 'denied'
+                  }
+                  label="Enable Push Alerts"
+                  description={
+                    !pushStatus.supported
+                      ? 'Web Push is not supported in this browser.'
+                      : pushStatus.permission === 'denied'
+                        ? 'Blocked in browser site settings.'
+                        : !isAuthenticated
+                          ? 'Sign in with a school account to subscribe.'
+                          : 'Receive background alerts when notices or updates arrive.'
+                  }
+                />
+                {pushFeedback && (
+                  <p
+                    className={
+                      pushFeedback.tone === 'ok'
+                        ? 'text-[11px] text-emerald-600 dark:text-emerald-400'
+                        : 'text-[11px] text-rose-600 dark:text-rose-400'
+                    }
+                  >
+                    {pushFeedback.message}
+                  </p>
+                )}
               </div>
             </div>
           </div>

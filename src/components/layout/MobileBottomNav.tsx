@@ -155,7 +155,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="Mobile quick navigation"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden dark:border-[#27272A] dark:bg-[#09090B]/95"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden print:hidden dark:border-[#27272A] dark:bg-[#09090B]/95"
     >
       <div className="grid grid-cols-5 items-stretch px-1 py-1">
         {items.map((item) => {

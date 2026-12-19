@@ -92,7 +92,7 @@ export function DashboardShell({
         {isGuestMode && (
           <div
             role="status"
-            className="border-b border-cyan-500/20 bg-gradient-to-r from-cyan-500/[0.06] via-emerald-500/[0.04] to-cyan-500/[0.06] px-4 py-2 text-xs backdrop-blur-sm dark:border-cyan-500/20 dark:from-[#090D12] dark:via-[#0D1318] dark:to-[#090D12]"
+            className="border-b border-cyan-500/20 bg-gradient-to-r from-cyan-500/[0.06] via-emerald-500/[0.04] to-cyan-500/[0.06] px-4 py-2 text-xs backdrop-blur-sm print:hidden dark:border-cyan-500/20 dark:from-[#090D12] dark:via-[#0D1318] dark:to-[#090D12]"
           >
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5">
               <div className="flex min-w-0 items-center gap-2 text-zinc-700 dark:text-zinc-300">

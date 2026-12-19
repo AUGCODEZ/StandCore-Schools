@@ -21,6 +21,12 @@ import { IS_DEV_PREVIEW_ENABLED, useDevPreview } from '../../context/DevPreviewC
 import { useWorkspaceIdentity } from '../../hooks/useWorkspaceIdentity';
 import { cn } from '../../lib/cn';
 import { dropdownVariants, FAST_TRANSITION } from '../../lib/motion';
+import {
+  getPushSubscriptionStatus,
+  subscribeUserToPush,
+  unsubscribeUserFromPush,
+  type PushSubscriptionStatus,
+} from '../../lib/pushNotifications';
 import type { NavRouteId } from '../../types/dashboard';
 import { Badge } from '../ui/Badge';
 import { ThemeToggle } from '../ui/ThemeToggle';
@@ -54,6 +60,15 @@ export function TopNav({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [pushStatus, setPushStatus] = useState<PushSubscriptionStatus>({
+    supported: true,
+    permission: 'default',
+    isSubscribed: false,
+    hasVapidKey: false,
+    endpoint: null,
+  });
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushNotice, setPushNotice] = useState<string | null>(null);
 
   const searchRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
@@ -108,6 +123,32 @@ export function TopNav({
   }, [navItems, quickActions, searchQuery]);
 
   useEffect(() => {
+    if (!isNotificationsOpen) return;
+    let active = true;
+    void getPushSubscriptionStatus().then((status) => {
+      if (active) setPushStatus(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isNotificationsOpen]);
+
+  const handleToggleHeaderPush = async () => {
+    if (!isAuthenticated || !profile?.id || pushBusy) return;
+    setPushBusy(true);
+    setPushNotice(null);
+    const result = pushStatus.isSubscribed
+      ? await unsubscribeUserFromPush(profile.id)
+      : await subscribeUserToPush(profile.id);
+    const latest = await getPushSubscriptionStatus();
+    setPushStatus(latest);
+    setPushBusy(false);
+    if (!result.ok) {
+      setPushNotice(result.message);
+    }
+  };
+
+  useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node;
       if (searchRef.current && !searchRef.current.contains(target)) {
@@ -146,7 +187,7 @@ export function TopNav({
     profile?.full_name?.trim() || profile?.email || `${roleMeta.label} Preview`;
 
   return (
-    <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm dark:border-[#27272A] dark:bg-[#09090B]/95">
+    <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm print:hidden dark:border-[#27272A] dark:bg-[#09090B]/95">
       <div className="flex h-14 items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <button
@@ -349,6 +390,42 @@ export function TopNav({
                           </motion.li>
                         ))}
                       </ul>
+                    )}
+                  </div>
+
+                  <div className="space-y-1 border-t border-zinc-200 px-3 py-2 dark:border-[#27272A]">
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleHeaderPush()}
+                      disabled={
+                        pushBusy ||
+                        !isAuthenticated ||
+                        !pushStatus.supported ||
+                        pushStatus.permission === 'denied'
+                      }
+                      className="flex min-h-11 w-full cursor-pointer items-center justify-between rounded-sm px-2 py-1.5 text-left text-[11px] font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-0 dark:text-zinc-300 dark:hover:bg-[#18181B]"
+                    >
+                      <span>
+                        {!pushStatus.supported
+                          ? 'Push alerts unsupported'
+                          : pushStatus.permission === 'denied'
+                            ? 'Push alerts blocked in browser'
+                            : pushStatus.isSubscribed
+                              ? 'Push alerts active'
+                              : 'Enable Push Alerts'}
+                      </span>
+                      <span className="font-mono text-[10px] text-zinc-400">
+                        {pushBusy
+                          ? 'Saving...'
+                          : pushStatus.isSubscribed
+                            ? 'ON'
+                            : 'OFF'}
+                      </span>
+                    </button>
+                    {pushNotice && (
+                      <p className="px-2 text-[10px] text-rose-600 dark:text-rose-400">
+                        {pushNotice}
+                      </p>
                     )}
                   </div>
                 </motion.div>

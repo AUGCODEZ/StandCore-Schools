@@ -278,7 +278,7 @@ export function GuestDemoTour({ onNavigate }: GuestDemoTourProps) {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-0 z-50"
+      className="pointer-events-none fixed inset-0 z-50 print:hidden"
     >
       {/* Visual Spotlight Cutout Frame Only (pointer-events-none so UI clicks are never blocked) */}
       {spotlightRect ? (

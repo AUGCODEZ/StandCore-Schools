@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BarChart3, LineChart, RefreshCw, Users } from 'lucide-react';
+import { BarChart3, FileText, LineChart, RefreshCw, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import {
@@ -12,6 +12,7 @@ import {
   listSchoolProfiles,
   type DashboardCampusSummary,
 } from '../services';
+import { WeeklyDigestModal } from '../components/insights/WeeklyDigestModal';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { EmptyModuleState } from '../components/ui/EmptyModuleState';
@@ -36,6 +37,7 @@ export function InsightsPage() {
     staff: 0,
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [isDigestOpen, setIsDigestOpen] = useState(false);
 
   const loadInsights = useCallback(async () => {
     if (isGuestMode) {
@@ -97,16 +99,27 @@ export function InsightsPage() {
           </p>
         </div>
 
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => void loadInsights()}
-          isLoading={isLoading}
-          disabled={!canMutateRealData && !isGuestMode}
-        >
-          <RefreshCw className="h-3 w-3" aria-hidden="true" />
-          Refresh
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setIsDigestOpen(true)}
+            disabled={!canMutateRealData && !isGuestMode}
+          >
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+            Export Weekly Digest
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void loadInsights()}
+            isLoading={isLoading}
+            disabled={!canMutateRealData && !isGuestMode}
+          >
+            <RefreshCw className="h-3 w-3" aria-hidden="true" />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {isGuestMode && (
@@ -215,6 +228,11 @@ export function InsightsPage() {
           </div>
         </>
       )}
+
+      <WeeklyDigestModal
+        isOpen={isDigestOpen}
+        onClose={() => setIsDigestOpen(false)}
+      />
     </div>
   );
 }

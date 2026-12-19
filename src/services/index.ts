@@ -177,6 +177,7 @@ export {
   deleteSupportSession,
   type EventWithRsvp,
   getDashboardCampusSummary,
+  getWeeklyCommunityPostCount,
   listAnnouncements,
   listEvents,
   listPolls,

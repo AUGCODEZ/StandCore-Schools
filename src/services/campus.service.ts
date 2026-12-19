@@ -826,3 +826,30 @@ export async function getDashboardCampusSummary(params: {
     platformActiveUsersCount: 0,
   };
 }
+
+/**
+ * Counts non-hidden community threads created within the last `daysBack` days for a school.
+ */
+export async function getWeeklyCommunityPostCount(
+  schoolId: string,
+  daysBack = 7,
+): Promise<ServiceResult<number>> {
+  const client = requireSupabaseClient();
+  if (client.error) return client;
+
+  const safeDays = Math.max(1, Math.trunc(daysBack));
+  const cutoffIso = new Date(Date.now() - safeDays * 86_400_000).toISOString();
+
+  const { count, error } = await client.data
+    .from('community_threads')
+    .select('id', { count: 'exact', head: true })
+    .eq('school_id', schoolId)
+    .eq('is_hidden', false)
+    .gte('created_at', cutoffIso);
+
+  if (error) {
+    return fail(error.message, error.code);
+  }
+
+  return ok(count ?? 0);
+}

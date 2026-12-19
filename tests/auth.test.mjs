@@ -2891,3 +2891,190 @@ test('tab focus auth events (SIGNED_IN / TOKEN_REFRESHED) never trigger loading 
   });
   assert.equal(signedOut.decision, 'clear_signed_out');
 });
+
+test('Weekly Digest builds defensive 7-day metrics, category shares, oldest open items, and print view', async () => {
+  const digestMod = await server.ssrLoadModule('/src/lib/weeklyDigest.ts');
+  const digestModalMod = await server.ssrLoadModule('/src/components/insights/WeeklyDigestModal.tsx');
+  const now = new Date('2026-12-19T12:00:00Z');
+
+  // 1. Empty / invalid inputs never throw and yield '—' average resolution time
+  const emptyReport = digestMod.buildWeeklyDigest({
+    schoolName: '',
+    grievances: [],
+    communityPostsCount7d: -3,
+    canAccessGrievances: false,
+    now,
+  });
+  assert.equal(emptyReport.schoolName, 'StandCore Campus');
+  assert.equal(emptyReport.totalSubmitted, 0);
+  assert.equal(emptyReport.resolvedCount, 0);
+  assert.equal(emptyReport.openCount, 0);
+  assert.equal(emptyReport.averageResolutionLabel, '—');
+  assert.equal(emptyReport.categories.length, 0);
+  assert.equal(emptyReport.oldestOpenItems.length, 0);
+
+  // 2. Populated records: past-7-day submitted, resolved duration, category shares, top 5 oldest open
+  const sampleGrievances = [
+    {
+      grievance: {
+        id: 'g-res-1',
+        tracking_code: 'SC-1001',
+        category: 'school_facilities',
+        title: 'Broken drinking fountain on Floor 2',
+        status: 'resolved',
+        created_at: '2026-12-16T08:00:00Z',
+        updated_at: '2026-12-16T14:00:00Z',
+      },
+      history: [
+        { new_status: 'resolved', created_at: '2026-12-16T14:00:00Z' },
+      ],
+    },
+    ...[1, 2, 3, 4, 5, 6].map((idx) => ({
+      grievance: {
+        id: `g-open-${idx}`,
+        tracking_code: `SC-200${idx}`,
+        category: idx <= 3 ? 'school_facilities' : 'transport_safety',
+        title: `Open issue #${idx}`,
+        status: idx % 2 === 0 ? 'in_progress' : 'submitted',
+        created_at: `2026-12-${10 + idx}T10:00:00Z`,
+        updated_at: `2026-12-${10 + idx}T10:00:00Z`,
+      },
+      history: [],
+    })),
+    {
+      grievance: {
+        id: 'g-bad-date',
+        tracking_code: 'SC-9999',
+        category: 'academic_concerns',
+        title: 'Invalid date record',
+        status: 'submitted',
+        created_at: 'not-a-valid-date',
+        updated_at: 'not-a-valid-date',
+      },
+      history: [],
+    },
+  ];
+
+  const report = digestMod.buildWeeklyDigest({
+    schoolName: 'Silverline Prestige School',
+    schoolCode: 'SCH-SPS',
+    grievances: sampleGrievances,
+    communityPostsCount7d: 4,
+    canAccessGrievances: true,
+    now,
+  });
+
+  assert.equal(report.schoolName, 'Silverline Prestige School');
+  assert.equal(report.schoolCode, 'SCH-SPS');
+  assert.equal(report.resolvedCount, 1);
+  assert.equal(report.averageResolutionLabel, '6.0h');
+  assert.equal(report.openCount, 7);
+  assert.equal(report.oldestOpenItems.length, 5);
+  assert.equal(report.oldestOpenItems[0].trackingCode, 'SC-2001');
+  assert.equal(report.totalSubmitted, report.grievancesSubmitted7d + 4);
+  assert.ok(report.categories.length >= 1);
+
+  // 3. SSR render verification of WeeklyDigestModal when open
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const guestCtxMod = await server.ssrLoadModule('/src/context/GuestModeContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+
+  const html = renderToStaticMarkup(
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(
+          guestCtxMod.GuestModeProvider,
+          { initialGuestRequested: true, initialGuestPreviewRole: 'principal' },
+          React.createElement(
+            devCtxMod.DevPreviewProvider,
+            null,
+            React.createElement(digestModalMod.WeeklyDigestModal, {
+              isOpen: true,
+              onClose: () => {},
+            }),
+          ),
+        ),
+      ),
+    ),
+  );
+  assert.equal(html.includes('Weekly Digest Preview'), true);
+  assert.equal(html.includes('Print / Save as PDF'), true);
+  assert.equal(html.includes('Top Concerns &amp; Categories (7d)'), true);
+  assert.equal(html.includes('Oldest Unresolved Items (Top 5)'), true);
+});
+
+test('Web Push client helper, Service Worker, migration 0017 RLS, send-push scaffold, and Settings UI work cleanly', async () => {
+  const pushMod = await server.ssrLoadModule('/src/lib/pushNotifications.ts');
+
+  // 1. urlBase64ToUint8Array decodes URL-safe base64 into exact byte array
+  const bytes = pushMod.urlBase64ToUint8Array('SGVsbG8td29ybGRf');
+  assert.equal(bytes instanceof Uint8Array, true);
+  assert.equal(bytes.length, 12);
+
+  // 2. Graceful unsupported fallback in non-browser environment
+  assert.equal(pushMod.isWebPushSupported(), false);
+  const subResult = await pushMod.subscribeUserToPush('user-123');
+  assert.equal(subResult.ok, false);
+  assert.equal(subResult.permission, 'unsupported');
+
+  // 3. Service Worker push & notificationclick verification
+  const swSrc = fs.readFileSync(path.resolve(process.cwd(), 'public/sw.js'), 'utf8');
+  assert.equal(swSrc.includes("addEventListener('push'"), true);
+  assert.equal(swSrc.includes("addEventListener('notificationclick'"), true);
+  assert.equal(swSrc.includes('showNotification'), true);
+  assert.equal(swSrc.includes('matchAll'), true);
+  assert.equal(swSrc.includes('openWindow'), true);
+
+  // 4. Migration 0017 RLS invariants
+  const mig0017Sql = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/migrations/202612190017_push_subscriptions.sql'),
+    'utf8',
+  );
+  assert.equal(mig0017Sql.includes('ENABLE ROW LEVEL SECURITY'), true);
+  assert.equal(mig0017Sql.includes('REVOKE ALL ON TABLE public.push_subscriptions FROM PUBLIC, anon'), true);
+  assert.equal(mig0017Sql.includes('auth.uid() = user_id'), true);
+  assert.equal(mig0017Sql.includes('endpoint text NOT NULL UNIQUE'), true);
+
+  // 5. send-push Edge Function scaffold invariants
+  const sendPushSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/functions/send-push/index.ts'),
+    'utf8',
+  );
+  assert.equal(sendPushSrc.includes('VAPID_PUBLIC_KEY'), true);
+  assert.equal(sendPushSrc.includes('VAPID_PRIVATE_KEY'), true);
+  assert.equal(sendPushSrc.includes('statusCode === 404 || statusCode === 410'), true);
+  assert.equal(sendPushSrc.includes('webpush.sendNotification'), true);
+
+  // 6. SettingsPage SSR renders Enable Push Alerts toggle cleanly
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const guestCtxMod = await server.ssrLoadModule('/src/context/GuestModeContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const settingsMod = await server.ssrLoadModule('/src/pages/SettingsPage.tsx');
+
+  const html = renderToStaticMarkup(
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(
+          guestCtxMod.GuestModeProvider,
+          { initialGuestRequested: true },
+          React.createElement(
+            devCtxMod.DevPreviewProvider,
+            null,
+            React.createElement(settingsMod.SettingsPage),
+          ),
+        ),
+      ),
+    ),
+  );
+  assert.equal(html.includes('Enable Push Alerts'), true);
+});

@@ -368,7 +368,7 @@ export function Sidebar({
         initial={false}
         animate={{ width: isCollapsed ? 68 : 244 }}
         transition={BASE_TRANSITION}
-        className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:overflow-hidden"
+        className="hidden print:hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:overflow-hidden"
       >
         {renderSidebarInner('desktop')}
       </motion.div>

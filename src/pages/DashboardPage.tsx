@@ -5,6 +5,7 @@ import {
   Building2,
   CalendarDays,
   CheckCircle2,
+  FileText,
   ShieldAlert,
   ShieldCheck,
   Users,
@@ -37,7 +38,9 @@ import {
   RelayAiSpotlightCard,
   UpcomingEventsCard,
 } from '../components/dashboard/DashboardWidgets';
+import { WeeklyDigestModal } from '../components/insights/WeeklyDigestModal';
 import { Badge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
 import { DashboardLoadingSkeleton } from '../components/ui/Skeleton';
 import { StatCard } from '../components/ui/StatCard';
 
@@ -64,6 +67,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
   } = useWorkspaceIdentity();
 
   const [summary, setSummary] = useState<DashboardCampusSummary | null>(null);
+  const [isDigestOpen, setIsDigestOpen] = useState(false);
 
   useEffect(() => {
     if (isGuestMode) {
@@ -150,6 +154,21 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
             {roleMeta.welcomeSubtitle}
           </p>
         </div>
+
+        {(activeRole === 'administrator' || activeRole === 'principal') && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setIsDigestOpen(true)}
+              disabled={!canMutateRealData && !isGuestMode}
+            >
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+              Export Weekly Digest
+            </Button>
+          </div>
+        )}
 
         {IS_DEV_PREVIEW_ENABLED && isPreviewActive && (
           <div className="shrink-0 space-y-1.5 rounded-md border border-zinc-200 bg-zinc-50 p-2 dark:border-[#27272A] dark:bg-[#09090B]">
@@ -564,6 +583,11 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           </div>
         </motion.div>
       )}
+
+      <WeeklyDigestModal
+        isOpen={isDigestOpen}
+        onClose={() => setIsDigestOpen(false)}
+      />
     </motion.div>
   );
 }

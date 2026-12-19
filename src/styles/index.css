@@ -78,4 +78,24 @@
       animation-duration: 0.01ms !important;
     }
   }
+
+  @page {
+    size: auto;
+    margin: 12mm;
+  }
+
+  @media print {
+    html,
+    body {
+      background: #ffffff !important;
+      color: #09090b !important;
+      color-scheme: light !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+
+    * {
+      box-shadow: none !important;
+    }
+  }
 }
