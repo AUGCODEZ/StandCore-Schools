@@ -16,6 +16,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { EmptyModuleState } from '../components/ui/EmptyModuleState';
 import { MiniBarChart } from '../components/ui/MiniBarChart';
+import { InsightsCardsSkeleton } from '../components/ui/Skeleton';
 import { StatCard } from '../components/ui/StatCard';
 
 export function InsightsPage() {
@@ -123,6 +124,8 @@ export function InsightsPage() {
             statusLabel="AUTH REQUIRED"
           />
         </Card>
+      ) : isLoading && !summary ? (
+        <InsightsCardsSkeleton />
       ) : (
         <>
           <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">

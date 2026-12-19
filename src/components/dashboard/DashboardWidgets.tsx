@@ -52,7 +52,7 @@ export function QuickActionsBar({ onNavigate }: WidgetNavigationProps) {
           whileTap={{ scale: 0.995 }}
           transition={FAST_TRANSITION}
           onClick={() => onNavigate(action.targetRoute)}
-          className="group flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500 dark:hover:bg-[#18181B]"
+          className="group flex min-h-11 cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500 lg:min-h-0 dark:hover:bg-[#18181B]"
         >
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-900 dark:text-[#FAFAFA]">

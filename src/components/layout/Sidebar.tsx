@@ -177,7 +177,7 @@ export function Sidebar({
               type="button"
               onClick={onCloseMobile}
               aria-label="Close navigation menu"
-              className="cursor-pointer rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-[#FAFAFA]"
+              className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-[#FAFAFA]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -234,7 +234,7 @@ export function Sidebar({
                 whileTap={{ scale: 0.99 }}
                 transition={FAST_TRANSITION}
                 className={cn(
-                  'group relative flex w-full cursor-pointer items-center rounded-md px-2.5 py-1.5 text-left text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500',
+                  'group relative flex min-h-11 w-full cursor-pointer items-center rounded-md px-2.5 py-2 text-left text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 lg:min-h-0 lg:py-1.5',
                   collapsed ? 'justify-center' : 'justify-between gap-2',
                   isActive
                     ? 'text-zinc-900 dark:text-[#FAFAFA]'
@@ -341,7 +341,7 @@ export function Sidebar({
               <button
                 type="button"
                 onClick={() => handleSelectRoute('settings')}
-                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 lg:min-h-0 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
               >
                 <Info className="h-3 w-3" aria-hidden="true" />
                 <span>Account</span>
@@ -350,7 +350,7 @@ export function Sidebar({
               <button
                 type="button"
                 onClick={handleExitOrLogout}
-                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs font-medium text-zinc-700 transition-colors hover:border-rose-300 hover:text-rose-600 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#A1A1AA] dark:hover:border-rose-500/40 dark:hover:text-rose-400"
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs font-medium text-zinc-700 transition-colors hover:border-rose-300 hover:text-rose-600 lg:min-h-0 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#A1A1AA] dark:hover:border-rose-500/40 dark:hover:text-rose-400"
               >
                 <LogOut className="h-3 w-3" aria-hidden="true" />
                 <span>{isAuthenticated ? 'Logout' : 'Exit'}</span>
@@ -390,7 +390,7 @@ export function Sidebar({
               initial="hidden"
               animate="visible"
               exit="exit"
-              className="relative z-50 h-full w-64"
+              className="relative z-50 h-dvh w-64 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
             >
               {renderSidebarInner('mobile')}
             </motion.div>

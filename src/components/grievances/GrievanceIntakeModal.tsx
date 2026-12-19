@@ -3,7 +3,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Copy, EyeOff, Lock, ShieldAlert, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useWorkspaceIdentity } from '../../hooks/useWorkspaceIdentity';
-import { feedbackVariants, FAST_TRANSITION } from '../../lib/motion';
+import {
+  feedbackVariants,
+  modalBackdropVariants,
+  modalContentVariants,
+} from '../../lib/motion';
 import {
   getGrievanceCategoryLabel,
   GRIEVANCE_CATEGORIES,
@@ -112,18 +116,24 @@ export function GrievanceIntakeModal({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+        <motion.div
+          variants={modalBackdropVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="grievance-modal-title"
+          onClick={resetAndClose}
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.98, y: 6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.98, y: 6 }}
-            transition={FAST_TRANSITION}
-            className="w-full max-w-lg overflow-hidden rounded-md border border-zinc-200 bg-white shadow-xl dark:border-[#27272A] dark:bg-[#111113]"
+            variants={modalContentVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl rounded-b-none border border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-xl sm:max-h-[85dvh] sm:rounded-md sm:pb-0 dark:border-[#27272A] dark:bg-[#111113]"
           >
             <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-[#27272A]">
               <div className="flex items-center gap-2">
@@ -140,7 +150,7 @@ export function GrievanceIntakeModal({
                 type="button"
                 onClick={resetAndClose}
                 aria-label="Close modal"
-                className="cursor-pointer rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
+                className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 sm:min-h-0 sm:min-w-0 dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -340,7 +350,7 @@ export function GrievanceIntakeModal({
               </form>
             )}
           </motion.div>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );

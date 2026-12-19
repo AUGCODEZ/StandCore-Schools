@@ -297,128 +297,240 @@ export function SchoolsManagementPage() {
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-zinc-200 font-mono text-[11px] uppercase tracking-wider text-zinc-500 dark:border-[#27272A] dark:text-[#A1A1AA]">
-                  <th className="px-4 py-2.5 font-medium">School & Code</th>
-                  <th className="px-4 py-2.5 font-medium">Lifecycle</th>
-                  <th className="px-4 py-2.5 font-medium">Active AY</th>
-                  <th className="px-4 py-2.5 font-medium">Students</th>
-                  <th className="px-4 py-2.5 font-medium">Teachers</th>
-                  <th className="px-4 py-2.5 font-medium">Staff</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-200 dark:divide-[#27272A]">
-                {filteredSchools.map((s) => {
-                  const statusMeta = STATUS_BADGE[s.status];
-                  const pilotDate = formatDateShort(s.pilot_ends_at);
-                  const isToggling = statusToggleId === s.id;
+          <>
+            <div className="divide-y divide-zinc-200 md:hidden dark:divide-[#27272A]">
+              {filteredSchools.map((s) => {
+                const statusMeta = STATUS_BADGE[s.status];
+                const pilotDate = formatDateShort(s.pilot_ends_at);
+                const isToggling = statusToggleId === s.id;
 
-                  return (
-                    <tr
-                      key={s.id}
-                      className="transition-colors hover:bg-zinc-50 dark:hover:bg-[#18181B]/60"
-                    >
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-zinc-900 dark:text-[#FAFAFA]">
+                return (
+                  <div key={s.id} className="space-y-3 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-zinc-900 dark:text-[#FAFAFA]">
                           {s.name}
                         </div>
-                        <div className="mt-0.5 flex items-center gap-2 font-mono text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
                           <span>{s.school_code}</span>
                           <span>&middot;</span>
                           <span>lang:{s.preferred_language}</span>
                         </div>
-                      </td>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+                        {s.status === 'pilot' && pilotDate && (
+                          <span className="font-mono text-[10px] text-zinc-500 dark:text-[#A1A1AA]">
+                            Ends {pilotDate}
+                          </span>
+                        )}
+                      </div>
+                    </div>
 
-                      <td className="px-4 py-3">
-                        <div className="flex flex-col items-start gap-1">
-                          <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
-                          {s.status === 'pilot' && pilotDate && (
-                            <span className="inline-flex items-center gap-1 font-mono text-[10px] text-zinc-500 dark:text-[#A1A1AA]">
-                              <Calendar className="h-2.5 w-2.5" aria-hidden="true" />
-                              Ends {pilotDate}
-                            </span>
-                          )}
+                    <div className="grid grid-cols-4 gap-2 rounded-md border border-zinc-200 bg-zinc-50/70 p-2.5 dark:border-[#27272A] dark:bg-[#09090B]">
+                      <div>
+                        <div className="font-mono text-[10px] uppercase text-zinc-400">AY</div>
+                        <div className="truncate font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
+                          {s.active_academic_year ?? 'None'}
                         </div>
-                      </td>
+                      </div>
+                      <div>
+                        <div className="font-mono text-[10px] uppercase text-zinc-400">Students</div>
+                        <div className="font-mono text-xs font-semibold tabular-nums text-zinc-900 dark:text-[#FAFAFA]">
+                          {s.student_count}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="font-mono text-[10px] uppercase text-zinc-400">Teachers</div>
+                        <div className="font-mono text-xs font-semibold tabular-nums text-zinc-900 dark:text-[#FAFAFA]">
+                          {s.teacher_count}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="font-mono text-[10px] uppercase text-zinc-400">Staff</div>
+                        <div className="font-mono text-xs font-semibold tabular-nums text-zinc-900 dark:text-[#FAFAFA]">
+                          {s.staff_count}
+                        </div>
+                      </div>
+                    </div>
 
-                      <td className="px-4 py-3 font-mono text-[11px] text-zinc-600 dark:text-[#A1A1AA]">
-                        {s.active_academic_year ?? 'Not configured'}
-                      </td>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setProvisioningSchool(s)}
+                        disabled={!canMutateRealData}
+                      >
+                        <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Leader</span>
+                      </Button>
 
-                      <td className="px-4 py-3 font-mono font-medium text-zinc-900 dark:text-[#FAFAFA]">
-                        {s.student_count}
-                      </td>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setEditingSchool(s)}
+                        disabled={!canMutateRealData}
+                      >
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Edit</span>
+                      </Button>
 
-                      <td className="px-4 py-3 font-mono font-medium text-zinc-900 dark:text-[#FAFAFA]">
-                        {s.teacher_count}
-                      </td>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        className={
+                          s.status === 'suspended'
+                            ? undefined
+                            : 'text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300'
+                        }
+                        onClick={() => void handleStatusToggle(s)}
+                        isLoading={isToggling}
+                        disabled={!canMutateRealData}
+                      >
+                        {s.status === 'suspended' ? (
+                          <>
+                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Reactivate</span>
+                          </>
+                        ) : (
+                          <>
+                            <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Suspend</span>
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
 
-                      <td className="px-4 py-3 font-mono font-medium text-zinc-900 dark:text-[#FAFAFA]">
-                        {s.staff_count}
-                      </td>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-zinc-200 font-mono text-[11px] uppercase tracking-wider text-zinc-500 dark:border-[#27272A] dark:text-[#A1A1AA]">
+                    <th className="px-4 py-2.5 font-medium">School & Code</th>
+                    <th className="px-4 py-2.5 font-medium">Lifecycle</th>
+                    <th className="px-4 py-2.5 font-medium">Active AY</th>
+                    <th className="px-4 py-2.5 font-medium">Students</th>
+                    <th className="px-4 py-2.5 font-medium">Teachers</th>
+                    <th className="px-4 py-2.5 font-medium">Staff</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-200 dark:divide-[#27272A]">
+                  {filteredSchools.map((s) => {
+                    const statusMeta = STATUS_BADGE[s.status];
+                    const pilotDate = formatDateShort(s.pilot_ends_at);
+                    const isToggling = statusToggleId === s.id;
 
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="secondary"
-                            onClick={() => setProvisioningSchool(s)}
-                            disabled={!canMutateRealData}
-                            title="Provision initial Principal or Administrator"
-                          >
-                            <UserPlus className="h-3 w-3" aria-hidden="true" />
-                            <span>Leader</span>
-                          </Button>
+                    return (
+                      <tr
+                        key={s.id}
+                        className="transition-colors hover:bg-zinc-50 dark:hover:bg-[#18181B]/60"
+                      >
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-zinc-900 dark:text-[#FAFAFA]">
+                            {s.name}
+                          </div>
+                          <div className="mt-0.5 flex items-center gap-2 font-mono text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+                            <span>{s.school_code}</span>
+                            <span>&middot;</span>
+                            <span>lang:{s.preferred_language}</span>
+                          </div>
+                        </td>
 
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="secondary"
-                            onClick={() => setEditingSchool(s)}
-                            disabled={!canMutateRealData}
-                            title="Edit school metadata"
-                          >
-                            <Pencil className="h-3 w-3" aria-hidden="true" />
-                            <span>Edit</span>
-                          </Button>
-
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="secondary"
-                            className={
-                              s.status === 'suspended'
-                                ? undefined
-                                : 'text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300'
-                            }
-                            onClick={() => void handleStatusToggle(s)}
-                            isLoading={isToggling}
-                            disabled={!canMutateRealData}
-                          >
-                            {s.status === 'suspended' ? (
-                              <>
-                                <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                                <span>Reactivate</span>
-                              </>
-                            ) : (
-                              <>
-                                <Ban className="h-3 w-3" aria-hidden="true" />
-                                <span>Suspend</span>
-                              </>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-col items-start gap-1">
+                            <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+                            {s.status === 'pilot' && pilotDate && (
+                              <span className="inline-flex items-center gap-1 font-mono text-[10px] text-zinc-500 dark:text-[#A1A1AA]">
+                                <Calendar className="h-2.5 w-2.5" aria-hidden="true" />
+                                Ends {pilotDate}
+                              </span>
                             )}
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3 font-mono text-[11px] text-zinc-600 dark:text-[#A1A1AA]">
+                          {s.active_academic_year ?? 'Not configured'}
+                        </td>
+
+                        <td className="px-4 py-3 font-mono font-medium tabular-nums text-zinc-900 dark:text-[#FAFAFA]">
+                          {s.student_count}
+                        </td>
+
+                        <td className="px-4 py-3 font-mono font-medium tabular-nums text-zinc-900 dark:text-[#FAFAFA]">
+                          {s.teacher_count}
+                        </td>
+
+                        <td className="px-4 py-3 font-mono font-medium tabular-nums text-zinc-900 dark:text-[#FAFAFA]">
+                          {s.staff_count}
+                        </td>
+
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => setProvisioningSchool(s)}
+                              disabled={!canMutateRealData}
+                              title="Provision initial Principal or Administrator"
+                            >
+                              <UserPlus className="h-3 w-3" aria-hidden="true" />
+                              <span>Leader</span>
+                            </Button>
+
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => setEditingSchool(s)}
+                              disabled={!canMutateRealData}
+                              title="Edit school metadata"
+                            >
+                              <Pencil className="h-3 w-3" aria-hidden="true" />
+                              <span>Edit</span>
+                            </Button>
+
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              className={
+                                s.status === 'suspended'
+                                  ? undefined
+                                  : 'text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300'
+                              }
+                              onClick={() => void handleStatusToggle(s)}
+                              isLoading={isToggling}
+                              disabled={!canMutateRealData}
+                            >
+                              {s.status === 'suspended' ? (
+                                <>
+                                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                                  <span>Reactivate</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Ban className="h-3 w-3" aria-hidden="true" />
+                                  <span>Suspend</span>
+                                </>
+                              )}
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   CalendarClock,
   CheckCircle2,
@@ -14,6 +15,7 @@ import {
   GUEST_READONLY_NOTICE,
   GUEST_SAMPLE_SUPPORT_SESSIONS,
 } from '../lib/guestDemoData';
+import { modalBackdropVariants, modalContentVariants } from '../lib/motion';
 import {
   createSupportSession,
   deleteSupportSession,
@@ -297,9 +299,27 @@ export function SupportSessionsPage() {
         </div>
       )}
 
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-5 shadow-2xl dark:border-[#27272A] dark:bg-[#111113]">
+      <AnimatePresence>
+        {isModalOpen && (
+          <motion.div
+            variants={modalBackdropVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            onClick={() => setIsModalOpen(false)}
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Schedule support session"
+              variants={modalContentVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl rounded-b-none border border-zinc-200 bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:max-h-[85dvh] sm:rounded-xl sm:pb-5 dark:border-[#27272A] dark:bg-[#111113]"
+            >
             <div className="flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-[#27272A]">
               <h3 className="text-sm font-semibold text-zinc-900 dark:text-[#FAFAFA]">
                 Schedule Support Session
@@ -307,7 +327,8 @@ export function SupportSessionsPage() {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="cursor-pointer rounded p-1 text-zinc-400 hover:text-zinc-900 dark:hover:text-[#FAFAFA]"
+                aria-label="Close modal"
+                className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded p-1 text-zinc-400 hover:text-zinc-900 sm:min-h-0 sm:min-w-0 dark:hover:text-[#FAFAFA]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -404,9 +425,10 @@ export function SupportSessionsPage() {
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

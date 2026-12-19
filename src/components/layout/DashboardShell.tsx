@@ -18,6 +18,7 @@ import { FAST_TRANSITION } from '../../lib/motion';
 import type { NavRouteId } from '../../types/dashboard';
 import { GuestDemoTour } from '../guest/GuestDemoTour';
 import { Button } from '../ui/Button';
+import { MobileBottomNav } from './MobileBottomNav';
 import { Sidebar } from './Sidebar';
 import { TopNav } from './TopNav';
 
@@ -66,7 +67,7 @@ export function DashboardShell({
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#09090B] transition-colors duration-200 dark:bg-[#09090B] dark:text-[#FAFAFA]">
+    <div className="min-h-dvh overflow-x-clip bg-[#FAFAFA] text-[#09090B] transition-colors duration-200 dark:bg-[#09090B] dark:text-[#FAFAFA]">
       <Sidebar
         activeRoute={activeRoute}
         onNavigate={onNavigate}
@@ -78,7 +79,7 @@ export function DashboardShell({
 
       <div
         className={cn(
-          'flex min-h-screen flex-col transition-[padding] duration-250 ease-out',
+          'flex min-h-dvh flex-col transition-[padding] duration-250 ease-out',
           isSidebarCollapsed ? 'lg:pl-[68px]' : 'lg:pl-[244px]',
         )}
       >
@@ -176,13 +177,14 @@ export function DashboardShell({
           </div>
         )}
 
-        <main className="flex-1">
-          <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6">
+        <main className="flex-1 min-w-0">
+          <div className="mx-auto w-full max-w-6xl px-4 pt-5 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:px-6 md:py-5">
             {children}
           </div>
         </main>
       </div>
 
+      <MobileBottomNav activeRoute={activeRoute} onNavigate={onNavigate} />
       <GuestDemoTour onNavigate={onNavigate} />
     </div>
   );

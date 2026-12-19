@@ -69,35 +69,65 @@ export const dropdownVariants: Variants = {
 
 export const modalBackdropVariants: Variants = {
   hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { duration: 0.18 } },
-  exit: { opacity: 0, transition: { duration: 0.14 } },
+  visible: { opacity: 1, transition: { duration: 0.16, ease: MOTION_EASE } },
+  exit: { opacity: 0, transition: { duration: 0.15, ease: MOTION_EASE } },
 };
 
 export const modalContentVariants: Variants = {
-  hidden: { opacity: 0, y: 10, scale: 0.97 },
+  hidden: { opacity: 0, y: 6, scale: 0.98 },
   visible: {
     opacity: 1,
     y: 0,
     scale: 1,
-    transition: BASE_TRANSITION,
+    transition: { duration: 0.18, ease: MOTION_EASE },
   },
   exit: {
     opacity: 0,
-    y: 6,
+    y: 4,
     scale: 0.98,
-    transition: { duration: 0.14, ease: MOTION_EASE },
+    transition: { duration: 0.15, ease: MOTION_EASE },
   },
 };
 
 export const drawerVariants: Variants = {
-  hidden: { x: '-100%' },
+  hidden: { x: '-100%', opacity: 0.9 },
   visible: {
     x: 0,
-    transition: { duration: 0.24, ease: MOTION_EASE },
+    opacity: 1,
+    transition: { duration: 0.2, ease: MOTION_EASE },
   },
   exit: {
     x: '-100%',
+    opacity: 0.9,
+    transition: { duration: 0.16, ease: MOTION_EASE },
+  },
+};
+
+export const rightDrawerVariants: Variants = {
+  hidden: { x: '100%', opacity: 0.9 },
+  visible: {
+    x: 0,
+    opacity: 1,
     transition: { duration: 0.18, ease: MOTION_EASE },
+  },
+  exit: {
+    x: '100%',
+    opacity: 0.9,
+    transition: { duration: 0.15, ease: MOTION_EASE },
+  },
+};
+
+export const tabContentVariants: Variants = {
+  initial: { opacity: 0, y: 4 },
+  animate: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.16, ease: MOTION_EASE },
+  },
+  exit: {
+    opacity: 0,
+    y: -2,
+    transition: { duration: 0.15, ease: MOTION_EASE },
   },
 };
 

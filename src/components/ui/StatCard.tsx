@@ -39,8 +39,8 @@ export function StatCard({
       <div className="space-y-0.5">
         <div
           className={cn(
-            'text-lg font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]',
-            monoValue && 'font-mono text-base',
+            'text-lg font-semibold tabular-nums tracking-tight text-zinc-900 dark:text-[#FAFAFA]',
+            monoValue && 'font-mono text-base tabular-nums',
           )}
         >
           <AnimatedNumber value={value} />

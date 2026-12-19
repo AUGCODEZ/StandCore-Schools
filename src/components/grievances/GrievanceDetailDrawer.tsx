@@ -4,7 +4,11 @@ import { Check, EyeOff, Lock, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useWorkspaceIdentity } from '../../hooks/useWorkspaceIdentity';
 import { cn } from '../../lib/cn';
-import { feedbackVariants, FAST_TRANSITION } from '../../lib/motion';
+import {
+  feedbackVariants,
+  modalBackdropVariants,
+  rightDrawerVariants,
+} from '../../lib/motion';
 import {
   getGrievanceCategoryLabel,
   getGrievanceStatusMeta,
@@ -88,7 +92,11 @@ export function GrievanceDetailDrawer({
   return (
     <AnimatePresence>
       {item && (
-        <div
+        <motion.div
+          variants={modalBackdropVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
           className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
@@ -96,11 +104,11 @@ export function GrievanceDetailDrawer({
         >
           <div className="flex-1" onClick={onClose} aria-hidden="true" />
           <motion.aside
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={FAST_TRANSITION}
-            className="flex h-full w-full max-w-md flex-col border-l border-zinc-200 bg-white shadow-2xl dark:border-[#27272A] dark:bg-[#111113]"
+            variants={rightDrawerVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="flex h-dvh w-full max-w-none flex-col border-l border-zinc-200 bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl sm:max-w-md sm:pt-0 sm:pb-0 dark:border-[#27272A] dark:bg-[#111113]"
           >
             {/* Header */}
             <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-[#27272A]">
@@ -124,7 +132,7 @@ export function GrievanceDetailDrawer({
                 type="button"
                 onClick={onClose}
                 aria-label="Close drawer"
-                className="cursor-pointer rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
+                className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 sm:min-h-0 sm:min-w-0 dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -262,7 +270,7 @@ export function GrievanceDetailDrawer({
               </div>
             </div>
           </motion.aside>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );

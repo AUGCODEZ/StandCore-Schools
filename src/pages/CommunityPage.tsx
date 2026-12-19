@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowDown,
   ArrowUp,
@@ -22,6 +23,7 @@ import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import { trackAnalyticsEvent } from '../lib/analyticsTracker';
 import { cn } from '../lib/cn';
+import { tabContentVariants } from '../lib/motion';
 import {
   GUEST_READONLY_NOTICE,
   GUEST_SAMPLE_CHANNELS,
@@ -44,9 +46,14 @@ import type { CommunityChannel } from '../types/database';
 import { CommunityChannelModal } from '../components/community/CommunityChannelModal';
 import { CommunityNewPostModal } from '../components/community/CommunityNewPostModal';
 import { CommunityThreadView } from '../components/community/CommunityThreadView';
+import { consumeCommunityNewPostIntent } from '../components/layout/MobileBottomNav';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { EmptyModuleState } from '../components/ui/EmptyModuleState';
+import {
+  CommunityChannelListSkeleton,
+  CommunityFeedSkeleton,
+} from '../components/ui/Skeleton';
 
 const FALLBACK_DEFAULT_CHANNELS: ReadonlyArray<{
   id: string;
@@ -313,6 +320,25 @@ export function CommunityPage() {
   const isPostDisabledForReadOnly =
     !canModerate && Boolean(currentChannel?.is_read_only);
 
+  useEffect(() => {
+    const tryOpenNewPost = () => {
+      if (!canMutateRealData || isGuestMode || isPostDisabledForReadOnly) return;
+      setActiveThread(null);
+      setIsNewPostOpen(true);
+    };
+
+    if (consumeCommunityNewPostIntent()) {
+      tryOpenNewPost();
+    }
+
+    const handleNewPostEvent = () => {
+      consumeCommunityNewPostIntent();
+      tryOpenNewPost();
+    };
+    window.addEventListener('standcore:new-post', handleNewPostEvent);
+    return () => window.removeEventListener('standcore:new-post', handleNewPostEvent);
+  }, [canMutateRealData, isGuestMode, isPostDisabledForReadOnly]);
+
   const handleSupportClick = async (
     event: MouseEvent<HTMLButtonElement>,
     thread: CommunityThreadWithSupport,
@@ -528,7 +554,10 @@ export function CommunityPage() {
           </div>
 
           <div className="flex-1 space-y-4 overflow-y-auto px-2.5 py-3">
-            {groupedChannels.map(([categoryName, categoryItems]) => (
+            {isLoadingChannels && channels.length === 0 ? (
+              <CommunityChannelListSkeleton />
+            ) : (
+              groupedChannels.map(([categoryName, categoryItems]) => (
               <div key={categoryName} className="space-y-1">
                 <div className="px-2 pb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                   {categoryName}
@@ -548,7 +577,7 @@ export function CommunityPage() {
                         }
                       }}
                       className={cn(
-                        'group flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg px-2.5 py-2 text-left transition-colors',
+                        'group flex min-h-11 w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg px-2.5 py-2 text-left transition-colors lg:min-h-0',
                         isActive
                           ? 'bg-emerald-500 text-zinc-950 font-semibold shadow-xs'
                           : 'text-zinc-600 hover:bg-zinc-100 dark:text-[#A1A1AA] dark:hover:bg-white/5',
@@ -644,7 +673,8 @@ export function CommunityPage() {
                   );
                 })}
               </div>
-            ))}
+            ))
+            )}
           </div>
 
           <div className="flex items-center gap-2 border-t border-zinc-200 px-3.5 py-2.5 text-[11px] text-zinc-500 dark:border-white/10 dark:text-[#A1A1AA]">
@@ -691,23 +721,24 @@ export function CommunityPage() {
           )}
 
           <div className="flex-1 overflow-y-auto p-5">
-            {isPreviewActive ? (
-              <EmptyModuleState
-                icon={Users}
-                title="Authentication required"
-                description="Sign in with your school account to read and start campus discussions."
-                statusLabel="AUTH REQUIRED"
-              />
-            ) : isLoadingThreads && threads.length === 0 ? (
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                {[1, 2].map((idx) => (
-                  <div
-                    key={idx}
-                    className="h-44 animate-pulse rounded-xl border border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-zinc-900/60"
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentChannel?.id ?? 'default'}
+                variants={tabContentVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+              >
+                {isPreviewActive ? (
+                  <EmptyModuleState
+                    icon={Users}
+                    title="Authentication required"
+                    description="Sign in with your school account to read and start campus discussions."
+                    statusLabel="AUTH REQUIRED"
                   />
-                ))}
-              </div>
-            ) : threads.length === 0 ? (
+                ) : isLoadingThreads && threads.length === 0 ? (
+                  <CommunityFeedSkeleton />
+                ) : threads.length === 0 ? (
               <EmptyModuleState
                 icon={Users}
                 title={`No posts in #${currentChannel?.slug ?? 'general'}`}
@@ -844,7 +875,7 @@ export function CommunityPage() {
                           onClick={(e) => void handleSupportClick(e, thread)}
                           disabled={!canMutateRealData || busySupportId === thread.id}
                           className={cn(
-                            'inline-flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors',
+                            'inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors lg:min-h-0',
                             thread.has_supported
                               ? 'border-emerald-500 bg-emerald-500 text-zinc-950'
                               : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300',
@@ -865,6 +896,8 @@ export function CommunityPage() {
                 ))}
               </div>
             )}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </section>
       </div>

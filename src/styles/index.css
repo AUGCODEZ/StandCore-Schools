@@ -29,6 +29,20 @@
 
   body {
     @apply bg-[#FAFAFA] text-[#09090B] transition-colors duration-200 ease-out dark:bg-[#09090B] dark:text-[#FAFAFA];
+    overflow-x: clip;
+  }
+
+  html {
+    overflow-x: clip;
+  }
+
+  /* Prevent iOS Safari auto-zoom on form field focus on phones (< 640px) */
+  @media (max-width: 639px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
   }
 
   /* Hide scrollbars across all pages, tabs, and containers while keeping scroll/swipe gestures active */

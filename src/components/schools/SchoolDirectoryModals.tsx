@@ -117,7 +117,7 @@ export function OnboardSchoolModal({
           initial="hidden"
           animate="visible"
           exit="exit"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
           onClick={resetAndClose}
         >
           <motion.div
@@ -129,7 +129,7 @@ export function OnboardSchoolModal({
             animate="visible"
             exit="exit"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md overflow-hidden rounded-md border border-zinc-200 bg-white shadow-xl dark:border-[#27272A] dark:bg-[#111113]"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl rounded-b-none border border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-xl sm:max-h-[85dvh] sm:rounded-md sm:pb-0 dark:border-[#27272A] dark:bg-[#111113]"
           >
             <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-[#27272A]">
               <div className="flex items-center gap-2">
@@ -142,7 +142,7 @@ export function OnboardSchoolModal({
                 type="button"
                 onClick={resetAndClose}
                 aria-label="Close modal"
-                className="cursor-pointer rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-[#FAFAFA]"
+                className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 sm:min-h-0 sm:min-w-0 dark:hover:bg-zinc-800 dark:hover:text-[#FAFAFA]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -339,7 +339,7 @@ export function EditSchoolModal({
           initial="hidden"
           animate="visible"
           exit="exit"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
           onClick={onClose}
         >
           <motion.div
@@ -351,7 +351,7 @@ export function EditSchoolModal({
             animate="visible"
             exit="exit"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md overflow-hidden rounded-md border border-zinc-200 bg-white shadow-xl dark:border-[#27272A] dark:bg-[#111113]"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl rounded-b-none border border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-xl sm:max-h-[85dvh] sm:rounded-md sm:pb-0 dark:border-[#27272A] dark:bg-[#111113]"
           >
             <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-[#27272A]">
               <div className="flex items-center gap-2">
@@ -364,7 +364,7 @@ export function EditSchoolModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="cursor-pointer rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-[#FAFAFA]"
+                className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 sm:min-h-0 sm:min-w-0 dark:hover:bg-zinc-800 dark:hover:text-[#FAFAFA]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -576,7 +576,7 @@ export function ProvisionSchoolLeaderModal({
           initial="hidden"
           animate="visible"
           exit="exit"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-[1px] sm:items-center sm:p-4"
           onClick={onClose}
         >
           <motion.div
@@ -588,7 +588,7 @@ export function ProvisionSchoolLeaderModal({
             animate="visible"
             exit="exit"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md overflow-hidden rounded-md border border-zinc-200 bg-white shadow-xl dark:border-[#27272A] dark:bg-[#111113]"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl rounded-b-none border border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-xl sm:max-h-[85dvh] sm:rounded-md sm:pb-0 dark:border-[#27272A] dark:bg-[#111113]"
           >
             <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-[#27272A]">
               <div className="flex min-w-0 items-center gap-2">
@@ -606,7 +606,7 @@ export function ProvisionSchoolLeaderModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="cursor-pointer rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-[#FAFAFA]"
+                className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 sm:min-h-0 sm:min-w-0 dark:hover:bg-zinc-800 dark:hover:text-[#FAFAFA]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

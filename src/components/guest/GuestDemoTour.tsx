@@ -313,7 +313,8 @@ export function GuestDemoTour({ onNavigate }: GuestDemoTourProps) {
         }
         className={cn(
           'pointer-events-auto fixed z-[60] w-[340px] max-w-[calc(100vw-2rem)] rounded-xl border border-slate-800/90 bg-slate-950/95 p-4 text-slate-100 shadow-2xl backdrop-blur-md transition-[top,left] duration-200 ease-out',
-          placement.mode === 'fallback-bottom' && 'inset-x-4 bottom-4 mx-auto',
+          placement.mode === 'fallback-bottom' &&
+            'inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] mx-auto md:bottom-4',
         )}
       >
         {placement.mode === 'anchored-right' && (

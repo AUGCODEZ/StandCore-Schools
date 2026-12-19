@@ -29,7 +29,7 @@ export function AnimatedTabs<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex flex-wrap items-center gap-1 rounded-md border border-zinc-200 bg-zinc-100 p-0.5 dark:border-[#27272A] dark:bg-[#09090B]',
+        'inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-md border border-zinc-200 bg-zinc-100 p-0.5 sm:flex-wrap dark:border-[#27272A] dark:bg-[#09090B]',
         className,
       )}
     >
@@ -43,8 +43,8 @@ export function AnimatedTabs<T extends string>({
             aria-selected={isActive}
             onClick={() => onChange(tab)}
             className={cn(
-              'relative cursor-pointer rounded-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500',
-              size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-xs',
+              'relative min-h-11 shrink-0 cursor-pointer rounded-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 lg:min-h-0',
+              size === 'sm' ? 'px-3 py-2 text-xs lg:px-2.5 lg:py-1' : 'px-3.5 py-2 text-xs lg:px-3 lg:py-1.5',
               isActive
                 ? 'text-zinc-900 dark:text-[#FAFAFA]'
                 : 'text-zinc-600 hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]',

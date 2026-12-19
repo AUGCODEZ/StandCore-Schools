@@ -38,7 +38,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { EmptyModuleState } from '../components/ui/EmptyModuleState';
-import { DashboardLoadingSkeleton } from '../components/ui/Skeleton';
+import { PlatformInsightsSkeleton } from '../components/ui/Skeleton';
 import { StatCard } from '../components/ui/StatCard';
 
 const TIMEFRAME_OPTIONS: ReadonlyArray<{
@@ -544,7 +544,7 @@ export function PlatformInsightsPage() {
   }
 
   if (isInitialLoading && !summary && !errorMessage) {
-    return <DashboardLoadingSkeleton />;
+    return <PlatformInsightsSkeleton />;
   }
 
   const schoolsList = activity?.schools ?? [];
@@ -584,7 +584,7 @@ export function PlatformInsightsPage() {
                   type="button"
                   onClick={() => setDaysBack(opt.days)}
                   className={cn(
-                    'cursor-pointer rounded px-2.5 py-1 text-xs font-medium transition-colors',
+                    'min-h-11 cursor-pointer rounded px-2.5 py-1 text-xs font-medium transition-colors lg:min-h-0',
                     isSelected
                       ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
                       : 'text-zinc-500 hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]',
@@ -690,7 +690,7 @@ export function PlatformInsightsPage() {
                   <EngagementMetricIcon id={item.id} />
                   {item.label}
                 </span>
-                <span className="font-mono text-sm font-semibold text-zinc-900 dark:text-[#FAFAFA]">
+                <span className="font-mono text-sm font-semibold tabular-nums text-zinc-900 dark:text-[#FAFAFA]">
                   {item.count}
                 </span>
               </div>
@@ -925,49 +925,101 @@ export function PlatformInsightsPage() {
               />
             </div>
           ) : (
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[540px] border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-zinc-200 font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:border-[#27272A] dark:text-[#A1A1AA]">
-                    <th className="py-2 pr-3 font-medium">School Code</th>
-                    <th className="py-2 pr-3 font-medium">School Name</th>
-                    <th className="py-2 pr-3 text-right font-medium">
-                      Active Sessions
-                    </th>
-                    <th className="py-2 pr-3 text-right font-medium">Threads</th>
-                    <th className="py-2 pr-3 text-right font-medium">Replies</th>
-                    <th className="py-2 text-right font-medium">Last Active</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-200 dark:divide-[#27272A]">
-                  {schoolsList.map((row) => (
-                    <tr
-                      key={row.school_id}
-                      className="transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-900/40"
-                    >
-                      <td className="py-2.5 pr-3 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
-                        {row.school_code}
-                      </td>
-                      <td className="max-w-[200px] truncate py-2.5 pr-3 font-medium text-zinc-900 dark:text-[#FAFAFA]">
-                        {row.school_name}
-                      </td>
-                      <td className="py-2.5 pr-3 text-right font-mono text-zinc-700 dark:text-zinc-200">
-                        {row.active_sessions}
-                      </td>
-                      <td className="py-2.5 pr-3 text-right font-mono text-zinc-700 dark:text-zinc-200">
-                        {row.threads_count}
-                      </td>
-                      <td className="py-2.5 pr-3 text-right font-mono text-zinc-700 dark:text-zinc-200">
-                        {row.replies_count}
-                      </td>
-                      <td className="py-2.5 text-right font-mono text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+            <>
+              <div className="mt-3 space-y-2.5 md:hidden">
+                {schoolsList.map((row) => (
+                  <div
+                    key={row.school_id}
+                    className="rounded-md border border-zinc-200 bg-zinc-50/60 p-3 dark:border-[#27272A] dark:bg-[#09090B]"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+                          {row.school_code}
+                        </div>
+                        <div className="truncate text-xs font-medium text-zinc-900 dark:text-[#FAFAFA]">
+                          {row.school_name}
+                        </div>
+                      </div>
+                      <span className="shrink-0 font-mono text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
                         {formatRelativeTime(row.last_active_at)}
-                      </td>
+                      </span>
+                    </div>
+
+                    <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-zinc-200 pt-2 dark:border-[#27272A]">
+                      <div>
+                        <div className="font-mono text-[10px] uppercase text-zinc-400">
+                          Sessions
+                        </div>
+                        <div className="font-mono text-xs font-semibold tabular-nums text-zinc-900 dark:text-[#FAFAFA]">
+                          {row.active_sessions}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="font-mono text-[10px] uppercase text-zinc-400">
+                          Threads
+                        </div>
+                        <div className="font-mono text-xs font-semibold tabular-nums text-zinc-900 dark:text-[#FAFAFA]">
+                          {row.threads_count}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="font-mono text-[10px] uppercase text-zinc-400">
+                          Replies
+                        </div>
+                        <div className="font-mono text-xs font-semibold tabular-nums text-zinc-900 dark:text-[#FAFAFA]">
+                          {row.replies_count}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-3 hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[540px] border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-zinc-200 font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:border-[#27272A] dark:text-[#A1A1AA]">
+                      <th className="py-2 pr-3 font-medium">School Code</th>
+                      <th className="py-2 pr-3 font-medium">School Name</th>
+                      <th className="py-2 pr-3 text-right font-medium">
+                        Active Sessions
+                      </th>
+                      <th className="py-2 pr-3 text-right font-medium">Threads</th>
+                      <th className="py-2 pr-3 text-right font-medium">Replies</th>
+                      <th className="py-2 text-right font-medium">Last Active</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-200 dark:divide-[#27272A]">
+                    {schoolsList.map((row) => (
+                      <tr
+                        key={row.school_id}
+                        className="transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-900/40"
+                      >
+                        <td className="py-2.5 pr-3 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+                          {row.school_code}
+                        </td>
+                        <td className="max-w-[200px] truncate py-2.5 pr-3 font-medium text-zinc-900 dark:text-[#FAFAFA]">
+                          {row.school_name}
+                        </td>
+                        <td className="py-2.5 pr-3 text-right font-mono tabular-nums text-zinc-700 dark:text-zinc-200">
+                          {row.active_sessions}
+                        </td>
+                        <td className="py-2.5 pr-3 text-right font-mono tabular-nums text-zinc-700 dark:text-zinc-200">
+                          {row.threads_count}
+                        </td>
+                        <td className="py-2.5 pr-3 text-right font-mono tabular-nums text-zinc-700 dark:text-zinc-200">
+                          {row.replies_count}
+                        </td>
+                        <td className="py-2.5 text-right font-mono text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+                          {formatRelativeTime(row.last_active_at)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </Card>
 

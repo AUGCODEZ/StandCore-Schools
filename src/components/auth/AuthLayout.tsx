@@ -13,7 +13,7 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAFAFA] text-[#09090B] transition-colors duration-200 dark:bg-[#09090B] dark:text-[#FAFAFA]">
+    <div className="flex min-h-dvh flex-col bg-[#FAFAFA] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-[#09090B] transition-colors duration-200 dark:bg-[#09090B] dark:text-[#FAFAFA]">
       <header className="flex h-14 items-center justify-between border-b border-zinc-200 px-4 sm:px-6 dark:border-[#27272A]">
         <div className="flex items-center gap-2.5">
           <BrandLogo size="sm" />

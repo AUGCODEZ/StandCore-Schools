@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronDown,
   ChevronRight,
@@ -13,6 +14,7 @@ import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import { cn } from '../lib/cn';
 import { GUEST_READONLY_NOTICE } from '../lib/guestDemoData';
+import { tabContentVariants } from '../lib/motion';
 import {
   getGrievanceCategoryLabel,
   getGrievanceStatusMeta,
@@ -33,6 +35,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { EmptyModuleState } from '../components/ui/EmptyModuleState';
 import { MiniBarChart } from '../components/ui/MiniBarChart';
+import { GrievanceListSkeleton } from '../components/ui/Skeleton';
 
 const STUDENT_TABS = ['All', 'Submitted', 'In Progress', 'Resolved'] as const;
 const STAFF_TABS = [
@@ -302,21 +305,31 @@ export function GrievancesPage() {
             </div>
           )}
 
-          {filteredItems.length === 0 ? (
-            <Card>
-              <EmptyModuleState
-                icon={ShieldAlert}
-                title={`No ${activeTab === 'All' ? '' : `${activeTab.toLowerCase()} `}grievances`}
-                description={
-                  isStudent
-                    ? 'Use + New Grievance or /report inside Relay AI to submit a tracked report.'
-                    : 'No grievances match this status filter.'
-                }
-              />
-            </Card>
-          ) : (
-            <div className="divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
-              {filteredItems.map((item) => {
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={isLoading && items.length === 0 ? 'loading' : activeTab}
+              variants={tabContentVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+            >
+              {isLoading && items.length === 0 ? (
+                <GrievanceListSkeleton />
+              ) : filteredItems.length === 0 ? (
+                <Card>
+                  <EmptyModuleState
+                    icon={ShieldAlert}
+                    title={`No ${activeTab === 'All' ? '' : `${activeTab.toLowerCase()} `}grievances`}
+                    description={
+                      isStudent
+                        ? 'Use + New Grievance or /report inside Relay AI to submit a tracked report.'
+                        : 'No grievances match this status filter.'
+                    }
+                  />
+                </Card>
+              ) : (
+                <div className="divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
+                  {filteredItems.map((item) => {
                 const { grievance, history } = item;
                 const statusMeta = getGrievanceStatusMeta(grievance.status);
                 const isExpanded = Boolean(expandedIds[grievance.id]);
@@ -334,7 +347,7 @@ export function GrievancesPage() {
                           : setSelectedDrawerItemId(grievance.id)
                       }
                       className={cn(
-                        'flex w-full cursor-pointer items-start justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-[#18181B]',
+                        'flex min-h-11 w-full cursor-pointer items-start justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-[#18181B]',
                         selectedDrawerItemId === grievance.id &&
                           'bg-zinc-50 dark:bg-[#18181B]',
                       )}
@@ -415,8 +428,10 @@ export function GrievancesPage() {
                   </div>
                 );
               })}
-            </div>
-          )}
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
 
         <div className="lg:col-span-4">

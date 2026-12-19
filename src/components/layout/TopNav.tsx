@@ -146,14 +146,14 @@ export function TopNav({
     profile?.full_name?.trim() || profile?.email || `${roleMeta.label} Preview`;
 
   return (
-    <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 backdrop-blur-sm dark:border-[#27272A] dark:bg-[#09090B]/95">
-      <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
+    <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm dark:border-[#27272A] dark:bg-[#09090B]/95">
+      <div className="flex h-14 items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={onOpenMobileSidebar}
             aria-label="Open navigation menu"
-            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 lg:hidden dark:border-[#27272A] dark:bg-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 lg:hidden lg:h-8 lg:w-8 dark:border-[#27272A] dark:bg-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
           >
             <Menu className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -183,7 +183,7 @@ export function TopNav({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {/* Search */}
           <div ref={searchRef} className="relative hidden md:block">
             <div className="relative flex items-center">
@@ -272,7 +272,7 @@ export function TopNav({
                 }}
                 aria-label="Notifications"
                 aria-expanded={isNotificationsOpen}
-                className="relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-[#27272A] dark:bg-[#111113] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
+                className="relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 lg:h-8 lg:w-8 dark:border-[#27272A] dark:bg-[#111113] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
               >
                 <Bell className="h-3.5 w-3.5" aria-hidden="true" />
                 {unreadNotificationCount > 0 && (
@@ -291,7 +291,7 @@ export function TopNav({
                   initial="hidden"
                   animate="visible"
                   exit="exit"
-                  className="absolute right-0 mt-1.5 w-80 origin-top-right rounded-md border border-zinc-200 bg-white shadow-lg dark:border-[#27272A] dark:bg-[#111113]"
+                  className="absolute right-0 mt-1.5 w-80 max-w-[calc(100vw-1.5rem)] origin-top-right rounded-md border border-zinc-200 bg-white shadow-lg dark:border-[#27272A] dark:bg-[#111113]"
                 >
                   <div className="flex items-center justify-between border-b border-zinc-200 px-3 py-2 dark:border-[#27272A]">
                     <span className="text-xs font-medium text-zinc-900 dark:text-[#FAFAFA]">
@@ -370,7 +370,7 @@ export function TopNav({
               }}
               aria-expanded={isProfileMenuOpen}
               aria-label="User profile menu"
-              className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border border-zinc-200 bg-white px-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-[#27272A] dark:bg-[#111113] dark:text-[#FAFAFA] dark:hover:bg-[#18181B]"
+              className="inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-zinc-200 bg-white px-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 lg:h-8 lg:min-w-0 dark:border-[#27272A] dark:bg-[#111113] dark:text-[#FAFAFA] dark:hover:bg-[#18181B]"
             >
               <span className="flex h-5 w-5 items-center justify-center rounded-sm bg-zinc-900 font-mono text-[10px] font-semibold text-white dark:bg-[#18181B] dark:text-[#FAFAFA]">
                 {roleMeta.shortLabel.slice(0, 2).toUpperCase()}
@@ -394,7 +394,7 @@ export function TopNav({
                   initial="hidden"
                   animate="visible"
                   exit="exit"
-                  className="absolute right-0 mt-1.5 w-64 origin-top-right rounded-md border border-zinc-200 bg-white p-1 shadow-lg dark:border-[#27272A] dark:bg-[#111113]"
+                  className="absolute right-0 mt-1.5 w-64 max-w-[calc(100vw-1.5rem)] origin-top-right rounded-md border border-zinc-200 bg-white p-1 shadow-lg dark:border-[#27272A] dark:bg-[#111113]"
                 >
                   <div className="border-b border-zinc-200 px-2.5 py-2 dark:border-[#27272A]">
                     <div className="truncate text-xs font-medium text-zinc-900 dark:text-[#FAFAFA]">

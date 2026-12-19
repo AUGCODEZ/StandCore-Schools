@@ -34,6 +34,7 @@ import {
 import type { CommunityReply } from '../../types/database';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { ThreadRepliesSkeleton } from '../ui/Skeleton';
 
 interface CommunityThreadViewProps {
   thread: CommunityThreadWithSupport;
@@ -457,7 +458,7 @@ export function CommunityThreadView({
           </h2>
 
           {isLoadingReplies && replies.length === 0 ? (
-            <div className="h-24 animate-pulse rounded-xl border border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-zinc-900/60" />
+            <ThreadRepliesSkeleton />
           ) : replies.length === 0 ? (
             <div className="rounded-xl border border-dashed border-zinc-200 bg-white/60 px-4 py-6 text-center text-xs text-zinc-500 dark:border-white/10 dark:bg-zinc-900/40 dark:text-zinc-400">
               No replies yet. Be the first to respond below.

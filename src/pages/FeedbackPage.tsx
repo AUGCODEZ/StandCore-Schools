@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronUp,
   EyeOff,
@@ -15,6 +16,7 @@ import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import { cn } from '../lib/cn';
 import { GUEST_READONLY_NOTICE } from '../lib/guestDemoData';
+import { tabContentVariants } from '../lib/motion';
 import {
   getFeedbackCategoryMeta,
   getFeedbackPriorityMeta,
@@ -37,6 +39,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { EmptyModuleState } from '../components/ui/EmptyModuleState';
 import { MiniBarChart } from '../components/ui/MiniBarChart';
+import { FeedbackListSkeleton } from '../components/ui/Skeleton';
 
 const CATEGORY_TABS = [
   'All',
@@ -337,7 +340,7 @@ export function FeedbackPage() {
                     type="button"
                     onClick={() => setStatusFilter(opt.value)}
                     className={cn(
-                      'cursor-pointer rounded-md border px-2 py-1 text-[11px] font-medium transition-colors',
+                      'inline-flex min-h-11 cursor-pointer items-center rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors lg:min-h-0 lg:px-2',
                       active
                         ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                         : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-[#27272A] dark:bg-[#111113] dark:text-[#A1A1AA] dark:hover:bg-[#18181B]',
@@ -354,7 +357,7 @@ export function FeedbackPage() {
               onClick={() => setOnlyMine((prev) => !prev)}
               aria-pressed={onlyMine}
               className={cn(
-                'cursor-pointer rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors',
+                'inline-flex min-h-11 cursor-pointer items-center rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors lg:min-h-0',
                 onlyMine
                   ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                   : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-[#27272A] dark:bg-[#111113] dark:text-[#A1A1AA] dark:hover:bg-[#18181B]',
@@ -373,17 +376,27 @@ export function FeedbackPage() {
             </div>
           )}
 
-          {filteredBundles.length === 0 ? (
-            <Card>
-              <EmptyModuleState
-                icon={MessageSquarePlus}
-                title="No feedback items match this view"
-                description="Use Submit Feedback to report a product bug, rate your experience, or request a new platform capability."
-              />
-            </Card>
-          ) : (
-            <div className="divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
-              {filteredBundles.map((bundle) => {
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={isLoading && bundles.length === 0 ? 'loading' : categoryTab}
+              variants={tabContentVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+            >
+              {isLoading && bundles.length === 0 ? (
+                <FeedbackListSkeleton />
+              ) : filteredBundles.length === 0 ? (
+                <Card>
+                  <EmptyModuleState
+                    icon={MessageSquarePlus}
+                    title="No feedback items match this view"
+                    description="Use Submit Feedback to report a product bug, rate your experience, or request a new platform capability."
+                  />
+                </Card>
+              ) : (
+                <div className="divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
+                  {filteredBundles.map((bundle) => {
                 const { item, replies, attachments } = bundle;
                 const catMeta = getFeedbackCategoryMeta(item.category);
                 const statusMeta = getFeedbackStatusMeta(item.status);
@@ -405,7 +418,7 @@ export function FeedbackPage() {
                       aria-label={`Upvote ${item.title}`}
                       aria-pressed={item.has_voted}
                       className={cn(
-                        'mt-0.5 flex w-11 shrink-0 cursor-pointer flex-col items-center rounded-md border py-1 font-mono text-[11px] transition-colors',
+                        'mt-0.5 flex min-h-11 w-11 shrink-0 cursor-pointer flex-col items-center justify-center rounded-md border py-1 font-mono text-[11px] tabular-nums transition-colors',
                         item.has_voted
                           ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                           : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-100 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#A1A1AA] dark:hover:bg-zinc-800',
@@ -418,7 +431,7 @@ export function FeedbackPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedId(item.id)}
-                      className="min-w-0 flex-1 cursor-pointer space-y-1.5 text-left"
+                      className="min-h-11 min-w-0 flex-1 cursor-pointer space-y-1.5 text-left"
                     >
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-zinc-800 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]">
@@ -478,8 +491,10 @@ export function FeedbackPage() {
                   </div>
                 );
               })}
-            </div>
-          )}
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
 
         <div className="lg:col-span-4">

@@ -6,7 +6,7 @@ export function SessionLoadingScreen() {
     <div
       aria-busy="true"
       aria-label="Verifying session"
-      className="flex min-h-screen flex-col items-center justify-center bg-[#FAFAFA] px-4 dark:bg-[#09090B]"
+      className="flex min-h-dvh flex-col items-center justify-center bg-[#FAFAFA] px-4 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] dark:bg-[#09090B]"
     >
       <div className="w-full max-w-sm space-y-4 rounded-md border border-zinc-200 bg-white p-5 dark:border-[#27272A] dark:bg-[#111113]">
         <div className="flex items-center gap-2.5">

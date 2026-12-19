@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Copy, Link2, Printer, QrCode, X } from 'lucide-react';
+import { modalBackdropVariants, modalContentVariants } from '../../lib/motion';
 import { buildInviteJoinUrl } from '../../services';
 import type { SchoolInviteCode } from '../../types/database';
 import { Button } from '../ui/Button';
@@ -20,14 +22,6 @@ export function ClassroomJoinPassModal({
 }: ClassroomJoinPassModalProps) {
   const [copiedMode, setCopiedMode] = useState<'code' | 'link' | null>(null);
 
-  if (!invite) return null;
-
-  const inviteUrl = buildInviteJoinUrl(invite.code);
-  const displayHost = inviteUrl.replace(/^https?:\/\//, '').split('/register')[0];
-  const gradeSection = [invite.grade_level, invite.section]
-    .filter(Boolean)
-    .join(' - ');
-
   const copyText = async (value: string, mode: 'code' | 'link') => {
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -47,14 +41,35 @@ export function ClassroomJoinPassModal({
     }
   };
 
+  const inviteUrl = invite ? buildInviteJoinUrl(invite.code) : '';
+  const displayHost = inviteUrl.replace(/^https?:\/\//, '').split('/register')[0];
+  const gradeSection = invite
+    ? [invite.grade_level, invite.section].filter(Boolean).join(' - ')
+    : '';
+
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="classroom-join-pass-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
-    >
-      <div className="relative w-full max-w-md overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl dark:border-[#27272A] dark:bg-[#111113]">
+    <AnimatePresence>
+      {invite && (
+        <motion.div
+          key="classroom-join-pass-backdrop"
+          variants={modalBackdropVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="classroom-join-pass-title"
+          onClick={onClose}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+        >
+          <motion.div
+            variants={modalContentVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl rounded-b-none border border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl sm:max-h-[85dvh] sm:rounded-xl sm:pb-0 dark:border-[#27272A] dark:bg-[#111113]"
+          >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-zinc-200 px-5 py-4 dark:border-[#27272A]">
           <div className="min-w-0">
@@ -74,7 +89,7 @@ export function ClassroomJoinPassModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="cursor-pointer rounded-md p-1 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-[#FAFAFA]"
+            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-1 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 sm:min-h-0 sm:min-w-0 dark:hover:bg-white/10 dark:hover:text-[#FAFAFA]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -171,7 +186,9 @@ export function ClassroomJoinPassModal({
             Close
           </Button>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
