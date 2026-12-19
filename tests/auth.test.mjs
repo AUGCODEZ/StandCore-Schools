@@ -2802,3 +2802,92 @@ test('Temporary Platform Config / Security Architecture tab is cleanly removed f
     false,
   );
 });
+
+test('tab focus auth events (SIGNED_IN / TOKEN_REFRESHED) never trigger loading reset or router remount', async () => {
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const sessionA1 = {
+    access_token: 'token-alpha-1',
+    user: { id: 'user-111' },
+  };
+  const sessionA2 = {
+    access_token: 'token-alpha-2',
+    user: { id: 'user-111' },
+  };
+  const sessionB1 = {
+    access_token: 'token-beta-1',
+    user: { id: 'user-222' },
+  };
+
+  // 1. Same user + identical token on tab focus SIGNED_IN -> ignore completely
+  const focusSameToken = authCtxMod.evaluateAuthStateChange({
+    event: 'SIGNED_IN',
+    prevSession: sessionA1,
+    nextSession: { access_token: 'token-alpha-1', user: { id: 'user-111' } },
+    loadedUserId: 'user-111',
+    hasLoadedWorkspace: true,
+    initialBootComplete: true,
+  });
+  assert.equal(focusSameToken.decision, 'ignore');
+  assert.equal(focusSameToken.userChanged, false);
+  assert.equal(focusSameToken.tokenChanged, false);
+
+  // 2. Same user + rotated token on tab focus SIGNED_IN or TOKEN_REFRESHED -> silent session update only
+  for (const event of ['SIGNED_IN', 'TOKEN_REFRESHED']) {
+    const focusRotated = authCtxMod.evaluateAuthStateChange({
+      event,
+      prevSession: sessionA1,
+      nextSession: sessionA2,
+      loadedUserId: 'user-111',
+      hasLoadedWorkspace: true,
+      initialBootComplete: true,
+    });
+    assert.equal(focusRotated.decision, 'silent_session_update');
+    assert.equal(focusRotated.userChanged, false);
+    assert.equal(focusRotated.tokenChanged, true);
+  }
+
+  // 3. Guest / unauthenticated null session focus events -> ignore
+  const unauthInitial = authCtxMod.evaluateAuthStateChange({
+    event: 'INITIAL_SESSION',
+    prevSession: null,
+    nextSession: null,
+    loadedUserId: null,
+    hasLoadedWorkspace: true,
+    initialBootComplete: true,
+  });
+  assert.equal(unauthInitial.decision, 'ignore');
+
+  // 4. Genuine new login or user switch -> load_new_session
+  const freshLogin = authCtxMod.evaluateAuthStateChange({
+    event: 'SIGNED_IN',
+    prevSession: null,
+    nextSession: sessionA1,
+    loadedUserId: null,
+    hasLoadedWorkspace: true,
+    initialBootComplete: true,
+  });
+  assert.equal(freshLogin.decision, 'load_new_session');
+  assert.equal(freshLogin.userChanged, true);
+
+  const accountSwitch = authCtxMod.evaluateAuthStateChange({
+    event: 'SIGNED_IN',
+    prevSession: sessionA1,
+    nextSession: sessionB1,
+    loadedUserId: 'user-111',
+    hasLoadedWorkspace: true,
+    initialBootComplete: true,
+  });
+  assert.equal(accountSwitch.decision, 'load_new_session');
+  assert.equal(accountSwitch.nextUserId, 'user-222');
+
+  // 5. Real sign-out -> clear_signed_out
+  const signedOut = authCtxMod.evaluateAuthStateChange({
+    event: 'SIGNED_OUT',
+    prevSession: sessionA1,
+    nextSession: null,
+    loadedUserId: 'user-111',
+    hasLoadedWorkspace: true,
+    initialBootComplete: true,
+  });
+  assert.equal(signedOut.decision, 'clear_signed_out');
+});

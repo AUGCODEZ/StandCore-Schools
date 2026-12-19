@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { Session, User } from '@supabase/supabase-js';
+import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { buildPermissionContext, type PermissionContext } from '../config/permissions';
 import {
   checkSupabaseConnection,
@@ -140,6 +140,110 @@ function resolveAuthStatus(
   return 'authenticated';
 }
 
+export type AuthStateChangeDecision =
+  | 'ignore'
+  | 'silent_session_update'
+  | 'clear_signed_out'
+  | 'load_new_session';
+
+export interface AuthStateChangeEvaluation {
+  decision: AuthStateChangeDecision;
+  userChanged: boolean;
+  tokenChanged: boolean;
+  nextUserId: string | null;
+}
+
+/**
+ * Classifies Supabase `onAuthStateChange` events so background focus recovery
+ * (`SIGNED_IN` / `TOKEN_REFRESHED` for the already-loaded user) updates session
+ * silently without triggering full-page loading screens or unmounting the router.
+ */
+export function evaluateAuthStateChange(params: {
+  event: AuthChangeEvent;
+  prevSession: Session | null;
+  nextSession: Session | null;
+  loadedUserId: string | null;
+  hasLoadedWorkspace: boolean;
+  initialBootComplete?: boolean;
+}): AuthStateChangeEvaluation {
+  const {
+    event,
+    prevSession,
+    nextSession,
+    loadedUserId,
+    hasLoadedWorkspace,
+    initialBootComplete = true,
+  } = params;
+  const prevUserId = prevSession?.user?.id ?? null;
+  const nextUserId = nextSession?.user?.id ?? null;
+  const prevAccessToken = prevSession?.access_token ?? null;
+  const nextAccessToken = nextSession?.access_token ?? null;
+
+  const userChanged = prevUserId !== nextUserId;
+  const tokenChanged = prevAccessToken !== nextAccessToken;
+
+  if (event === 'SIGNED_OUT' || (!nextSession && prevSession !== null)) {
+    return {
+      decision: 'clear_signed_out',
+      userChanged,
+      tokenChanged,
+      nextUserId: null,
+    };
+  }
+
+  if (!nextSession) {
+    return {
+      decision: 'ignore',
+      userChanged: false,
+      tokenChanged: false,
+      nextUserId: null,
+    };
+  }
+
+  if (event === 'INITIAL_SESSION' && !initialBootComplete) {
+    return {
+      decision: 'ignore',
+      userChanged: false,
+      tokenChanged: false,
+      nextUserId,
+    };
+  }
+
+  const isSameLoadedUser =
+    hasLoadedWorkspace && loadedUserId !== null && loadedUserId === nextUserId;
+
+  if (
+    event === 'TOKEN_REFRESHED' ||
+    ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && isSameLoadedUser)
+  ) {
+    return {
+      decision: userChanged || tokenChanged ? 'silent_session_update' : 'ignore',
+      userChanged,
+      tokenChanged,
+      nextUserId,
+    };
+  }
+
+  if ((event === 'USER_UPDATED' || event === 'PASSWORD_RECOVERY') && isSameLoadedUser) {
+    return {
+      decision:
+        event === 'USER_UPDATED' || userChanged || tokenChanged
+          ? 'silent_session_update'
+          : 'ignore',
+      userChanged: event === 'USER_UPDATED' ? true : userChanged,
+      tokenChanged,
+      nextUserId,
+    };
+  }
+
+  return {
+    decision: 'load_new_session',
+    userChanged,
+    tokenChanged,
+    nextUserId,
+  };
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -160,6 +264,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const manualSignOutRef = useRef<boolean>(false);
   const hadActiveSessionRef = useRef<boolean>(false);
+  const sessionRef = useRef<Session | null>(null);
+  const loadedUserIdRef = useRef<string | null>(null);
+  const hasLoadedWorkspaceRef = useRef<boolean>(false);
+  const initialBootCompleteRef = useRef<boolean>(false);
+  const loadSeqRef = useRef<number>(0);
 
   const recheckSupabase = useCallback(async () => {
     setSupabaseState('checking');
@@ -244,51 +353,102 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
+      initialBootCompleteRef.current = true;
       setIsLoading(false);
       return;
     }
 
     let isMounted = true;
+    initialBootCompleteRef.current = false;
+    const bootSeq = ++loadSeqRef.current;
 
     void getCurrentSession().then(async (result) => {
-      if (!isMounted) return;
+      if (!isMounted || bootSeq !== loadSeqRef.current) return;
       const initialSession = result.error ? null : result.data;
+      const initialUserId = initialSession?.user?.id ?? null;
+      sessionRef.current = initialSession;
       setSession(initialSession);
       setUser(initialSession?.user ?? null);
       hadActiveSessionRef.current = Boolean(initialSession);
       await loadWorkspaceData(initialSession);
-      if (isMounted) {
-        setIsLoading(false);
-      }
+      if (!isMounted || bootSeq !== loadSeqRef.current) return;
+      loadedUserIdRef.current = initialUserId;
+      hasLoadedWorkspaceRef.current = true;
+      initialBootCompleteRef.current = true;
+      setIsLoading(false);
     });
 
     const unsubscribe = listenToAuthChanges((event, nextSession) => {
       if (!isMounted) return;
 
+      const evaluation = evaluateAuthStateChange({
+        event,
+        prevSession: sessionRef.current,
+        nextSession,
+        loadedUserId: loadedUserIdRef.current,
+        hasLoadedWorkspace: hasLoadedWorkspaceRef.current,
+        initialBootComplete: initialBootCompleteRef.current,
+      });
+
       if (event === 'PASSWORD_RECOVERY') {
         setIsRecoveryMode(true);
       }
 
-      if (event === 'SIGNED_OUT') {
+      if (evaluation.decision === 'ignore') {
+        return;
+      }
+
+      if (evaluation.decision === 'clear_signed_out') {
+        loadSeqRef.current += 1;
         if (hadActiveSessionRef.current && !manualSignOutRef.current) {
           setSessionExpired(true);
         }
         manualSignOutRef.current = false;
         hadActiveSessionRef.current = false;
+        sessionRef.current = null;
+        loadedUserIdRef.current = null;
+        hasLoadedWorkspaceRef.current = false;
+        initialBootCompleteRef.current = true;
         setIsRecoveryMode(false);
-      } else if (nextSession) {
+        setSession(null);
+        setUser(null);
+        clearWorkspaceState();
+        setIsLoading(false);
+        return;
+      }
+
+      if (nextSession) {
         hadActiveSessionRef.current = true;
         setSessionExpired(false);
       }
 
-      setSession(nextSession);
-      setUser(nextSession?.user ?? null);
+      if (evaluation.decision === 'silent_session_update') {
+        sessionRef.current = nextSession;
+        if (evaluation.userChanged || evaluation.tokenChanged) {
+          setSession(nextSession);
+        }
+        if (evaluation.userChanged) {
+          setUser(nextSession?.user ?? null);
+        }
+        return;
+      }
+
+      const seq = ++loadSeqRef.current;
+      sessionRef.current = nextSession;
+      if (evaluation.userChanged || evaluation.tokenChanged) {
+        setSession(nextSession);
+      }
+      if (evaluation.userChanged) {
+        setUser(nextSession?.user ?? null);
+      }
 
       setIsLoading(true);
       void loadWorkspaceData(nextSession).finally(() => {
-        if (isMounted) {
-          setIsLoading(false);
-        }
+        if (!isMounted || seq !== loadSeqRef.current) return;
+        loadedUserIdRef.current = evaluation.nextUserId;
+        hasLoadedWorkspaceRef.current = true;
+        initialBootCompleteRef.current = true;
+        setIsLoading(false);
       });
     });
 
@@ -296,7 +456,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isMounted = false;
       unsubscribe();
     };
-  }, [loadWorkspaceData]);
+  }, [clearWorkspaceState, loadWorkspaceData]);
 
   const signIn = useCallback(
     async (credentials: SignInCredentials): Promise<{ error: string | null }> => {
@@ -353,6 +513,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     manualSignOutRef.current = true;
+    hadActiveSessionRef.current = false;
+    loadSeqRef.current += 1;
+    sessionRef.current = null;
+    loadedUserIdRef.current = null;
+    hasLoadedWorkspaceRef.current = false;
     await signOutService();
     setSession(null);
     setUser(null);
@@ -362,16 +527,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearWorkspaceState]);
 
   const refreshSession = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setIsLoading(true);
     const result = await refreshSupabaseSession();
     const nextSession = result.error ? null : result.data;
     if (!nextSession && hadActiveSessionRef.current) {
       setSessionExpired(true);
     }
+    sessionRef.current = nextSession;
     setSession(nextSession);
     setUser(nextSession?.user ?? null);
     await loadWorkspaceData(nextSession);
-    setIsLoading(false);
+    if (seq === loadSeqRef.current) {
+      loadedUserIdRef.current = nextSession?.user?.id ?? null;
+      hasLoadedWorkspaceRef.current = Boolean(nextSession);
+      setIsLoading(false);
+    }
   }, [loadWorkspaceData]);
 
   const reloadProfile = useCallback(async () => {
