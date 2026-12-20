@@ -33,6 +33,7 @@ import {
   BASE_TRANSITION,
   drawerVariants,
   FAST_TRANSITION,
+  INDICATOR_SPRING,
   modalBackdropVariants,
 } from '../../lib/motion';
 import type { NavRouteId } from '../../types/dashboard';
@@ -244,7 +245,7 @@ export function Sidebar({
                 {isActive && (
                   <motion.span
                     layoutId={`sidebar-active-${indicatorGroup}`}
-                    transition={FAST_TRANSITION}
+                    transition={INDICATOR_SPRING}
                     aria-hidden="true"
                     className="absolute inset-0 rounded-md border border-zinc-200 bg-zinc-100/90 dark:border-[#27272A] dark:bg-[#18181B]"
                   >

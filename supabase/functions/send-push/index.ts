@@ -12,15 +12,27 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
+type EventType = 'notice_created' | 'case_updated' | 'comment_added' | 'custom';
+
+interface PushAction {
+  action: string;
+  title: string;
+}
+
 interface SendPushRequestPayload {
   user_id?: string;
   title?: string;
   body?: string;
   url?: string;
   tag?: string;
+  event_type?: EventType;
+  urgent?: boolean;
+  actions?: PushAction[];
   type?: string;
   table?: string;
+  schema?: string;
   record?: Record<string, unknown>;
+  old_record?: Record<string, unknown> | null;
 }
 
 function jsonResponse(body: Record<string, unknown>, status: number): Response {
@@ -39,68 +51,267 @@ function sanitizeInternalUrl(rawUrl: unknown): string {
   return trimmed.slice(0, 200);
 }
 
-function extractDispatchInput(payload: SendPushRequestPayload): {
-  userId: string;
+function isQuietHoursIST(): boolean {
+  const now = new Date();
+  const istTime = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+  const minutes = istTime.getHours() * 60 + istTime.getMinutes();
+  // 9:30 PM (1290) to 7:00 AM (420)
+  return minutes >= 1290 || minutes < 420;
+}
+
+function resolveEventTypeFromPayload(payload: SendPushRequestPayload): EventType {
+  const webhookType = typeof payload.type === 'string' ? payload.type.toUpperCase() : '';
+  const tableName = typeof payload.table === 'string' ? payload.table : '';
+
+  if (tableName === 'announcements' && webhookType === 'INSERT') {
+    return 'notice_created';
+  }
+  if (tableName === 'grievances' && webhookType === 'UPDATE') {
+    return 'case_updated';
+  }
+  if (tableName === 'community_replies' && webhookType === 'INSERT') {
+    return 'comment_added';
+  }
+
+  return payload.event_type ?? 'custom';
+}
+
+function buildTemplate(
+  eventType: EventType,
+  data: Record<string, unknown>,
+  fallbackTag: string,
+): {
   title: string;
   body: string;
   url: string;
   tag: string;
-} | null {
-  // Support Supabase Database Webhook envelopes (`{ type, table, record }`)
-  if (payload.record && typeof payload.record === 'object') {
-    const rec = payload.record;
-    const candidateUserId =
-      typeof rec.user_id === 'string'
-        ? rec.user_id
-        : typeof rec.recipient_id === 'string'
-          ? rec.recipient_id
-          : typeof rec.author_id === 'string'
-            ? rec.author_id
+  actions: PushAction[];
+} {
+  const id = typeof data.id === 'string' || typeof data.id === 'number' ? String(data.id) : '';
+
+  switch (eventType) {
+    case 'notice_created': {
+      const category = typeof data.category === 'string' ? data.category.trim() : '';
+      const noticeTitle =
+        typeof data.title === 'string' && data.title.trim()
+          ? data.title.trim()
+          : 'A new bulletin has been posted on StandCore Schools.';
+
+      return {
+        title: category ? `New ${category} Notice` : 'New School Notice',
+        body: noticeTitle.slice(0, 240),
+        url: sanitizeInternalUrl('/announcements'),
+        tag: `notice-${id || 'latest'}`,
+        actions: [
+          { action: 'open', title: 'View Notice' },
+          { action: 'dismiss', title: 'Dismiss' },
+        ],
+      };
+    }
+
+    case 'case_updated': {
+      const status = typeof data.status === 'string' ? data.status.trim() : '';
+      const caseTitle =
+        typeof data.title === 'string' && data.title.trim()
+          ? data.title.trim()
+          : 'Your submission';
+
+      return {
+        title: 'Case Status Updated',
+        body: (status
+          ? `${caseTitle} is now marked as ${status}.`
+          : 'There is an update on your submitted case.'
+        ).slice(0, 240),
+        url: sanitizeInternalUrl('/grievances'),
+        tag: `case-${id || 'update'}`,
+        actions: [
+          { action: 'open', title: 'View Update' },
+          { action: 'dismiss', title: 'Dismiss' },
+        ],
+      };
+    }
+
+    case 'comment_added': {
+      const threadId =
+        typeof data.thread_id === 'string' || typeof data.thread_id === 'number'
+          ? String(data.thread_id)
+          : typeof data.post_id === 'string' || typeof data.post_id === 'number'
+            ? String(data.post_id)
             : '';
+      const preview =
+        typeof data.preview === 'string' && data.preview.trim()
+          ? data.preview.trim()
+          : typeof data.body === 'string' && data.body.trim()
+            ? data.body.trim()
+            : 'Someone replied to your post on StandCore Schools.';
 
-    if (!candidateUserId.trim()) return null;
+      return {
+        title: 'New Reply',
+        body: preview.slice(0, 240),
+        url: sanitizeInternalUrl('/community'),
+        tag: `reply-${threadId || 'thread'}`,
+        actions: [
+          { action: 'open', title: 'Open Thread' },
+          { action: 'dismiss', title: 'Dismiss' },
+        ],
+      };
+    }
 
-    const rawTitle =
-      typeof rec.title === 'string' && rec.title.trim()
-        ? rec.title.trim()
-        : 'StandCore Schools Update';
-    const rawBody =
-      typeof rec.body === 'string' && rec.body.trim()
-        ? rec.body.trim()
-        : typeof rec.message === 'string' && rec.message.trim()
-          ? rec.message.trim()
-          : 'Open StandCore Schools to view the latest update.';
+    default: {
+      const rawTitle =
+        typeof data.title === 'string' && data.title.trim()
+          ? data.title.trim()
+          : 'StandCore Schools Update';
+      const rawBody =
+        typeof data.body === 'string' && data.body.trim()
+          ? data.body.trim()
+          : typeof data.message === 'string' && data.message.trim()
+            ? data.message.trim()
+            : 'Open StandCore Schools to view the latest update.';
 
-    return {
-      userId: candidateUserId.trim(),
-      title: rawTitle.slice(0, 120),
-      body: rawBody.slice(0, 240),
-      url: sanitizeInternalUrl(rec.url),
-      tag:
-        typeof payload.table === 'string' && payload.table.trim()
-          ? `standcore-${payload.table.trim()}`
-          : 'standcore-alert',
-    };
+      return {
+        title: rawTitle.slice(0, 120),
+        body: rawBody.slice(0, 240),
+        url: sanitizeInternalUrl(data.url),
+        tag: fallbackTag,
+        actions: Array.isArray(data.actions)
+          ? (data.actions as PushAction[])
+          : [{ action: 'open', title: 'Open App' }],
+      };
+    }
+  }
+}
+
+function buildMessagePayload(payload: SendPushRequestPayload): {
+  title: string;
+  body: string;
+  url: string;
+  tag: string;
+  actions: PushAction[];
+} | null {
+  if (payload.record && typeof payload.record === 'object') {
+    const fallbackTag =
+      typeof payload.table === 'string' && payload.table.trim()
+        ? `standcore-${payload.table.trim()}`
+        : 'standcore-alert';
+
+    const eventType = resolveEventTypeFromPayload(payload);
+    return buildTemplate(eventType, payload.record, fallbackTag);
   }
 
-  const userId = typeof payload.user_id === 'string' ? payload.user_id.trim() : '';
   const title = typeof payload.title === 'string' ? payload.title.trim() : '';
   const body = typeof payload.body === 'string' ? payload.body.trim() : '';
 
-  if (!userId || !title || !body) {
+  if (!title || !body) {
     return null;
   }
 
-  return {
-    userId,
-    title: title.slice(0, 120),
-    body: body.slice(0, 240),
-    url: sanitizeInternalUrl(payload.url),
-    tag:
-      typeof payload.tag === 'string' && payload.tag.trim()
-        ? payload.tag.trim().slice(0, 64)
-        : 'standcore-alert',
-  };
+  const fallbackTag =
+    typeof payload.tag === 'string' && payload.tag.trim()
+      ? payload.tag.trim().slice(0, 64)
+      : 'standcore-alert';
+
+  return buildTemplate(
+    payload.event_type ?? 'custom',
+    {
+      title,
+      body,
+      url: payload.url,
+      actions: payload.actions,
+    },
+    fallbackTag,
+  );
+}
+
+async function resolveTargetUserIds(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  adminClient: any,
+  payload: SendPushRequestPayload,
+): Promise<{ userIds: string[]; skipReason?: string }> {
+  const webhookType = typeof payload.type === 'string' ? payload.type.toUpperCase() : '';
+  const tableName = typeof payload.table === 'string' ? payload.table : '';
+  const rec = payload.record && typeof payload.record === 'object' ? payload.record : null;
+
+  if (tableName === 'announcements' && webhookType === 'INSERT' && rec) {
+    const schoolId = typeof rec.school_id === 'string' ? rec.school_id.trim() : '';
+    if (!schoolId) {
+      return { userIds: [], skipReason: 'missing_school_id' };
+    }
+
+    const authorId = typeof rec.author_id === 'string' ? rec.author_id.trim() : '';
+    const { data: schoolUsers, error } = await adminClient
+      .from('profiles')
+      .select('id')
+      .eq('school_id', schoolId)
+      .eq('account_status', 'active');
+
+    if (error) {
+      throw new Error(`Failed to resolve announcement recipients: ${error.message}`);
+    }
+
+    const userIds = ((schoolUsers ?? []) as Array<{ id: string }>)
+      .map((row) => row.id)
+      .filter((id) => Boolean(id) && id !== authorId);
+
+    return { userIds };
+  }
+
+  if (tableName === 'community_replies' && webhookType === 'INSERT' && rec) {
+    const threadId = typeof rec.thread_id === 'string' ? rec.thread_id.trim() : '';
+    if (!threadId) {
+      return { userIds: [], skipReason: 'missing_thread_id' };
+    }
+
+    const replyAuthorId = typeof rec.author_id === 'string' ? rec.author_id.trim() : '';
+    const { data: parentThread, error } = await adminClient
+      .from('community_threads')
+      .select('author_id')
+      .eq('id', threadId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(`Failed to resolve parent thread author: ${error.message}`);
+    }
+
+    const parentAuthorId =
+      parentThread && typeof parentThread.author_id === 'string'
+        ? parentThread.author_id.trim()
+        : '';
+
+    if (!parentAuthorId || parentAuthorId === replyAuthorId) {
+      return { userIds: [], skipReason: 'no_recipient_or_self_reply' };
+    }
+
+    return { userIds: [parentAuthorId] };
+  }
+
+  if (tableName === 'grievances' && webhookType === 'UPDATE' && rec) {
+    const oldStatus =
+      payload.old_record && typeof payload.old_record === 'object'
+        ? payload.old_record.status
+        : undefined;
+    if (oldStatus === rec.status) {
+      return { userIds: [], skipReason: 'status_unchanged' };
+    }
+
+    const reporterId = typeof rec.reporter_id === 'string' ? rec.reporter_id.trim() : '';
+    if (!reporterId) {
+      return { userIds: [], skipReason: 'anonymous_reporter' };
+    }
+
+    return { userIds: [reporterId] };
+  }
+
+  const explicitUserId =
+    typeof payload.user_id === 'string' && payload.user_id.trim()
+      ? payload.user_id.trim()
+      : rec && typeof rec.user_id === 'string' && rec.user_id.trim()
+        ? rec.user_id.trim()
+        : rec && typeof rec.recipient_id === 'string' && rec.recipient_id.trim()
+          ? rec.recipient_id.trim()
+          : '';
+
+  return { userIds: explicitUserId ? [explicitUserId] : [] };
 }
 
 Deno.serve(async (req: Request) => {
@@ -150,10 +361,14 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Invalid JSON request body.' }, 400);
   }
 
-  const dispatchInput = extractDispatchInput(parsedBody);
-  if (!dispatchInput) {
+  if (!parsedBody.urgent && isQuietHoursIST()) {
+    return jsonResponse({ skipped: true, reason: 'quiet_hours' }, 200);
+  }
+
+  const messagePayload = buildMessagePayload(parsedBody);
+  if (!messagePayload) {
     return jsonResponse(
-      { error: 'Missing required push fields (user_id, title, body).' },
+      { error: 'Missing required push fields (title, body, or valid record payload).' },
       400,
     );
   }
@@ -162,10 +377,29 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  let targetUserIds: string[] = [];
+  let skipReason: string | undefined;
+  try {
+    const resolved = await resolveTargetUserIds(adminClient, parsedBody);
+    targetUserIds = resolved.userIds;
+    skipReason = resolved.skipReason;
+  } catch (resolveErr) {
+    const detail = resolveErr instanceof Error ? resolveErr.message : 'Failed to resolve recipients';
+    return jsonResponse({ error: detail }, 500);
+  }
+
+  if (targetUserIds.length === 0) {
+    return jsonResponse({ sent: 0, skipped: true, ...(skipReason ? { reason: skipReason } : {}) }, 200);
+  }
+
+  const dispatchInput = {
+    ...messagePayload,
+  };
+
   const { data: subscriptions, error: queryError } = await adminClient
     .from('push_subscriptions')
     .select('id, endpoint, p256dh, auth')
-    .eq('user_id', dispatchInput.userId);
+    .in('user_id', targetUserIds);
 
   if (queryError) {
     return jsonResponse({ error: 'Failed to load user push subscriptions.' }, 500);
@@ -182,6 +416,7 @@ Deno.serve(async (req: Request) => {
     body: dispatchInput.body,
     url: dispatchInput.url,
     tag: dispatchInput.tag,
+    actions: dispatchInput.actions,
   });
 
   let sentCount = 0;

@@ -19,8 +19,9 @@ export function Card({
       whileHover={interactive ? { y: -1 } : undefined}
       transition={FAST_TRANSITION}
       className={cn(
-        'rounded-md border border-zinc-200 bg-white p-4 transition-[background-color,border-color] duration-150 dark:border-[#27272A] dark:bg-[#111113]',
-        interactive && 'hover:border-zinc-300 dark:hover:border-zinc-700',
+        'rounded-md border border-zinc-200 bg-white p-4 transition-[background-color,border-color,box-shadow] duration-150 dark:border-[#27272A] dark:bg-[#111113]',
+        interactive &&
+          'hover:border-emerald-500/40 hover:shadow-[0_0_20px_-6px_rgba(16,185,129,0.16)] dark:hover:border-emerald-500/35 dark:hover:shadow-[0_0_22px_-6px_rgba(16,185,129,0.2)]',
         className,
       )}
       {...props}

@@ -3040,7 +3040,7 @@ test('Web Push client helper, Service Worker, migration 0017 RLS, send-push scaf
   assert.equal(mig0017Sql.includes('auth.uid() = user_id'), true);
   assert.equal(mig0017Sql.includes('endpoint text NOT NULL UNIQUE'), true);
 
-  // 5. send-push Edge Function scaffold invariants
+  // 5. send-push Edge Function webhook & delivery invariants
   const sendPushSrc = fs.readFileSync(
     path.resolve(process.cwd(), 'supabase/functions/send-push/index.ts'),
     'utf8',
@@ -3049,6 +3049,16 @@ test('Web Push client helper, Service Worker, migration 0017 RLS, send-push scaf
   assert.equal(sendPushSrc.includes('VAPID_PRIVATE_KEY'), true);
   assert.equal(sendPushSrc.includes('statusCode === 404 || statusCode === 410'), true);
   assert.equal(sendPushSrc.includes('webpush.sendNotification'), true);
+  assert.equal(sendPushSrc.includes("tableName === 'announcements' && webhookType === 'INSERT'"), true);
+  assert.equal(sendPushSrc.includes("tableName === 'grievances' && webhookType === 'UPDATE'"), true);
+  assert.equal(sendPushSrc.includes("tableName === 'community_replies' && webhookType === 'INSERT'"), true);
+  assert.equal(sendPushSrc.includes(".in('user_id', targetUserIds)"), true);
+  assert.equal(sendPushSrc.includes('sent: 0, skipped: true'), true);
+  assert.equal(sendPushSrc.includes("sanitizeInternalUrl('/announcements')"), true);
+  assert.equal(sendPushSrc.includes("sanitizeInternalUrl('/grievances')"), true);
+  assert.equal(sendPushSrc.includes("sanitizeInternalUrl('/community')"), true);
+  assert.equal(sendPushSrc.includes("'/notices'"), false);
+  assert.equal(sendPushSrc.includes("'/feed'"), false);
 
   // 6. SettingsPage SSR renders Enable Push Alerts toggle cleanly
   const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');

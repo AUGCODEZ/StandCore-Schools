@@ -7,6 +7,7 @@ self.addEventListener('push', (event) => {
     body: 'You have a new campus notification.',
     url: '/dashboard',
     tag: 'standcore-alert',
+    actions: [],
   };
 
   if (event.data) {
@@ -30,6 +31,7 @@ self.addEventListener('push', (event) => {
             typeof parsed.tag === 'string' && parsed.tag.trim()
               ? parsed.tag.trim()
               : payload.tag,
+          actions: Array.isArray(parsed.actions) ? parsed.actions : [],
         };
       }
     } catch {
@@ -46,6 +48,8 @@ self.addEventListener('push', (event) => {
     badge: '/icons/icon-192.png',
     data: { url: payload.url },
     tag: payload.tag,
+    renotify: true,
+    actions: payload.actions,
   };
 
   event.waitUntil(self.registration.showNotification(payload.title, options));
@@ -53,6 +57,10 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+
+  if (event.action === 'dismiss') {
+    return;
+  }
 
   const rawUrl =
     event.notification &&

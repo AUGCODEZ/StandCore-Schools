@@ -39,19 +39,27 @@ export function MiniBarChart({ items, emptyCaption }: MiniBarChartProps) {
                   {item.label}
                 </span>
                 <span className="font-mono text-xs font-medium tabular-nums text-zinc-900 dark:text-[#FAFAFA]">
-                  {total === 0 ? '0' : <AnimatedNumber value={item.value} />}
+                  {total === 0 ? (
+                    '0'
+                  ) : (
+                    <AnimatedNumber
+                      value={item.value}
+                      animationKey={`bar:${item.label}`}
+                    />
+                  )}
                 </span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-sm bg-zinc-100 dark:bg-zinc-900">
                 <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${widthPercent}%` }}
+                  style={{ width: `${widthPercent}%` }}
+                  initial={{ scaleX: 0, opacity: 0.65 }}
+                  animate={{ scaleX: 1, opacity: 1 }}
                   transition={{
-                    duration: 0.45,
-                    delay: index * 0.05,
+                    duration: 0.4,
+                    delay: Math.min(index * 0.04, 0.16),
                     ease: MOTION_EASE,
                   }}
-                  className={cn('h-full rounded-sm', TONE_CLASSES[tone])}
+                  className={cn('h-full origin-left rounded-sm', TONE_CLASSES[tone])}
                 />
               </div>
             </div>

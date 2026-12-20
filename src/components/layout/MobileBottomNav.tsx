@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { motion } from 'framer-motion';
 import {
   Bot,
   Building2,
@@ -13,6 +14,7 @@ import {
 import { canAccessRoute } from '../../config/permissions';
 import { useWorkspaceIdentity } from '../../hooks/useWorkspaceIdentity';
 import { cn } from '../../lib/cn';
+import { INDICATOR_SPRING } from '../../lib/motion';
 import type { NavRouteId } from '../../types/dashboard';
 
 let pendingNewPostIntent = false;
@@ -162,29 +164,43 @@ export function MobileBottomNav({
           const isActive = !item.isAction && activeRoute === item.targetRoute;
           const Icon = item.Icon;
           return (
-            <button
+            <motion.button
               key={item.id}
               type="button"
+              whileTap={{ scale: 0.96 }}
               onClick={() => handlePress(item)}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'flex min-h-11 min-w-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500',
+                'relative flex min-h-11 min-w-11 cursor-pointer flex-col items-center justify-center rounded-lg px-1 py-1.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500',
                 item.isAction
                   ? 'text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400'
                   : isActive
-                    ? 'bg-zinc-100 text-zinc-900 dark:bg-[#18181B] dark:text-[#FAFAFA]'
+                    ? 'text-zinc-900 dark:text-[#FAFAFA]'
                     : 'text-zinc-500 hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]',
               )}
             >
-              <Icon
-                className={cn(
-                  'h-[18px] w-[18px] shrink-0',
-                  isActive && 'text-emerald-600 dark:text-emerald-400',
-                )}
-                aria-hidden="true"
-              />
-              <span className="truncate">{item.label}</span>
-            </button>
+              {isActive && (
+                <motion.span
+                  layoutId="mobile-bottom-nav-active"
+                  transition={INDICATOR_SPRING}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-lg bg-zinc-100 dark:bg-[#18181B]"
+                >
+                  <span className="absolute top-0 right-3 left-3 h-0.5 rounded-b bg-emerald-500" />
+                </motion.span>
+              )}
+
+              <span className="relative z-10 flex flex-col items-center justify-center gap-0.5">
+                <Icon
+                  className={cn(
+                    'h-[18px] w-[18px] shrink-0',
+                    isActive && 'text-emerald-600 dark:text-emerald-400',
+                  )}
+                  aria-hidden="true"
+                />
+                <span className="truncate">{item.label}</span>
+              </span>
+            </motion.button>
           );
         })}
       </div>

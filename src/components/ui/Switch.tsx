@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { cn } from '../../lib/cn';
-import { FAST_TRANSITION } from '../../lib/motion';
+import { INDICATOR_SPRING } from '../../lib/motion';
 
 interface SwitchProps {
   checked: boolean;
@@ -45,12 +45,10 @@ export function Switch({
         )}
       >
         <motion.span
-          layout
-          transition={FAST_TRANSITION}
-          className={cn(
-            'block h-3.5 w-3.5 rounded-full bg-white',
-            checked ? 'ml-auto' : 'mr-auto',
-          )}
+          initial={false}
+          animate={{ x: checked ? 16 : 0 }}
+          transition={INDICATOR_SPRING}
+          className="block h-3.5 w-3.5 rounded-full bg-white"
         />
       </button>
     </div>

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { MotionConfig, motion } from 'framer-motion';
 import { getRouteIdFromPath, ROUTE_PATHS } from './config/navigation';
 import { canAccessRoute } from './config/permissions';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -382,19 +382,16 @@ function ApplicationRouter() {
   return (
     <Suspense fallback={<SessionLoadingScreen />}>
       <DashboardShell activeRoute={effectiveRoute} onNavigate={navigateWorkspace}>
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={`${effectiveRoute}-${permissions.role}`}
-            variants={pageTransitionVariants}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-          >
-            <Suspense fallback={<RouteSuspenseFallback />}>
-              {renderPage()}
-            </Suspense>
-          </motion.div>
-        </AnimatePresence>
+        <motion.div
+          key={`${effectiveRoute}-${permissions.role}`}
+          variants={pageTransitionVariants}
+          initial="initial"
+          animate="animate"
+        >
+          <Suspense fallback={<RouteSuspenseFallback />}>
+            {renderPage()}
+          </Suspense>
+        </motion.div>
       </DashboardShell>
     </Suspense>
   );

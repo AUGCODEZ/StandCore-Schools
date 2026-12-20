@@ -216,12 +216,10 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
 
       {/* Role-Specific Dashboard Layouts */}
       {activeRole === 'student' && (
-        <motion.div
-          variants={staggerItemVariants}
-          className="grid grid-cols-1 gap-4 lg:grid-cols-12"
-        >
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-7">
-            <div
+            <motion.div
+              variants={staggerItemVariants}
               data-tour-id="tour-dashboard-metrics"
               className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]"
             >
@@ -243,18 +241,23 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                 icon={ShieldAlert}
                 monoValue
               />
-            </div>
-            <AnnouncementsCard
-              onNavigate={onNavigate}
-              notices={summary?.recentAnnouncements}
-            />
-            <UpcomingEventsCard
-              onNavigate={onNavigate}
-              events={summary?.upcomingEvents}
-            />
+            </motion.div>
+            <motion.div variants={staggerItemVariants} className="space-y-4">
+              <AnnouncementsCard
+                onNavigate={onNavigate}
+                notices={summary?.recentAnnouncements}
+              />
+              <UpcomingEventsCard
+                onNavigate={onNavigate}
+                events={summary?.upcomingEvents}
+              />
+            </motion.div>
           </div>
 
-          <div className="space-y-4 lg:col-span-5">
+          <motion.div
+            variants={staggerItemVariants}
+            className="space-y-4 lg:col-span-5"
+          >
             <GrievanceStatusCard onNavigate={onNavigate} variant="student" />
             <CommunityActivityCard
               onNavigate={onNavigate}
@@ -264,13 +267,16 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
             />
             <RelayAiSpotlightCard onNavigate={onNavigate} />
             <RecentActivityCard activities={summary?.recentActivities} />
-          </div>
-        </motion.div>
+          </motion.div>
+        </div>
       )}
 
       {activeRole === 'administrator' && (
-        <motion.div variants={staggerItemVariants} className="space-y-4">
-          <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
+        <>
+          <motion.div
+            variants={staggerItemVariants}
+            className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]"
+          >
             <StatCard
               label="School Code"
               value={school?.school_code ?? '—'}
@@ -299,9 +305,12 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               icon={BarChart3}
               monoValue
             />
-          </div>
+          </motion.div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <motion.div
+            variants={staggerItemVariants}
+            className="grid grid-cols-1 gap-4 lg:grid-cols-12"
+          >
             <div className="space-y-4 lg:col-span-8">
               <GrievanceStatusCard onNavigate={onNavigate} variant="admin" />
               <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white md:grid-cols-2 md:divide-x md:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
@@ -375,13 +384,14 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               <RecentActivityCard activities={summary?.recentActivities} />
               <RelayAiSpotlightCard onNavigate={onNavigate} />
             </div>
-          </div>
-        </motion.div>
+          </motion.div>
+        </>
       )}
 
       {activeRole === 'principal' && (
-        <motion.div variants={staggerItemVariants} className="space-y-4">
-          <div
+        <>
+          <motion.div
+            variants={staggerItemVariants}
             data-tour-id="tour-dashboard-metrics"
             className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]"
           >
@@ -410,9 +420,12 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               icon={ShieldAlert}
               monoValue
             />
-          </div>
+          </motion.div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <motion.div
+            variants={staggerItemVariants}
+            className="grid grid-cols-1 gap-4 lg:grid-cols-12"
+          >
             <div className="space-y-4 lg:col-span-6">
               <GrievanceStatusCard onNavigate={onNavigate} variant="principal" />
               <AnnouncementsCard
@@ -434,13 +447,14 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               />
               <RelayAiSpotlightCard onNavigate={onNavigate} />
             </div>
-          </div>
-        </motion.div>
+          </motion.div>
+        </>
       )}
 
       {activeRole === 'teacher' && (
-        <motion.div variants={staggerItemVariants} className="space-y-4">
-          <div
+        <>
+          <motion.div
+            variants={staggerItemVariants}
             data-tour-id="tour-dashboard-metrics"
             className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]"
           >
@@ -469,9 +483,12 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               icon={BarChart3}
               monoValue
             />
-          </div>
+          </motion.div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <motion.div
+            variants={staggerItemVariants}
+            className="grid grid-cols-1 gap-4 lg:grid-cols-12"
+          >
             <div className="space-y-4 lg:col-span-7">
               <AnnouncementsCard
                 onNavigate={onNavigate}
@@ -492,13 +509,16 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               />
               <RelayAiSpotlightCard onNavigate={onNavigate} />
             </div>
-          </div>
-        </motion.div>
+          </motion.div>
+        </>
       )}
 
       {activeRole === 'counsellor' && (
-        <motion.div variants={staggerItemVariants} className="space-y-4">
-          <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
+        <>
+          <motion.div
+            variants={staggerItemVariants}
+            className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]"
+          >
             <StatCard
               label="Case Queue"
               value={permissions.canAccessGrievances ? 'AUTHORIZED' : 'RESTRICTED'}
@@ -520,9 +540,12 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               icon={Building2}
               monoValue
             />
-          </div>
+          </motion.div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <motion.div
+            variants={staggerItemVariants}
+            className="grid grid-cols-1 gap-4 lg:grid-cols-12"
+          >
             <div className="space-y-4 lg:col-span-7">
               <GrievanceStatusCard onNavigate={onNavigate} variant="counsellor" />
               <RecentActivityCard activities={summary?.recentActivities} />
@@ -534,13 +557,16 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               />
               <RelayAiSpotlightCard onNavigate={onNavigate} />
             </div>
-          </div>
-        </motion.div>
+          </motion.div>
+        </>
       )}
 
       {activeRole === 'super_admin' && (
-        <motion.div variants={staggerItemVariants} className="space-y-4">
-          <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
+        <>
+          <motion.div
+            variants={staggerItemVariants}
+            className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]"
+          >
             <StatCard
               label="Scope"
               value="MULTI-TENANT"
@@ -563,9 +589,12 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               icon={ShieldCheck}
               monoValue
             />
-          </div>
+          </motion.div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <motion.div
+            variants={staggerItemVariants}
+            className="grid grid-cols-1 gap-4 lg:grid-cols-12"
+          >
             <div className="space-y-4 lg:col-span-7">
               <RecentActivityCard activities={summary?.recentActivities} />
             </div>
@@ -580,8 +609,8 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                 </p>
               </div>
             </div>
-          </div>
-        </motion.div>
+          </motion.div>
+        </>
       )}
 
       <WeeklyDigestModal

@@ -243,7 +243,7 @@ export function TopNav({
                 }}
                 placeholder="Search…"
                 aria-label="Search workspace"
-                className="h-8 w-48 rounded-md border border-zinc-200 bg-zinc-50 pl-8 pr-10 text-xs text-zinc-900 placeholder:text-zinc-400 transition-all duration-150 focus:w-64 focus:border-zinc-400 focus:bg-white focus:outline-none dark:border-[#27272A] dark:bg-[#111113] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-zinc-600"
+                className="h-8 w-48 rounded-md border border-zinc-200 bg-zinc-50 pl-8 pr-10 text-xs text-zinc-900 placeholder:text-zinc-400 transition-[width,border-color,background-color] duration-150 focus:w-64 focus:border-zinc-400 focus:bg-white focus:outline-none dark:border-[#27272A] dark:bg-[#111113] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-zinc-600"
               />
               <kbd className="pointer-events-none absolute right-1.5 hidden rounded border border-zinc-200 bg-white px-1 py-0.5 font-mono text-[10px] text-zinc-400 lg:inline dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-500">
                 ⌘K
@@ -316,12 +316,21 @@ export function TopNav({
                 className="relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 lg:h-8 lg:w-8 dark:border-[#27272A] dark:bg-[#111113] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
               >
                 <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-                {unreadNotificationCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 flex h-1.5 w-1.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  </span>
-                )}
+                <AnimatePresence>
+                  {unreadNotificationCount > 0 && (
+                    <motion.span
+                      key={unreadNotificationCount}
+                      initial={{ scale: 0.6, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.6, opacity: 0 }}
+                      transition={FAST_TRANSITION}
+                      className="absolute top-1.5 right-1.5 flex h-1.5 w-1.5"
+                    >
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </motion.button>
             </Tooltip>
 

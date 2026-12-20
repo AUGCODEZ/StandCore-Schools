@@ -8,6 +8,7 @@ interface StatCardProps {
   sublabel: string;
   icon: LucideIcon;
   monoValue?: boolean;
+  animationKey?: string;
   className?: string;
 }
 
@@ -17,6 +18,7 @@ export function StatCard({
   sublabel,
   icon: Icon,
   monoValue = false,
+  animationKey,
   className,
 }: StatCardProps) {
   return (
@@ -43,7 +45,10 @@ export function StatCard({
             monoValue && 'font-mono text-base tabular-nums',
           )}
         >
-          <AnimatedNumber value={value} />
+          <AnimatedNumber
+            value={value}
+            animationKey={animationKey ?? `stat:${label}`}
+          />
         </div>
         <p className="truncate text-xs text-zinc-500 dark:text-[#A1A1AA]">
           {sublabel}

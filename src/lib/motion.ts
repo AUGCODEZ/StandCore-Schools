@@ -17,6 +17,13 @@ export const PAGE_TRANSITION: Transition = {
   ease: MOTION_EASE,
 };
 
+export const INDICATOR_SPRING: Transition = {
+  type: 'spring',
+  stiffness: 420,
+  damping: 36,
+  mass: 0.8,
+};
+
 export const pageTransitionVariants: Variants = {
   initial: { opacity: 0, y: 8 },
   animate: {
@@ -36,8 +43,8 @@ export const staggerContainerVariants: Variants = {
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.045,
-      delayChildren: 0.02,
+      staggerChildren: 0.04,
+      delayChildren: 0,
     },
   },
 };

@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '../../lib/cn';
-import { FAST_TRANSITION } from '../../lib/motion';
+import { INDICATOR_SPRING } from '../../lib/motion';
 
 interface AnimatedTabsProps<T extends string> {
   tabs: readonly T[];
@@ -53,7 +53,7 @@ export function AnimatedTabs<T extends string>({
             {isActive && (
               <motion.span
                 layoutId={`tabs-pill-${layoutGroupId}`}
-                transition={FAST_TRANSITION}
+                transition={INDICATOR_SPRING}
                 aria-hidden="true"
                 className="absolute inset-0 rounded-sm border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#18181B]"
               />
