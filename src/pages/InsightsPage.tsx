@@ -3,7 +3,6 @@ import { BarChart3, FileText, LineChart, RefreshCw, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import {
-  GUEST_READONLY_NOTICE,
   GUEST_SAMPLE_CAMPUS_INSIGHTS,
   GUEST_SAMPLE_SCHOOL,
 } from '../lib/guestDemoData';
@@ -90,10 +89,8 @@ export function InsightsPage() {
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
-            Campus Insights
-          </h2>
-          <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          <h2 className="sc-page-title">Campus Insights</h2>
+          <p className="sc-page-subtitle">
             Real notice reach, survey participation, event RSVPs, and community activity
             for {isGuestMode ? GUEST_SAMPLE_SCHOOL.name : (school?.name ?? 'your school')}.
           </p>
@@ -122,12 +119,6 @@ export function InsightsPage() {
         </div>
       </div>
 
-      {isGuestMode && (
-        <div className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-2 text-xs text-cyan-800 dark:text-cyan-300">
-          Sample campus insights preview &mdash; {GUEST_READONLY_NOTICE}
-        </div>
-      )}
-
       {isPreviewActive ? (
         <Card>
           <EmptyModuleState
@@ -141,7 +132,7 @@ export function InsightsPage() {
         <InsightsCardsSkeleton />
       ) : (
         <>
-          <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
+          <div className="sc-surface grid grid-cols-1 divide-y divide-zinc-200/80 overflow-hidden sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-white/[0.06]">
             <StatCard
               label="Active Students"
               value={String(memberBreakdown.students)}
@@ -166,14 +157,12 @@ export function InsightsPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <div className="overflow-hidden rounded-md border border-zinc-200 bg-white lg:col-span-6 dark:border-[#27272A] dark:bg-[#111113]">
-              <div className="flex items-center gap-2 border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
+            <div className="sc-surface overflow-hidden lg:col-span-6">
+              <div className="flex items-center gap-2 border-b border-zinc-200/80 px-4 py-2.5 dark:border-white/[0.07]">
                 <BarChart3 className="h-3.5 w-3.5 text-zinc-400" />
-                <h3 className="text-xs font-semibold text-zinc-900 dark:text-[#FAFAFA]">
-                  Engagement Breakdown
-                </h3>
+                <h3 className="sc-section-title">Engagement Breakdown</h3>
               </div>
-              <div className="p-3.5">
+              <div className="p-4">
                 <MiniBarChart
                   items={[
                     {
@@ -197,14 +186,12 @@ export function InsightsPage() {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-md border border-zinc-200 bg-white lg:col-span-6 dark:border-[#27272A] dark:bg-[#111113]">
-              <div className="flex items-center gap-2 border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
+            <div className="sc-surface overflow-hidden lg:col-span-6">
+              <div className="flex items-center gap-2 border-b border-zinc-200/80 px-4 py-2.5 dark:border-white/[0.07]">
                 <LineChart className="h-3.5 w-3.5 text-zinc-400" />
-                <h3 className="text-xs font-semibold text-zinc-900 dark:text-[#FAFAFA]">
-                  Campus Highlights
-                </h3>
+                <h3 className="sc-section-title">Campus Highlights</h3>
               </div>
-              <div className="p-3.5">
+              <div className="p-4">
                 {summary && summary.recentActivities.length > 0 ? (
                   <ul className="divide-y divide-zinc-200 text-xs dark:divide-[#27272A]">
                     {summary.recentActivities.map((item) => (

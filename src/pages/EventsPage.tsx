@@ -176,10 +176,8 @@ export function EventsPage() {
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
-            Events
-          </h2>
-          <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          <h2 className="sc-page-title">Events</h2>
+          <p className="sc-page-subtitle">
             School assemblies, term dates, and campus events.
           </p>
         </div>
@@ -202,6 +200,7 @@ export function EventsPage() {
                 setIsModalOpen(true);
               }}
               disabled={!canMutateRealData}
+              title={isGuestMode ? GUEST_READONLY_NOTICE : undefined}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Add Event
@@ -213,15 +212,9 @@ export function EventsPage() {
       {errorMessage && (
         <p
           role="alert"
-          className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+          className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
         >
           {errorMessage}
-        </p>
-      )}
-
-      {isGuestMode && (
-        <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
-          {GUEST_READONLY_NOTICE}
         </p>
       )}
 
@@ -256,7 +249,7 @@ export function EventsPage() {
               {events.map((item) => (
                 <article
                   key={item.id}
-                  className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-zinc-900/80"
+                  className="sc-surface p-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 space-y-1">

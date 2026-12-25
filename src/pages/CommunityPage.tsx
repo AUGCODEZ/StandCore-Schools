@@ -478,10 +478,8 @@ export function CommunityPage() {
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
-            School Community
-          </h2>
-          <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          <h2 className="sc-page-title">School Community</h2>
+          <p className="sc-page-subtitle">
             Campus channels for students, faculty, classes, and clubs.
           </p>
         </div>
@@ -505,7 +503,7 @@ export function CommunityPage() {
                 ? 'Staff-only announcements channel'
                 : canMutateRealData
                   ? `Publish a thread in #${currentChannel?.name ?? 'general'}`
-                  : 'Sign in with a verified school account to post'
+                  : GUEST_READONLY_NOTICE
             }
           >
             <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -513,12 +511,6 @@ export function CommunityPage() {
           </Button>
         </div>
       </div>
-
-      {isGuestMode && (
-        <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
-          {GUEST_READONLY_NOTICE}
-        </p>
-      )}
 
       {errorMessage && (
         <p
@@ -530,10 +522,10 @@ export function CommunityPage() {
       )}
 
       {/* 2-Pane Channel Workspace: Left Sidebar + Responsive 2-Column Card Grid */}
-      <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-zinc-200 bg-white lg:min-h-[580px] lg:grid-cols-12 dark:border-white/10 dark:bg-[#111113]">
+      <div className="sc-surface grid grid-cols-1 overflow-hidden lg:min-h-[580px] lg:grid-cols-12">
         {/* Left Channel Sidebar */}
-        <aside className="flex flex-col border-b border-zinc-200 lg:col-span-3 lg:border-r lg:border-b-0 dark:border-white/10">
-          <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-3 dark:border-white/10">
+        <aside className="flex flex-col border-b border-zinc-200/80 lg:col-span-3 lg:border-r lg:border-b-0 dark:border-white/[0.07]">
+          <div className="flex items-center justify-between border-b border-zinc-200/80 px-3.5 py-3 dark:border-white/[0.07]">
             <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
               Channels
             </span>
@@ -619,7 +611,7 @@ export function CommunityPage() {
                       </div>
 
                       {canModerate && ch.raw && canMutateRealData && (
-                        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                        <div className="sc-hover-actions flex shrink-0 items-center gap-0.5">
                           {idx > 0 && (
                             <button
                               type="button"
@@ -761,12 +753,12 @@ export function CommunityPage() {
                     key={thread.id}
                     onClick={() => setActiveThread(thread)}
                     className={cn(
-                      'flex min-w-0 cursor-pointer flex-col justify-between rounded-xl border p-5 shadow-sm transition-all',
+                      'flex min-w-0 cursor-pointer flex-col justify-between rounded-xl border p-5 shadow-[0_1px_2px_rgba(9,9,11,0.03)] transition-[background-color,border-color,box-shadow] duration-150 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]',
                       thread.is_hidden
                         ? 'border-rose-300/70 bg-rose-50/30 hover:border-rose-400 dark:border-rose-500/30 dark:bg-rose-500/5'
                         : thread.is_pinned
-                          ? 'border-emerald-500/40 bg-emerald-50/15 hover:border-emerald-500/70 dark:border-emerald-500/35 dark:bg-zinc-900/90 dark:hover:border-emerald-500/60'
-                          : 'border-zinc-200 bg-white hover:border-emerald-500/40 dark:border-white/10 dark:bg-zinc-900/80 dark:hover:border-emerald-500/40',
+                          ? 'border-emerald-500/35 bg-emerald-50/15 hover:border-emerald-500/60 dark:border-emerald-500/30 dark:bg-[#111113] dark:hover:border-emerald-500/50'
+                          : 'border-zinc-200/85 bg-white hover:border-emerald-500/35 dark:border-white/[0.08] dark:bg-[#111113] dark:hover:border-emerald-500/35',
                     )}
                   >
                     <div className="min-w-0">
@@ -876,11 +868,12 @@ export function CommunityPage() {
                           type="button"
                           onClick={(e) => void handleSupportClick(e, thread)}
                           disabled={!canMutateRealData || busySupportId === thread.id}
+                          title={!canMutateRealData ? GUEST_READONLY_NOTICE : undefined}
                           className={cn(
-                            'inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors lg:min-h-0',
+                            'inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums transition-colors lg:min-h-0',
                             thread.has_supported
                               ? 'border-emerald-500 bg-emerald-500 text-zinc-950'
-                              : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300',
+                              : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300',
                           )}
                         >
                           <ArrowUp className="h-3 w-3" aria-hidden="true" />
@@ -888,7 +881,7 @@ export function CommunityPage() {
                           <span>{thread.support_count}</span>
                         </button>
 
-                        <span className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 font-mono text-[11px] text-zinc-600 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-400">
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-zinc-200/85 bg-zinc-50 px-2 py-1 font-mono text-[11px] tabular-nums text-zinc-600 dark:border-white/[0.08] dark:bg-[#09090B] dark:text-zinc-400">
                           <MessageSquare className="h-3 w-3" aria-hidden="true" />
                           <span>{thread.reply_count}</span>
                         </span>

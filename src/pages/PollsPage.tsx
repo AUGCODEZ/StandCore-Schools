@@ -174,10 +174,8 @@ export function PollsPage() {
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
-            Polls &amp; Surveys
-          </h2>
-          <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          <h2 className="sc-page-title">Polls &amp; Surveys</h2>
+          <p className="sc-page-subtitle">
             Student feedback polls and school surveys.
           </p>
         </div>
@@ -200,6 +198,7 @@ export function PollsPage() {
                 setIsBuilderOpen(true);
               }}
               disabled={!canMutateRealData}
+              title={isGuestMode ? GUEST_READONLY_NOTICE : undefined}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Create Poll
@@ -218,15 +217,9 @@ export function PollsPage() {
       {errorMessage && (
         <p
           role="alert"
-          className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+          className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
         >
           {errorMessage}
-        </p>
-      )}
-
-      {isGuestMode && (
-        <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
-          {GUEST_READONLY_NOTICE}
         </p>
       )}
 
@@ -252,14 +245,14 @@ export function PollsPage() {
           {polls.map((poll) => (
             <article
               key={poll.id}
-              className="flex min-w-0 flex-col justify-between rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-zinc-900/80"
+              className="sc-surface flex min-w-0 flex-col justify-between p-5"
             >
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge variant={poll.status === 'active' ? 'emerald' : 'neutral'}>
-                    {poll.status.toUpperCase()}
+                    {poll.status === 'active' ? 'Active' : 'Closed'}
                   </Badge>
-                  <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
+                  <span className="font-mono text-[11px] tabular-nums text-zinc-400 dark:text-zinc-500">
                     {poll.total_votes} {poll.total_votes === 1 ? 'vote' : 'votes'}
                   </span>
                 </div>

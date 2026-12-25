@@ -162,10 +162,8 @@ export function SchoolsManagementPage() {
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-base font-semibold tracking-[-0.02em] text-zinc-900 dark:text-[#FAFAFA]">
-            School Directory
-          </h2>
-          <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          <h2 className="sc-page-title">School Directory</h2>
+          <p className="sc-page-subtitle">
             Manage registered campuses, active accounts, and leadership teams.
           </p>
         </div>
@@ -263,8 +261,8 @@ export function SchoolsManagementPage() {
         </p>
       )}
 
-      {/* Multi-Tenant Directory Table */}
-      <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
+      {/* School Directory Table */}
+      <div className="sc-surface overflow-hidden">
         {isPreviewActive ? (
           <div className="p-4">
             <EmptyModuleState

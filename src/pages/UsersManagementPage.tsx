@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { toast } from '../context/ToastContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import {
   GUEST_READONLY_NOTICE,
@@ -371,6 +372,7 @@ export function UsersManagementPage({
         await navigator.clipboard.writeText(value);
       }
       setCopiedInviteKey(key);
+      toast.success(key.startsWith('code-') ? 'Join code copied' : 'Invite link copied');
       setTimeout(() => setCopiedInviteKey(null), 1600);
     } catch {
       setCopiedInviteKey(key);
@@ -382,12 +384,12 @@ export function UsersManagementPage({
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
+          <h2 className="sc-page-title">
             {isPlatformSuperAdmin || activeRole === 'super_admin'
               ? 'Tenant Accounts'
               : 'User Management'}
           </h2>
-          <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          <p className="sc-page-subtitle">
             Manage school staff, student directory, and instant classroom join credentials.
           </p>
         </div>
@@ -398,7 +400,7 @@ export function UsersManagementPage({
               aria-label="Filter by school"
               value={effectiveSchoolId}
               onChange={(e) => setSelectedSchoolId(e.target.value)}
-              className="h-8 rounded-md border border-zinc-200 bg-white px-2.5 text-xs text-zinc-900 focus:border-zinc-400 focus:outline-none dark:border-[#27272A] dark:bg-[#111113] dark:text-[#FAFAFA]"
+              className="sc-input w-auto px-2.5"
             >
               {schoolsList.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -423,18 +425,11 @@ export function UsersManagementPage({
         </div>
       </div>
 
-      {isGuestMode && (
-        <div className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-2 text-xs text-cyan-800 dark:text-cyan-300">
-          Guest Preview &mdash; Sample classroom join passes &amp; school directory. {GUEST_READONLY_NOTICE}
-        </div>
-      )}
-
       <AnimatedTabs
         tabs={USER_TABS}
         activeTab={activeTab}
         onChange={setActiveTab}
         ariaLabel="User management tabs"
-        tabBadges={{ 'Class Join Codes & QR': 'NEW' }}
       />
 
       <AnimatePresence mode="wait">
@@ -598,7 +593,7 @@ export function UsersManagementPage({
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             {/* Creation Form */}
             <Card className="space-y-4 lg:col-span-7">
-              <div className="flex items-start justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-[#27272A]">
+              <div className="flex items-start justify-between gap-2 border-b border-zinc-200/80 pb-3 dark:border-white/[0.07]">
                 <div>
                   <h3 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
                     Generate New Class Join Code
@@ -607,7 +602,7 @@ export function UsersManagementPage({
                     Create a student-only invite code and scannable classroom QR pass in one click.
                   </p>
                 </div>
-                <QrCode className="h-4 w-4 shrink-0 text-cyan-500" aria-hidden="true" />
+                <QrCode className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
               </div>
 
               <form onSubmit={(e) => void handleCreateInvite(e)} className="space-y-3">
@@ -627,7 +622,7 @@ export function UsersManagementPage({
                     value={inviteLabel}
                     onChange={(e) => setInviteLabel(e.target.value)}
                     placeholder="Grade 8-B Computer Science"
-                    className="h-9 w-full rounded-md border border-zinc-200 bg-white px-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-cyan-500 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]"
+                    className="sc-input"
                   />
                 </div>
 
@@ -645,7 +640,7 @@ export function UsersManagementPage({
                       value={inviteGradeLevel}
                       onChange={(e) => setInviteGradeLevel(e.target.value)}
                       placeholder="Grade 8"
-                      className="h-9 w-full rounded-md border border-zinc-200 bg-white px-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-cyan-500 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]"
+                      className="sc-input"
                     />
                   </div>
                   <div className="space-y-1">
@@ -661,7 +656,7 @@ export function UsersManagementPage({
                       value={inviteSection}
                       onChange={(e) => setInviteSection(e.target.value)}
                       placeholder="Section B"
-                      className="h-9 w-full rounded-md border border-zinc-200 bg-white px-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-cyan-500 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]"
+                      className="sc-input"
                     />
                   </div>
                 </div>
@@ -686,7 +681,7 @@ export function UsersManagementPage({
                           Math.min(500, Math.max(1, Number(e.target.value) || 1)),
                         )
                       }
-                      className="h-9 w-full rounded-md border border-zinc-200 bg-white px-3 font-mono text-xs text-zinc-900 focus:border-cyan-500 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]"
+                      className="sc-input font-mono"
                     />
                   </div>
 
@@ -701,7 +696,7 @@ export function UsersManagementPage({
                       id="invite-expiry"
                       value={inviteExpiry}
                       onChange={(e) => setInviteExpiry(e.target.value as InviteExpiryPreset)}
-                      className="h-9 w-full rounded-md border border-zinc-200 bg-white px-2.5 text-xs text-zinc-900 focus:border-cyan-500 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]"
+                      className="sc-input px-2.5"
                     >
                       <option value="24h">24 Hours</option>
                       <option value="7d">7 Days</option>
@@ -718,7 +713,7 @@ export function UsersManagementPage({
                       initial="hidden"
                       animate="visible"
                       exit="exit"
-                      className="overflow-hidden rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                      className="overflow-hidden rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
                     >
                       {inviteError}
                     </motion.p>
@@ -730,7 +725,7 @@ export function UsersManagementPage({
                       initial="hidden"
                       animate="visible"
                       exit="exit"
-                      className="overflow-hidden rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                      className="overflow-hidden rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
                     >
                       {inviteSuccess}
                     </motion.p>
@@ -739,7 +734,7 @@ export function UsersManagementPage({
 
                 <Button
                   type="submit"
-                  className="w-full bg-cyan-500 text-slate-950 hover:bg-cyan-400 dark:bg-cyan-400 dark:text-slate-950 dark:hover:bg-cyan-300"
+                  className="w-full"
                   isLoading={isCreatingInvite}
                   loadingText="Generating Pass…"
                   disabled={!canMutateRealData || isGuestMode}
@@ -783,7 +778,7 @@ export function UsersManagementPage({
                   <div className="text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
                     Claimed Seats
                   </div>
-                  <div className="mt-1 font-mono text-xl font-semibold text-cyan-600 dark:text-cyan-400">
+                  <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
                     {inviteMetrics.claimedSeats}
                   </div>
                 </div>
@@ -916,7 +911,7 @@ export function UsersManagementPage({
                             size="sm"
                             onClick={() => setSelectedInvitePass(invite)}
                           >
-                            <QrCode className="h-3.5 w-3.5 text-cyan-500" aria-hidden="true" />
+                            <QrCode className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
                             View QR Pass
                           </Button>
                           <Button
@@ -1052,7 +1047,7 @@ export function UsersManagementPage({
                                   size="sm"
                                   onClick={() => setSelectedInvitePass(invite)}
                                 >
-                                  <QrCode className="h-3 w-3 text-cyan-500" aria-hidden="true" />
+                                  <QrCode className="h-3 w-3 text-emerald-500" aria-hidden="true" />
                                   View QR Pass
                                 </Button>
                                 <Button

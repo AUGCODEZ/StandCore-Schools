@@ -263,14 +263,12 @@ export function FeedbackPage() {
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
-              Central App Feedback Centre
-            </h2>
+            <h2 className="sc-page-title">Central App Feedback Centre</h2>
             {isPlatformSuperAdmin && (
               <Badge variant="emerald">Platform Super Admin</Badge>
             )}
           </div>
-          <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          <p className="sc-page-subtitle">
             Platform product feedback, feature voting, and StandCore roadmap
             updates. Separate from campus grievances.
           </p>
@@ -291,6 +289,7 @@ export function FeedbackPage() {
             variant="primary"
             size="sm"
             disabled={isGuestMode}
+            title={isGuestMode ? GUEST_READONLY_NOTICE : undefined}
             onClick={() => setIsModalOpen(true)}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -298,12 +297,6 @@ export function FeedbackPage() {
           </Button>
         </div>
       </div>
-
-      {isGuestMode && (
-        <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
-          {GUEST_READONLY_NOTICE}
-        </p>
-      )}
 
       {/* Category Privacy & Platform Boundary Notice */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/85 bg-white px-4 py-2.5 text-xs shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">

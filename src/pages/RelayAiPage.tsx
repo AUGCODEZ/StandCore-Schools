@@ -9,7 +9,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   AtSign,
   BarChart3,
@@ -198,6 +198,7 @@ export function RelayAiPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const promptInputRef = useRef<HTMLInputElement>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   const activeThread =
     threads.find((t) => t.id === activeThreadId) ?? threads[0];
@@ -305,8 +306,10 @@ export function RelayAiPage() {
   ]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [activeThread?.messages.length, isSending]);
+    messagesEndRef.current?.scrollIntoView({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+    });
+  }, [activeThread?.messages.length, isSending, prefersReducedMotion]);
 
   const handleFilesSelected = async (fileList: FileList | File[]) => {
     const incoming = Array.from(fileList);
@@ -759,10 +762,8 @@ export function RelayAiPage() {
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
-            Relay AI
-          </h2>
-          <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          <h2 className="sc-page-title">Relay AI</h2>
+          <p className="sc-page-subtitle">
             Assistant for {roleLabel.toLowerCase()} workflows. Supports images,
             videos, PDFs, and text files.
           </p>
@@ -774,35 +775,29 @@ export function RelayAiPage() {
         </Button>
       </div>
 
-      {isGuestMode && (
-        <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
-          Guest Preview Mode — Sample local responses only. {GUEST_READONLY_NOTICE}
-        </p>
-      )}
-
-      <div className="grid grid-cols-1 overflow-hidden rounded-md border border-zinc-200 bg-white lg:grid-cols-12 dark:border-[#27272A] dark:bg-[#111113]">
+      <div className="sc-surface grid grid-cols-1 overflow-hidden lg:grid-cols-12">
         {/* Sessions Rail */}
-        <div className="border-b border-zinc-200 lg:col-span-4 lg:border-r lg:border-b-0 dark:border-[#27272A]">
-          <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+        <div className="border-b border-zinc-200/80 lg:col-span-4 lg:border-r lg:border-b-0 dark:border-white/[0.07]">
+          <div className="flex items-center justify-between border-b border-zinc-200/80 px-4 py-2.5 dark:border-white/[0.07]">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
               Sessions
             </span>
-            <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
+            <span className="font-mono text-[11px] tabular-nums text-zinc-400 dark:text-zinc-500">
               {threads.length}
             </span>
           </div>
 
-          <ul className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+          <ul className="divide-y divide-zinc-100 dark:divide-white/[0.05]">
             {threads.map((thread) => {
               const isSelected = thread.id === activeThread?.id;
               return (
                 <li
                   key={thread.id}
                   className={cn(
-                    'flex items-center justify-between gap-2 px-3.5 py-2 text-xs transition-colors',
+                    'group flex items-center justify-between gap-2 px-4 py-2 text-xs transition-colors',
                     isSelected
-                      ? 'bg-zinc-100 dark:bg-[#18181B]'
-                      : 'hover:bg-zinc-50 dark:hover:bg-[#18181B]/60',
+                      ? 'bg-zinc-100/90 dark:bg-white/[0.06]'
+                      : 'hover:bg-zinc-50 dark:hover:bg-white/[0.03]',
                   )}
                 >
                   <button
@@ -816,9 +811,9 @@ export function RelayAiPage() {
                     type="button"
                     onClick={() => handleDeleteThread(thread.id)}
                     aria-label="Delete session"
-                    className="cursor-pointer rounded p-1 text-zinc-400 hover:text-rose-500"
+                    className="sc-hover-actions inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center rounded-md p-1 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-500"
                   >
-                    <Trash2 className="h-3 w-3" aria-hidden="true" />
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </li>
               );
@@ -832,45 +827,43 @@ export function RelayAiPage() {
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           className={cn(
-            'relative flex min-h-[460px] flex-col justify-between transition-colors lg:col-span-8',
+            'relative flex min-h-[480px] flex-col justify-between transition-colors lg:col-span-8',
             isDragging && 'bg-emerald-500/5',
           )}
         >
           {isDragging && (
-            <div className="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-md border border-dashed border-emerald-500 bg-white/90 font-mono text-xs text-emerald-600 dark:bg-[#111113]/90 dark:text-emerald-400">
+            <div className="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-xl border border-dashed border-emerald-500 bg-white/90 text-xs font-medium text-emerald-600 backdrop-blur-xs dark:bg-[#111113]/90 dark:text-emerald-400">
               Drop images, videos, PDFs, or files to attach
             </div>
           )}
 
-          <div className="flex items-center border-b border-zinc-200 px-4 py-2.5 dark:border-[#27272A]">
+          <div className="flex items-center justify-between border-b border-zinc-200/80 px-4 py-2.5 dark:border-white/[0.07]">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#FAFAFA]">
-                <Bot className="h-3.5 w-3.5" aria-hidden="true" />
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-200/85 bg-zinc-50 text-zinc-700 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#FAFAFA]">
+                <Bot className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
               </div>
               <div>
-                <div className="text-xs font-semibold text-zinc-900 dark:text-[#FAFAFA]">
-                  Relay AI
-                </div>
-                <p className="font-mono text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
-                  role:{activeRole}
+                <div className="sc-section-title">Relay AI</div>
+                <p className="text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+                  {roleLabel} workspace
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="max-h-[380px] flex-1 space-y-3 overflow-y-auto p-4">
+          <div className="max-h-[400px] flex-1 space-y-3 overflow-y-auto p-4">
             {activeThread && activeThread.messages.length === 0 ? (
               <div className="space-y-2.5">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                   Suggested prompts
                 </div>
-                <div className="divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 dark:divide-[#27272A] dark:border-[#27272A]">
+                <div className="divide-y divide-zinc-200/80 overflow-hidden rounded-xl border border-zinc-200/85 dark:divide-white/[0.06] dark:border-white/[0.08]">
                   {prompts.map((prompt) => (
                     <button
                       key={prompt}
                       type="button"
                       onClick={() => void sendMessage(prompt, [])}
-                      className="block w-full cursor-pointer bg-zinc-50/50 px-3 py-2 text-left text-xs text-zinc-700 transition-colors hover:bg-zinc-100 dark:bg-[#09090B] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
+                      className="block w-full cursor-pointer bg-zinc-50/50 px-3.5 py-2.5 text-left text-xs text-zinc-700 transition-colors hover:bg-zinc-100 dark:bg-[#09090B]/70 dark:text-[#A1A1AA] dark:hover:bg-white/[0.05] dark:hover:text-[#FAFAFA]"
                     >
                       {prompt}
                     </button>
@@ -882,18 +875,25 @@ export function RelayAiPage() {
                 {activeThread?.messages.map((msg, idx) => (
                   <motion.div
                     key={`${idx}-${msg.role}`}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
+                    initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                    animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
                     transition={FAST_TRANSITION}
                     className={cn(
-                      'rounded-md border px-3.5 py-2.5 text-xs leading-relaxed',
+                      'rounded-xl border px-4 py-3 text-xs leading-relaxed',
                       msg.role === 'user'
-                        ? 'ml-8 border-zinc-200 bg-zinc-50 text-zinc-900 dark:border-[#27272A] dark:bg-[#18181B] dark:text-[#FAFAFA]'
-                        : 'mr-8 border-zinc-200 bg-white text-zinc-800 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]',
+                        ? 'ml-6 border-zinc-200/90 bg-zinc-50/90 text-zinc-900 sm:ml-10 dark:border-white/[0.09] dark:bg-[#18181B] dark:text-[#FAFAFA]'
+                        : 'mr-4 border-zinc-200/80 bg-white text-zinc-800 sm:mr-10 dark:border-white/[0.07] dark:bg-[#09090B]/85 dark:text-[#FAFAFA]',
                     )}
                   >
-                    <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                      {msg.role === 'user' ? roleLabel : 'Relay AI'}
+                    <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          'h-1.5 w-1.5 rounded-full',
+                          msg.role === 'assistant' ? 'bg-emerald-500' : 'bg-zinc-400 dark:bg-zinc-600',
+                        )}
+                      />
+                      <span>{msg.role === 'user' ? roleLabel : 'Relay AI'}</span>
                     </div>
 
                     {msg.attachments && msg.attachments.length > 0 && (
@@ -971,8 +971,15 @@ export function RelayAiPage() {
                 ))}
 
                 {isSending && (
-                  <div className="mr-8 rounded-md border border-zinc-200 bg-white px-3.5 py-2.5 font-mono text-xs text-zinc-500 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#A1A1AA]">
-                    Analyzing &amp; generating response...
+                  <div className="mr-6 flex items-center gap-2.5 rounded-xl border border-zinc-200/80 bg-white px-4 py-3 text-xs text-zinc-500 sm:mr-10 dark:border-white/[0.07] dark:bg-[#09090B]/85 dark:text-[#A1A1AA]">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'h-2 w-2 rounded-full bg-emerald-500',
+                        !prefersReducedMotion && 'animate-pulse',
+                      )}
+                    />
+                    <span>Relay AI is composing…</span>
                   </div>
                 )}
                 <div ref={messagesEndRef} />
@@ -980,7 +987,7 @@ export function RelayAiPage() {
             )}
           </div>
 
-          <div className="relative border-t border-zinc-200 p-3 dark:border-[#27272A]">
+          <div className="relative border-t border-zinc-200/80 p-3.5 dark:border-white/[0.07]">
             <AnimatePresence>
               {paletteMode && (
                 <RelayCommandPalette
@@ -1093,7 +1100,7 @@ export function RelayAiPage() {
                   disabled={isGuestMode || isSending}
                   onClick={() => fileInputRef.current?.click()}
                   aria-label="Attach files"
-                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-zinc-200/90 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/[0.09] dark:bg-[#09090B] dark:text-[#A1A1AA] dark:hover:bg-white/[0.06] dark:hover:text-[#FAFAFA]"
                 >
                   <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -1131,7 +1138,7 @@ export function RelayAiPage() {
                     : 'Sign in to chat with Relay AI...'
                 }
                 aria-label="Relay AI prompt input"
-                className="h-8 flex-1 rounded-md border border-zinc-200 bg-white px-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-600"
+                className="sc-input flex-1"
               />
               <Button
                 type="submit"

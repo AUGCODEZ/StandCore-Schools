@@ -92,20 +92,16 @@ export function AcademicYearsPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
-          Academic Years
-        </h2>
-        <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+        <h2 className="sc-page-title">Academic Years</h2>
+        <p className="sc-page-subtitle">
           Configure school terms and the active academic year.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="overflow-hidden rounded-md border border-zinc-200 bg-white lg:col-span-7 dark:border-[#27272A] dark:bg-[#111113]">
-          <div className="border-b border-zinc-200 px-4 py-2.5 dark:border-[#27272A]">
-            <h3 className="text-xs font-semibold text-zinc-900 dark:text-[#FAFAFA]">
-              Configured Years
-            </h3>
+        <div className="sc-surface overflow-hidden lg:col-span-7">
+          <div className="border-b border-zinc-200/80 px-4 py-2.5 dark:border-white/[0.07]">
+            <h3 className="sc-section-title">Configured Years</h3>
           </div>
 
           {isPreviewActive ? (
@@ -134,7 +130,7 @@ export function AcademicYearsPage() {
                   <div>
                     <div className="flex items-center gap-2 font-mono font-medium text-zinc-900 dark:text-[#FAFAFA]">
                       <span>{year.year_name}</span>
-                      {year.is_active && <Badge variant="emerald">ACTIVE</Badge>}
+                      {year.is_active && <Badge variant="emerald">Active</Badge>}
                     </div>
                     <p className="mt-0.5 font-mono text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
                       {year.start_date} &rarr; {year.end_date}
@@ -155,11 +151,9 @@ export function AcademicYearsPage() {
           )}
         </div>
 
-        <div className="overflow-hidden rounded-md border border-zinc-200 bg-white lg:col-span-5 dark:border-[#27272A] dark:bg-[#111113]">
-          <div className="border-b border-zinc-200 px-4 py-2.5 dark:border-[#27272A]">
-            <h3 className="text-xs font-semibold text-zinc-900 dark:text-[#FAFAFA]">
-              New Academic Year
-            </h3>
+        <div className="sc-surface overflow-hidden lg:col-span-5">
+          <div className="border-b border-zinc-200/80 px-4 py-2.5 dark:border-white/[0.07]">
+            <h3 className="sc-section-title">New Academic Year</h3>
           </div>
           <form onSubmit={(e) => void handleCreate(e)} className="space-y-3 p-4">
             <div className="space-y-1">
@@ -172,7 +166,7 @@ export function AcademicYearsPage() {
                 value={yearName}
                 onChange={(e) => setYearName(e.target.value)}
                 placeholder="2026-2027"
-                className="h-8 w-full rounded-md border border-zinc-200 bg-white px-3 font-mono text-xs text-zinc-900 focus:border-zinc-400 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]"
+                className="sc-input font-mono"
               />
             </div>
 
@@ -186,7 +180,7 @@ export function AcademicYearsPage() {
                   required
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="h-8 w-full rounded-md border border-zinc-200 bg-white px-2.5 font-mono text-xs text-zinc-900 focus:border-zinc-400 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]"
+                  className="sc-input font-mono"
                 />
               </div>
               <div className="space-y-1">
@@ -198,7 +192,7 @@ export function AcademicYearsPage() {
                   required
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="h-8 w-full rounded-md border border-zinc-200 bg-white px-2.5 font-mono text-xs text-zinc-900 focus:border-zinc-400 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]"
+                  className="sc-input font-mono"
                 />
               </div>
             </div>

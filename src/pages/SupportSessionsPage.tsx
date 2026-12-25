@@ -172,10 +172,8 @@ export function SupportSessionsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
-            Support Sessions
-          </h2>
-          <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          <h2 className="sc-page-title">Support Sessions</h2>
+          <p className="sc-page-subtitle">
             Student counselling appointments and check-ins.
           </p>
         </div>
@@ -207,12 +205,6 @@ export function SupportSessionsPage() {
           )}
         </div>
       </div>
-
-      {isGuestMode && (
-        <div className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-2 text-xs text-cyan-800 dark:text-cyan-300">
-          Sample support sessions preview &mdash; {GUEST_READONLY_NOTICE}
-        </div>
-      )}
 
       {errorMessage && (
         <div className="rounded-md border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-400">

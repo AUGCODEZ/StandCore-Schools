@@ -215,11 +215,8 @@ export function GrievancesPage() {
           </h2>
         </div>
         <p className="text-xs leading-relaxed text-zinc-500 dark:text-[#A1A1AA]">
-          Grievance queue access requires{' '}
-          <code className="font-mono text-zinc-900 dark:text-[#FAFAFA]">
-            can_access_grievances = true
-          </code>{' '}
-          on your verified profile. Contact your principal or super admin.
+          Support queue access is disabled on this account. Contact your school
+          principal or administrator to enable it.
         </p>
       </Card>
     );
@@ -247,10 +244,8 @@ export function GrievancesPage() {
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
-            {heading}
-          </h2>
-          <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">{subtitle}</p>
+          <h2 className="sc-page-title">{heading}</h2>
+          <p className="sc-page-subtitle">{subtitle}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -268,6 +263,7 @@ export function GrievancesPage() {
             variant="primary"
             size="sm"
             disabled={isGuestMode}
+            title={isGuestMode ? GUEST_READONLY_NOTICE : undefined}
             onClick={() => setIsIntakeOpen(true)}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -275,13 +271,6 @@ export function GrievancesPage() {
           </Button>
         </div>
       </div>
-
-      {isGuestMode && (
-        <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
-          Guest Preview keeps real student grievance records completely hidden.{' '}
-          {GUEST_READONLY_NOTICE}
-        </p>
-      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/85 bg-white px-4 py-2.5 text-xs shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
         <div className="flex items-center gap-2.5">
@@ -343,7 +332,7 @@ export function GrievancesPage() {
                   />
                 </Card>
               ) : (
-                <div className="divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
+                <div className="sc-surface divide-y divide-zinc-200/80 overflow-hidden dark:divide-white/[0.06]">
                   {filteredItems.map((item) => {
                 const { grievance, history } = item;
                 const statusMeta = getGrievanceStatusMeta(grievance.status);
@@ -362,14 +351,14 @@ export function GrievancesPage() {
                           : setSelectedDrawerItemId(grievance.id)
                       }
                       className={cn(
-                        'flex min-h-11 w-full cursor-pointer items-start justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-[#18181B]',
+                        'flex min-h-11 w-full cursor-pointer items-start justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-white/[0.03]',
                         selectedDrawerItemId === grievance.id &&
-                          'bg-zinc-50 dark:bg-[#18181B]',
+                          'bg-zinc-50 dark:bg-white/[0.04]',
                       )}
                     >
                       <div className="min-w-0 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-zinc-800 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]">
+                          <span className="inline-flex items-center rounded-md border border-emerald-500/25 bg-emerald-500/[0.08] px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums tracking-tight text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-400">
                             {grievance.tracking_code}
                           </span>
                           <Badge variant={statusMeta.badgeVariant}>
@@ -392,11 +381,11 @@ export function GrievancesPage() {
                           )}
                         </div>
 
-                        <div className="text-xs font-medium text-zinc-900 dark:text-[#FAFAFA]">
+                        <div className="text-[13px] font-medium text-zinc-900 dark:text-[#FAFAFA]">
                           {grievance.title}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
+                        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] tabular-nums text-zinc-400 dark:text-zinc-500">
                           <span>
                             Filed {formatGrievanceTimestamp(grievance.created_at)}
                           </span>
@@ -422,9 +411,9 @@ export function GrievancesPage() {
                     </button>
 
                     {isStudent && isExpanded && (
-                      <div className="space-y-3 border-t border-zinc-200 bg-zinc-50/60 px-4 py-3 dark:border-[#27272A] dark:bg-[#09090B]">
+                      <div className="space-y-3 border-t border-zinc-200/80 bg-zinc-50/60 px-4 py-3.5 dark:border-white/[0.07] dark:bg-[#09090B]">
                         <div className="space-y-1">
-                          <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                          <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                             Description
                           </div>
                           <p className="whitespace-pre-wrap text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
@@ -432,8 +421,8 @@ export function GrievancesPage() {
                           </p>
                         </div>
 
-                        <div className="space-y-2 border-t border-zinc-200 pt-2.5 dark:border-[#27272A]">
-                          <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                        <div className="space-y-2 border-t border-zinc-200/80 pt-2.5 dark:border-white/[0.07]">
+                          <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                             Status Timeline
                           </div>
                           <GrievanceTimeline history={history} />
@@ -450,11 +439,9 @@ export function GrievancesPage() {
         </div>
 
         <div className="lg:col-span-4">
-          <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
-            <div className="border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
-              <h3 className="text-xs font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
-                Status Breakdown
-              </h3>
+          <div className="sc-surface overflow-hidden">
+            <div className="border-b border-zinc-200/80 px-4 py-2.5 dark:border-white/[0.07]">
+              <h3 className="sc-section-title">Status Breakdown</h3>
             </div>
             <div className="p-3.5">
               <MiniBarChart

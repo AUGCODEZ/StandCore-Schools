@@ -165,11 +165,11 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
             )}
           </div>
 
-          <h2 className="text-lg font-semibold tracking-[-0.02em] text-zinc-900 dark:text-[#FAFAFA]">
+          <h2 className="sc-page-title">
             {greetingName}
             {displaySchoolName ? ` — ${displaySchoolName}` : ''}
           </h2>
-          <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          <p className="sc-page-subtitle">
             {roleMeta.welcomeSubtitle}
           </p>
         </div>
@@ -350,7 +350,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                       <p className="truncate break-words text-xs font-medium text-zinc-800 [overflow-wrap:anywhere] dark:text-zinc-200">
                         {summary.recentAnnouncements[0].title}
                       </p>
-                      <p className="text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+                      <p className="text-[11px] tabular-nums text-zinc-500 dark:text-[#A1A1AA]">
                         {summary.recentAnnouncements.length} recent notice
                         {summary.recentAnnouncements.length === 1 ? '' : 's'}
                       </p>
@@ -379,7 +379,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
                       <p className="truncate break-words text-xs font-medium text-zinc-800 [overflow-wrap:anywhere] dark:text-zinc-200">
                         {summary.upcomingEvents[0].title}
                       </p>
-                      <p className="text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+                      <p className="text-[11px] tabular-nums text-zinc-500 dark:text-[#A1A1AA]">
                         {summary.upcomingEvents.length} upcoming event
                         {summary.upcomingEvents.length === 1 ? '' : 's'}
                       </p>

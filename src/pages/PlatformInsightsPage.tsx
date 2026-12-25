@@ -521,11 +521,9 @@ export function PlatformInsightsPage() {
       <div className="flex flex-col justify-between gap-3 rounded-xl border border-zinc-200/85 bg-white p-4 shadow-[0_1px_2px_rgba(9,9,11,0.03)] sm:p-5 lg:flex-row lg:items-center dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold tracking-[-0.02em] text-zinc-900 dark:text-[#FAFAFA]">
-              Platform Insights
-            </h2>
+            <h2 className="sc-page-title">Platform Insights</h2>
           </div>
-          <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          <p className="sc-page-subtitle">
             Aggregate visitor activity, route engagement, and campus adoption
             across StandCore Schools.
           </p>

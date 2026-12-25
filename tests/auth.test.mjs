@@ -2263,18 +2263,21 @@ test('Guest Mode One-Click Role Switcher adapts permissions, navigation, UI, and
   // 5. Read-only sample pages render safely without Supabase access errors
   const teacherCaseHtml = renderGuestView('teacher', React.createElement(casePageMod.CaseManagementPage));
   assert.equal(teacherCaseHtml.includes('Permission Required'), false);
-  assert.equal(teacherCaseHtml.includes(guestDemoMod.GUEST_READONLY_NOTICE), true);
+  assert.equal(teacherCaseHtml.includes('Case Notes'), true);
+  assert.equal(teacherCaseHtml.includes('Sample case notes preview'), false);
 
   const principalSessionsHtml = renderGuestView('principal', React.createElement(sessionsPageMod.SupportSessionsPage));
   assert.equal(principalSessionsHtml.includes(guestDemoMod.GUEST_READONLY_NOTICE), true);
 
   const principalInsightsHtml = renderGuestView('principal', React.createElement(insightsPageMod.InsightsPage));
   assert.equal(principalInsightsHtml.includes('Authentication required'), false);
-  assert.equal(principalInsightsHtml.includes(guestDemoMod.GUEST_READONLY_NOTICE), true);
+  assert.equal(principalInsightsHtml.includes('Engagement Breakdown'), true);
+  assert.equal(principalInsightsHtml.includes('Sample campus insights preview'), false);
 
   const principalUsersHtml = renderGuestView('principal', React.createElement(usersPageMod.UsersManagementPage));
   assert.equal(principalUsersHtml.includes('Restricted'), false);
-  assert.equal(principalUsersHtml.includes(guestDemoMod.GUEST_READONLY_NOTICE), true);
+  assert.equal(principalUsersHtml.includes('User Management'), true);
+  assert.equal(principalUsersHtml.includes('Sample classroom join passes'), false);
 
   assert.ok(guestDemoMod.GUEST_SAMPLE_CASE_NOTES.length >= 2);
   assert.ok(guestDemoMod.GUEST_SAMPLE_SUPPORT_SESSIONS.length >= 2);
@@ -2420,7 +2423,7 @@ test('Class Join Codes & QR migration, vector QR encoder, User Management modal,
   assert.equal(tabHtml.includes('28 / 45 claimed'), true);
   assert.equal(tabHtml.includes('View QR Pass'), true);
   assert.equal(tabHtml.includes('Copy Link'), true);
-  assert.equal(tabHtml.includes('Guest Preview'), true);
+  assert.equal(tabHtml.includes(guestDemoMod.GUEST_READONLY_NOTICE), true);
   assert.ok(guestDemoMod.GUEST_SAMPLE_INVITE_CODES.length >= 3);
 
   const modalHtml = wrapGuestPrincipal(
@@ -3260,4 +3263,68 @@ test('Commit 2 navigation & auth craft: CommandPalette filtering/SSR, progressiv
   );
   assert.equal(topNavSrc.includes('<CommandPalette'), true);
   assert.equal(topNavSrc.includes('aria-label="Open command palette"'), true);
+});
+
+test('Commit 3 page-by-page polish: flagship hierarchies, no duplicate guest banners, and fine-pointer hover gating', async () => {
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const guestCtxMod = await server.ssrLoadModule('/src/context/GuestModeContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const relayMod = await server.ssrLoadModule('/src/pages/RelayAiPage.tsx');
+  const announcementsMod = await server.ssrLoadModule('/src/pages/AnnouncementsPage.tsx');
+  const pollsMod = await server.ssrLoadModule('/src/pages/PollsPage.tsx');
+  const eventsMod = await server.ssrLoadModule('/src/pages/EventsPage.tsx');
+  const communityMod = await server.ssrLoadModule('/src/pages/CommunityPage.tsx');
+
+  const renderGuest = (node) =>
+    renderToStaticMarkup(
+      React.createElement(
+        themeMod.ThemeProvider,
+        null,
+        React.createElement(
+          authCtxMod.AuthProvider,
+          null,
+          React.createElement(
+            guestCtxMod.GuestModeProvider,
+            { initialGuestRequested: true },
+            React.createElement(devCtxMod.DevPreviewProvider, null, node),
+          ),
+        ),
+      ),
+    );
+
+  // 1. No redundant inline GUEST_READONLY_NOTICE paragraph banners inside Guest pages
+  const relayHtml = renderGuest(React.createElement(relayMod.RelayAiPage));
+  assert.equal(relayHtml.includes('sc-page-title'), true);
+  assert.equal(relayHtml.includes('Sample local responses only'), false);
+
+  const annHtml = renderGuest(React.createElement(announcementsMod.AnnouncementsPage));
+  assert.equal(annHtml.includes('sc-page-title'), true);
+  assert.equal(annHtml.includes('<p class="rounded-md border border-emerald-500/30'), false);
+
+  const pollsHtml = renderGuest(React.createElement(pollsMod.PollsPage));
+  assert.equal(pollsHtml.includes('sc-page-title'), true);
+  assert.equal(pollsHtml.includes('ACTIVE'), false);
+
+  const eventsHtml = renderGuest(React.createElement(eventsMod.EventsPage));
+  assert.equal(eventsHtml.includes('sc-page-title'), true);
+
+  const communityHtml = renderGuest(React.createElement(communityMod.CommunityPage));
+  assert.equal(communityHtml.includes('sc-page-title'), true);
+
+  // 2. Flagship pages enforce sc-surface, tabular-nums, sc-hover-actions, and reduced-motion scroll
+  const relaySrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/pages/RelayAiPage.tsx'),
+    'utf8',
+  );
+  assert.equal(relaySrc.includes("prefersReducedMotion ? 'auto' : 'smooth'"), true);
+  assert.equal(relaySrc.includes('sc-hover-actions'), true);
+
+  const grievanceSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/pages/GrievancesPage.tsx'),
+    'utf8',
+  );
+  assert.equal(grievanceSrc.includes('tabular-nums'), true);
+  assert.equal(grievanceSrc.includes('sc-surface'), true);
+  assert.equal(grievanceSrc.includes('can_access_grievances'), false);
 });

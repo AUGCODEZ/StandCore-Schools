@@ -133,8 +133,8 @@ export function CaseManagementPage() {
           </h2>
         </div>
         <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
-          Confidential case notes require a counsellor account with{' '}
-          <code className="font-mono">can_access_grievances</code> enabled.
+          Confidential case notes require a counsellor account with support queue
+          access enabled.
         </p>
       </Card>
     );
@@ -176,22 +176,20 @@ export function CaseManagementPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
-            Case Notes
-          </h2>
-          <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+          <h2 className="sc-page-title">Case Notes</h2>
+          <p className="sc-page-subtitle">
             Confidential notes and follow-ups for assigned student cases.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center rounded-md border border-zinc-200 bg-white p-0.5 dark:border-[#27272A] dark:bg-[#111113]">
+          <div className="flex items-center rounded-lg border border-zinc-200/85 bg-white p-0.5 dark:border-white/[0.08] dark:bg-[#111113]">
             {(['active', 'resolved', 'all'] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
                 onClick={() => setFilterMode(tab)}
-                className={`cursor-pointer rounded px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
+                className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
                   filterMode === tab
                     ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                     : 'text-zinc-500 hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
@@ -214,18 +212,12 @@ export function CaseManagementPage() {
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5 rounded-md border border-zinc-200 bg-white px-3.5 py-2.5 text-xs dark:border-[#27272A] dark:bg-[#111113]">
+      <div className="sc-surface flex items-center gap-2.5 px-4 py-2.5 text-xs">
         <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
         <span className="text-zinc-600 dark:text-[#A1A1AA]">
-          Case files are strictly scoped to {isGuestMode ? GUEST_SAMPLE_SCHOOL.name : (school?.name ?? 'your school')} and visible only to authorized counsellors and school principals.
+          Case files are scoped to {isGuestMode ? GUEST_SAMPLE_SCHOOL.name : (school?.name ?? 'your school')} and visible only to authorized counsellors and school principals.
         </span>
       </div>
-
-      {isGuestMode && (
-        <div className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-2 text-xs text-cyan-800 dark:text-cyan-300">
-          Sample case notes preview &mdash; {GUEST_READONLY_NOTICE}
-        </div>
-      )}
 
       {errorMessage && (
         <div className="rounded-md border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-400">
@@ -373,7 +365,7 @@ export function CaseManagementPage() {
                         onChange={(e) =>
                           setNextStatus(e.target.value as GrievanceStatus)
                         }
-                        className="w-full rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:border-emerald-500 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]"
+                        className="sc-input px-2.5"
                       >
                         {GRIEVANCE_STATUS_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
