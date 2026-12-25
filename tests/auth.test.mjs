@@ -1353,7 +1353,7 @@ test('School Community migration, dynamic channels, slow-mode, moderation gating
   assert.equal(communityHtml.includes('School Community'), true);
   assert.equal(communityHtml.includes('Campus'), true);
   assert.equal(communityHtml.includes('Classes &amp; Clubs'), true);
-  assert.equal(communityHtml.includes('Isolated per school'), true);
+  assert.equal(communityHtml.includes('Isolated per school'), false);
   assert.equal(communityHtml.includes('0 threads'), true);
   assert.equal(
     communityHtml.includes('No threads in #general yet. Start the first discussion with New Post.'),
@@ -1771,8 +1771,8 @@ test('Platform Insights authorization, migration 0012 SQL invariants, Edge Funct
   assert.equal(pageSrc.includes('Unique People'), false);
   assert.equal(pageSrc.includes('session_hash'), false);
   assert.equal(pageSrc.includes('user_email'), false);
-  assert.equal(pageSrc.includes('RECONNECTING'), true);
-  assert.equal(pageSrc.includes('DISCONNECTED'), true);
+  assert.equal(pageSrc.includes('RECONNECTING'), false);
+  assert.equal(pageSrc.includes('DISCONNECTED'), false);
 });
 
 test('Guest Mode entry/exit, route isolation, read-only sample UI, and analytics compatibility', async () => {
@@ -1949,10 +1949,10 @@ test('GuestDemoTour renders 4 steps when isGuestMode=true, hides when false or d
 
   // 3. Renders all 4 steps cleanly when isGuestMode === true
   const expectedTitles = [
-    'Multi-Tenant Campus Hub',
-    'Moderated School Community',
-    'Relay AI Campus Assistant',
-    'Zero-Trust Privacy &amp; Telemetry',
+    'Campus Workspace',
+    'School Community',
+    'Relay AI Assistant',
+    'Private Support &amp; Reporting',
   ];
   const expectedTargetIds = [
     'tour-dashboard-metrics',

@@ -500,7 +500,7 @@ export function getNavigationForPermissions(
       id: 'schools',
       path: ROUTE_PATHS.schools,
       label: 'Schools',
-      description: 'Register, monitor telemetry, and manage school tenants.',
+      description: 'Register and manage schools across StandCore.',
     });
   }
   if (
@@ -513,7 +513,7 @@ export function getNavigationForPermissions(
       id: 'platform-insights',
       path: ROUTE_PATHS['platform-insights'],
       label: 'Platform Insights',
-      description: 'Privacy-safe visitor sessions, school activity, and traffic metrics.',
+      description: 'Visitor sessions, school activity, and traffic metrics.',
     });
   }
   return catalog.filter((item) => canAccessRoute(item.id, permissions));
@@ -664,7 +664,7 @@ export function getQuickActionsForRole(
         {
           id: 'platform-insights',
           label: 'Platform Insights',
-          description: 'Traffic, sessions, and funnel telemetry',
+          description: 'Traffic, sessions, and adoption analytics',
           targetRoute: 'platform-insights',
         },
         {

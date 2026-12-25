@@ -331,7 +331,7 @@ export function SignInPage({
         mode === 'signin'
           ? 'Sign in with your email address or school-issued User ID.'
           : registerTrack === 'school'
-            ? 'Create an isolated school workspace and active principal account.'
+            ? 'Set up a dedicated workspace and principal account for your school.'
             : invitePreview
               ? `Join ${invitePreview.label} workspace at ${invitePreview.school_name}.`
               : 'Create a student account to join your school campus.'
@@ -768,7 +768,7 @@ export function SignInPage({
                 <div className="flex items-start gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-[11px] text-zinc-500 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#A1A1AA]">
                   <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-500" aria-hidden="true" />
                   <span>
-                    Creates a verified campus workspace and active Principal profile (PRI-1001) scoped strictly to your school.
+                    Sets up your school workspace and creates your Principal account (PRI-1001).
                   </span>
                 </div>
 

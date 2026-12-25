@@ -92,13 +92,13 @@ export function DashboardShell({
         {isGuestMode && (
           <div
             role="status"
-            className="border-b border-cyan-500/20 bg-gradient-to-r from-cyan-500/[0.06] via-emerald-500/[0.04] to-cyan-500/[0.06] px-4 py-2 text-xs backdrop-blur-sm print:hidden dark:border-cyan-500/20 dark:from-[#090D12] dark:via-[#0D1318] dark:to-[#090D12]"
+            className="border-b border-zinc-200/80 bg-zinc-50/90 px-4 py-2 text-xs backdrop-blur-md print:hidden dark:border-white/[0.07] dark:bg-[#111113]/90"
           >
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2.5">
               <div className="flex min-w-0 items-center gap-2 text-zinc-700 dark:text-zinc-300">
                 <span
                   aria-hidden="true"
-                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.85)]"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500"
                 />
                 <span className="truncate sm:whitespace-normal">
                   Guest Preview Mode — Sample campus data only. Sign in with your School ID to submit or view real records.
@@ -109,9 +109,9 @@ export function DashboardShell({
                 <div
                   role="group"
                   aria-label="Guest preview role switcher"
-                  className="inline-flex items-center gap-0.5 rounded-lg border border-zinc-200/90 bg-white/90 p-0.5 shadow-xs dark:border-white/10 dark:bg-[#09090B]/90"
+                  className="inline-flex items-center gap-0.5 rounded-lg border border-zinc-200/90 bg-white/95 p-0.5 shadow-2xs dark:border-white/[0.08] dark:bg-[#09090B]/90"
                 >
-                  <span className="hidden px-2 font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-500 sm:inline dark:text-zinc-400">
+                  <span className="hidden px-2 text-[10px] font-medium uppercase tracking-wider text-zinc-500 sm:inline dark:text-zinc-400">
                     Viewing as:
                   </span>
                   {GUEST_ROLE_OPTIONS.map((option) => {
@@ -124,9 +124,9 @@ export function DashboardShell({
                         aria-pressed={isSelected}
                         onClick={() => setGuestPreviewRole(option.id)}
                         className={cn(
-                          'relative inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400',
+                          'relative inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500',
                           isSelected
-                            ? 'text-cyan-700 dark:text-cyan-300'
+                            ? 'text-zinc-900 dark:text-[#FAFAFA]'
                             : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100',
                         )}
                       >
@@ -135,11 +135,14 @@ export function DashboardShell({
                             layoutId={`guest-role-${roleSwitchLayoutId}`}
                             transition={FAST_TRANSITION}
                             aria-hidden="true"
-                            className="absolute inset-0 rounded-md border border-cyan-500/40 bg-cyan-500/12 shadow-[0_0_12px_rgba(34,211,238,0.14)] dark:border-cyan-400/40 dark:bg-cyan-400/10"
+                            className="absolute inset-0 rounded-md border border-zinc-200/90 bg-zinc-100/90 dark:border-white/[0.1] dark:bg-white/[0.08]"
                           />
                         )}
                         <RoleIcon
-                          className="relative z-10 h-3 w-3 shrink-0"
+                          className={cn(
+                            'relative z-10 h-3 w-3 shrink-0',
+                            isSelected && 'text-emerald-600 dark:text-emerald-400',
+                          )}
                           aria-hidden="true"
                         />
                         <span className="relative z-10">{option.label}</span>
@@ -154,7 +157,7 @@ export function DashboardShell({
                   size="sm"
                   onClick={handleRestartTour}
                 >
-                  <Compass className="h-3 w-3 text-cyan-500 dark:text-cyan-400" aria-hidden="true" />
+                  <Compass className="h-3 w-3 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                   Demo Tour
                 </Button>
                 <Button

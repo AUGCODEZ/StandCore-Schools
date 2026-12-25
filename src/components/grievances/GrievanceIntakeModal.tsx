@@ -298,21 +298,21 @@ export function GrievanceIntakeModal({
                   />
                 </div>
 
-                <div className="rounded-md border border-zinc-200 bg-zinc-50/70 px-3 py-2.5 dark:border-[#27272A] dark:bg-[#09090B]">
+                <div className="rounded-lg border border-zinc-200/85 bg-zinc-50/70 px-3.5 py-2.5 dark:border-white/[0.08] dark:bg-[#09090B]">
                   <Switch
                     checked={isAnonymous}
                     onChange={setIsAnonymous}
                     label="Anonymous submission"
                     description={
                       isAnonymous
-                        ? 'Your user ID is omitted from the record; a SHA-256 hash links updates back to you.'
+                        ? 'Your name and account ID stay completely hidden from staff while still allowing private status updates.'
                         : 'Your school account ID is linked privately for follow-up.'
                     }
                   />
                   {isAnonymous && (
-                    <div className="mt-2 flex items-center gap-1.5 font-mono text-[10px] text-emerald-700 dark:text-emerald-400">
+                    <div className="mt-2 flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-400">
                       <EyeOff className="h-3 w-3" aria-hidden="true" />
-                      <span>reporter_id will be stored as NULL</span>
+                      <span>Submitted without personal identity</span>
                     </div>
                   )}
                 </div>

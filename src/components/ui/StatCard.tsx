@@ -24,7 +24,7 @@ export function StatCard({
   return (
     <div
       className={cn(
-        'flex flex-col justify-between gap-2.5 p-4 transition-colors hover:bg-zinc-50/70 dark:hover:bg-zinc-900/40',
+        'flex flex-col justify-between gap-2.5 p-4 transition-colors hover:bg-zinc-50/70 dark:hover:bg-white/[0.02]',
         className,
       )}
     >

@@ -24,7 +24,7 @@ export function EmptyModuleState({
   return (
     <div
       className={cn(
-        'flex items-start justify-between gap-3 rounded-md border border-dashed border-zinc-200 bg-zinc-50/50 dark:border-[#27272A] dark:bg-[#09090B]/60',
+        'flex items-start justify-between gap-3 rounded-xl border border-dashed border-zinc-200/85 bg-zinc-50/40 dark:border-white/[0.08] dark:bg-white/[0.02]',
         compact ? 'p-3.5' : 'p-4',
         className,
       )}
@@ -40,8 +40,8 @@ export function EmptyModuleState({
               {title}
             </h4>
             {statusLabel && (
-              <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
-                [{statusLabel}]
+              <span className="rounded-full border border-zinc-200/80 bg-zinc-100/80 px-2 py-0.5 text-[10px] font-medium text-zinc-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-400">
+                {statusLabel}
               </span>
             )}
           </div>

@@ -44,7 +44,7 @@ export function QuickActionsBar({ onNavigate }: WidgetNavigationProps) {
   );
 
   return (
-    <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
+    <div className="grid grid-cols-1 divide-y divide-zinc-200/80 overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4 dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
       {actions.map((action) => (
         <motion.button
           key={action.id}
@@ -52,7 +52,7 @@ export function QuickActionsBar({ onNavigate }: WidgetNavigationProps) {
           whileTap={{ scale: 0.995 }}
           transition={FAST_TRANSITION}
           onClick={() => onNavigate(action.targetRoute)}
-          className="group flex min-h-11 cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500 lg:min-h-0 dark:hover:bg-[#18181B]"
+          className="group flex min-h-11 cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500 lg:min-h-0 dark:hover:bg-white/[0.03]"
         >
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-900 dark:text-[#FAFAFA]">
@@ -167,8 +167,8 @@ export function GrievanceStatusCard({
   ];
 
   return (
-    <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
-      <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
+    <div className="overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+      <div className="flex items-center justify-between border-b border-zinc-200/80 px-4 py-2.5 dark:border-white/[0.07]">
         <div className="flex items-center gap-2">
           <ShieldAlert
             className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500"
@@ -178,13 +178,13 @@ export function GrievanceStatusCard({
             {titles[variant]}
           </h3>
         </div>
-        <span className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 dark:text-[#A1A1AA]">
           <Lock className="h-3 w-3" aria-hidden="true" />
-          {hasPermission ? 'RLS' : 'RESTRICTED'}
+          {hasPermission ? 'Private' : 'Restricted'}
         </span>
       </div>
 
-      <div className="p-3.5">
+      <div className="p-4">
         {hasPermission ? (
           <MiniBarChart
             items={series}
@@ -192,21 +192,20 @@ export function GrievanceStatusCard({
           />
         ) : (
           <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
-            Requires <code className="font-mono">can_access_grievances</code>{' '}
-            permission on your profile.
+            Requires grievance access enabled on your profile.
           </p>
         )}
       </div>
 
       {hasPermission && (
-        <div className="flex items-center justify-between border-t border-zinc-200 px-3.5 py-2 text-xs dark:border-[#27272A]">
+        <div className="flex items-center justify-between border-t border-zinc-200/80 px-4 py-2 text-xs dark:border-white/[0.07]">
           <span className="text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
-            {variant === 'student' ? 'Private to you & support staff' : 'School-scoped'}
+            {variant === 'student' ? 'Private to you & support staff' : 'Visible to support leadership'}
           </span>
           <button
             type="button"
             onClick={() => onNavigate('grievances')}
-            className="cursor-pointer font-mono text-[11px] text-emerald-600 transition-colors hover:text-emerald-500 dark:text-emerald-400"
+            className="cursor-pointer text-[11px] font-medium text-emerald-600 transition-colors hover:text-emerald-500 dark:text-emerald-400"
           >
             Open &rarr;
           </button>
@@ -225,8 +224,8 @@ export function AnnouncementsCard({
   notices = [],
 }: AnnouncementsCardProps) {
   return (
-    <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
-      <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
+    <div className="overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+      <div className="flex items-center justify-between border-b border-zinc-200/80 px-4 py-2.5 dark:border-white/[0.07]">
         <div className="flex items-center gap-2">
           <Megaphone
             className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500"
@@ -239,18 +238,18 @@ export function AnnouncementsCard({
         <button
           type="button"
           onClick={() => onNavigate('announcements')}
-          className="cursor-pointer font-mono text-[11px] text-zinc-500 transition-colors hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
+          className="cursor-pointer text-[11px] font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
         >
           View all &rarr;
         </button>
       </div>
 
       {notices.length === 0 ? (
-        <div className="px-3.5 py-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
+        <div className="px-4 py-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
           No school notices posted yet.
         </div>
       ) : (
-        <div className="divide-y divide-zinc-200 dark:divide-[#27272A]">
+        <div className="divide-y divide-zinc-200/75 dark:divide-white/[0.06]">
           {notices.slice(0, 3).map((notice) => (
             <button
               key={notice.id}
@@ -293,8 +292,8 @@ export function UpcomingEventsCard({
   events = [],
 }: UpcomingEventsCardProps) {
   return (
-    <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
-      <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
+    <div className="overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+      <div className="flex items-center justify-between border-b border-zinc-200/80 px-4 py-2.5 dark:border-white/[0.07]">
         <div className="flex items-center gap-2">
           <CalendarDays
             className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500"
@@ -307,18 +306,18 @@ export function UpcomingEventsCard({
         <button
           type="button"
           onClick={() => onNavigate('events')}
-          className="cursor-pointer font-mono text-[11px] text-zinc-500 transition-colors hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
+          className="cursor-pointer text-[11px] font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
         >
           Calendar &rarr;
         </button>
       </div>
 
       {events.length === 0 ? (
-        <div className="px-3.5 py-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
+        <div className="px-4 py-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
           No upcoming school events scheduled.
         </div>
       ) : (
-        <div className="divide-y divide-zinc-200 dark:divide-[#27272A]">
+        <div className="divide-y divide-zinc-200/75 dark:divide-white/[0.06]">
           {events.slice(0, 3).map((evt) => (
             <button
               key={evt.id}
@@ -354,8 +353,8 @@ export function RecentActivityCard({
   activities = [],
 }: RecentActivityCardProps) {
   return (
-    <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
-      <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
+    <div className="overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+      <div className="flex items-center justify-between border-b border-zinc-200/80 px-4 py-2.5 dark:border-white/[0.07]">
         <div className="flex items-center gap-2">
           <Activity
             className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500"
@@ -365,17 +364,14 @@ export function RecentActivityCard({
             Recent Activity
           </h3>
         </div>
-        <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
-          LOG
-        </span>
       </div>
 
       {activities.length === 0 ? (
-        <div className="px-3.5 py-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
+        <div className="px-4 py-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
           No recent activity recorded.
         </div>
       ) : (
-        <div className="divide-y divide-zinc-200 dark:divide-[#27272A]">
+        <div className="divide-y divide-zinc-200/75 dark:divide-white/[0.06]">
           {activities.slice(0, 5).map((item) => (
             <div
               key={item.id}
@@ -419,8 +415,8 @@ export function CommunityActivityCard({
   ];
 
   return (
-    <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
-      <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
+    <div className="overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+      <div className="flex items-center justify-between border-b border-zinc-200/80 px-4 py-2.5 dark:border-white/[0.07]">
         <div className="flex items-center gap-2">
           <Users
             className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500"
@@ -433,13 +429,13 @@ export function CommunityActivityCard({
         <button
           type="button"
           onClick={() => onNavigate('community')}
-          className="cursor-pointer font-mono text-[11px] text-zinc-500 transition-colors hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
+          className="cursor-pointer text-[11px] font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
         >
           Channels &rarr;
         </button>
       </div>
 
-      <div className="p-3.5">
+      <div className="p-4">
         <MiniBarChart
           items={activitySeries}
           emptyCaption="No community posts yet."
@@ -460,8 +456,8 @@ export function RelayAiSpotlightCard({ onNavigate }: WidgetNavigationProps) {
   };
 
   return (
-    <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
-      <div className="flex items-center justify-between border-b border-zinc-200 px-3.5 py-2.5 dark:border-[#27272A]">
+    <div className="overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+      <div className="flex items-center justify-between border-b border-zinc-200/80 px-4 py-2.5 dark:border-white/[0.07]">
         <div className="flex items-center gap-2">
           <Bot
             className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500"
@@ -474,13 +470,13 @@ export function RelayAiSpotlightCard({ onNavigate }: WidgetNavigationProps) {
         <button
           type="button"
           onClick={() => onNavigate('relay-ai')}
-          className="cursor-pointer font-mono text-[11px] text-emerald-600 transition-colors hover:text-emerald-500 dark:text-emerald-400"
+          className="cursor-pointer text-[11px] font-medium text-emerald-600 transition-colors hover:text-emerald-500 dark:text-emerald-400"
         >
           Open &rarr;
         </button>
       </div>
 
-      <div className="px-3.5 py-3 text-xs text-zinc-500 dark:text-[#A1A1AA]">
+      <div className="px-4 py-3 text-xs leading-relaxed text-zinc-500 dark:text-[#A1A1AA]">
         {promptHint[activeRole] ?? promptHint.student}
       </div>
     </div>

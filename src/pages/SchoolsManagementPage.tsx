@@ -10,7 +10,6 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
-  ShieldCheck,
   UserPlus,
   Users,
 } from 'lucide-react';
@@ -131,8 +130,7 @@ export function SchoolsManagementPage() {
           </h2>
         </div>
         <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
-          The Multi-Tenant School Directory is strictly restricted to StandCore Platform
-          Super Admins (<code className="font-mono">is_super_admin = true</code>).
+          The School Directory is restricted to StandCore Platform Administrators.
         </p>
       </Card>
     );
@@ -164,12 +162,11 @@ export function SchoolsManagementPage() {
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
+          <h2 className="text-base font-semibold tracking-[-0.02em] text-zinc-900 dark:text-[#FAFAFA]">
             School Directory
           </h2>
           <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
-            Multi-tenant school lifecycle, aggregate campus counts, and initial leadership
-            provisioning.
+            Manage registered campuses, active accounts, and leadership teams.
           </p>
         </div>
 
@@ -195,8 +192,8 @@ export function SchoolsManagementPage() {
         </div>
       </div>
 
-      {/* Aggregate Telemetry Strip (Zero Grievance Data) */}
-      <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
+      {/* Campus Overview Strip */}
+      <div className="grid grid-cols-1 divide-y divide-zinc-200/80 overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
         <StatCard
           label="Schools"
           value={String(metrics.total)}
@@ -207,22 +204,15 @@ export function SchoolsManagementPage() {
         <StatCard
           label="Active Students"
           value={String(metrics.students)}
-          sublabel="Aggregate active learners"
+          sublabel="Registered student accounts"
           icon={GraduationCap}
           monoValue
         />
         <StatCard
           label="Teachers & Staff"
           value={String(metrics.facultyAndStaff)}
-          sublabel="Active teachers, staff & principals"
+          sublabel="Active faculty and principals"
           icon={Users}
-          monoValue
-        />
-        <StatCard
-          label="Grievance Privacy"
-          value="ISOLATED"
-          sublabel="Zero tenant grievance visibility"
-          icon={ShieldCheck}
           monoValue
         />
       </div>
@@ -280,8 +270,8 @@ export function SchoolsManagementPage() {
             <EmptyModuleState
               icon={Building2}
               title="Authentication required"
-              description="Sign in with a verified Platform Super Admin profile (is_super_admin = true) to inspect schools."
-              statusLabel="AUTH REQUIRED"
+              description="Sign in with a Platform Super Admin account to manage schools."
+              statusLabel="Sign in required"
             />
           </div>
         ) : filteredSchools.length === 0 ? (

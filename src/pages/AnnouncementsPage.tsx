@@ -249,7 +249,7 @@ export function AnnouncementsPage() {
             icon={Megaphone}
             title="Authentication required"
             description="Sign in with your school account to read and publish official bulletins."
-            statusLabel="AUTH REQUIRED"
+            statusLabel="Sign in required"
           />
         </Card>
       ) : notices.length === 0 ? (

@@ -677,22 +677,24 @@ export function CommunityPage() {
             )}
           </div>
 
-          <div className="flex items-center gap-2 border-t border-zinc-200 px-3.5 py-2.5 text-[11px] text-zinc-500 dark:border-white/10 dark:text-[#A1A1AA]">
+          <div className="flex items-center gap-2 border-t border-zinc-200/80 px-3.5 py-2.5 text-[11px] text-zinc-500 dark:border-white/[0.07] dark:text-[#A1A1AA]">
             <Shield className="h-3.5 w-3.5 shrink-0 text-emerald-500" aria-hidden="true" />
-            <span>Isolated per school</span>
+            <span className="truncate">
+              {isGuestMode ? 'Silverline Prestige School' : (school?.name ?? 'Campus space')}
+            </span>
           </div>
         </aside>
 
         {/* Main Responsive Card Grid Feed */}
         <section className="flex min-w-0 flex-col lg:col-span-9">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-5 py-3 dark:border-white/10">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 px-5 py-3 dark:border-white/[0.07]">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="font-mono text-sm font-semibold text-zinc-900 dark:text-[#FAFAFA]">
                   #{currentChannel?.slug ?? 'general'}
                 </h3>
                 {currentChannel?.is_read_only && (
-                  <Badge variant="amber">STAFF POSTING ONLY</Badge>
+                  <Badge variant="amber">Staff only</Badge>
                 )}
                 {currentChannel && currentChannel.slow_mode_seconds > 0 && (
                   <span className="rounded border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[10px] text-cyan-600 dark:text-cyan-400">
@@ -734,7 +736,7 @@ export function CommunityPage() {
                     icon={Users}
                     title="Authentication required"
                     description="Sign in with your school account to read and start campus discussions."
-                    statusLabel="AUTH REQUIRED"
+                    statusLabel="Sign in required"
                   />
                 ) : isLoadingThreads && threads.length === 0 ? (
                   <CommunityFeedSkeleton />

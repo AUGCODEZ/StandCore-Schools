@@ -138,12 +138,12 @@ export function Sidebar({
     return (
       <aside
         aria-label="Primary navigation"
-        className="flex h-full w-full flex-col border-r border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]"
+        className="flex h-full w-full flex-col border-r border-zinc-200/80 bg-white/95 dark:border-white/[0.07] dark:bg-[#0D0D0F]"
       >
         {/* Brand Lockup */}
         <div
           className={cn(
-            'flex h-14 shrink-0 items-center border-b border-zinc-200 dark:border-[#27272A]',
+            'flex h-14 shrink-0 items-center border-b border-zinc-200/80 dark:border-white/[0.07]',
             collapsed ? 'justify-center px-2' : 'justify-between px-3.5',
           )}
         >
@@ -234,20 +234,20 @@ export function Sidebar({
                 whileHover={collapsed ? undefined : { x: 1 }}
                 whileTap={{ scale: 0.99 }}
                 transition={FAST_TRANSITION}
-                className={cn(
-                  'group relative flex min-h-11 w-full cursor-pointer items-center rounded-md px-2.5 py-2 text-left text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 lg:min-h-0 lg:py-1.5',
-                  collapsed ? 'justify-center' : 'justify-between gap-2',
-                  isActive
-                    ? 'text-zinc-900 dark:text-[#FAFAFA]'
-                    : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]',
-                )}
-              >
+                  className={cn(
+                    'group relative flex min-h-11 w-full cursor-pointer items-center rounded-lg px-2.5 py-2 text-left text-[13px] font-medium tracking-[-0.01em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 lg:min-h-0 lg:py-1.5',
+                    collapsed ? 'justify-center' : 'justify-between gap-2',
+                    isActive
+                      ? 'text-zinc-900 dark:text-[#FAFAFA]'
+                      : 'text-zinc-600 hover:bg-zinc-100/80 hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:bg-white/[0.04] dark:hover:text-[#FAFAFA]',
+                  )}
+                >
                 {isActive && (
                   <motion.span
                     layoutId={`sidebar-active-${indicatorGroup}`}
                     transition={INDICATOR_SPRING}
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-md border border-zinc-200 bg-zinc-100/90 dark:border-[#27272A] dark:bg-[#18181B]"
+                    className="absolute inset-0 rounded-lg border border-zinc-200/80 bg-zinc-100/90 shadow-2xs dark:border-white/[0.08] dark:bg-white/[0.06]"
                   >
                     <span className="absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-r bg-emerald-500" />
                   </motion.span>
@@ -289,10 +289,10 @@ export function Sidebar({
         </nav>
 
         {/* Bottom Sidebar: User Profile, Account & Logout */}
-        <div className="shrink-0 space-y-2 border-t border-zinc-200 p-2.5 dark:border-[#27272A]">
+        <div className="shrink-0 space-y-2 border-t border-zinc-200/80 p-2.5 dark:border-white/[0.07]">
           <div
             className={cn(
-              'rounded-md border border-zinc-200 bg-zinc-50 p-2 dark:border-[#27272A] dark:bg-[#09090B]',
+              'rounded-lg border border-zinc-200/85 bg-zinc-50/80 p-2 dark:border-white/[0.07] dark:bg-white/[0.03]',
               collapsed && 'flex justify-center p-1.5',
             )}
           >

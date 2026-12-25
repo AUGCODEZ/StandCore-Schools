@@ -240,7 +240,7 @@ export function EventsPage() {
                 icon={CalendarDays}
                 title="Authentication required"
                 description="Sign in with your school account to view upcoming campus events."
-                statusLabel="AUTH REQUIRED"
+                statusLabel="Sign in required"
               />
             </Card>
           ) : events.length === 0 ? (

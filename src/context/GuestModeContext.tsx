@@ -34,36 +34,36 @@ export const GUEST_TOUR_STEPS: readonly GuestTourStep[] = [
     targetId: 'tour-dashboard-metrics',
     routeId: 'dashboard',
     routePath: '/dashboard',
-    title: 'Multi-Tenant Campus Hub',
+    title: 'Campus Workspace',
     description:
-      "Strict school_id isolation keeps every campus's metrics, roles, and records completely separated at the database layer.",
+      'Every school gets a dedicated workspace with role-tailored announcements, metrics, and campus activity in one place.',
   },
   {
     id: 'school-community',
     targetId: 'nav-community',
     routeId: 'community',
     routePath: '/community',
-    title: 'Moderated School Community',
+    title: 'School Community',
     description:
-      'Click School Community or Next Step to explore dynamic channels, slow-mode controls, and structured peer discussions.',
+      'Click School Community or Next Step to explore organized channels, pinned updates, and focused campus discussions.',
   },
   {
     id: 'relay-ai',
     targetId: 'nav-relay-ai',
     routeId: 'relay-ai',
     routePath: '/relay-ai',
-    title: 'Relay AI Campus Assistant',
+    title: 'Relay AI Assistant',
     description:
-      'Click Relay AI or Next Step to inspect role-scoped slash commands, structured drafts, and campus workflow assistance.',
+      'Click Relay AI or Next Step to draft notices, create polls, and prepare campus communications in seconds.',
   },
   {
     id: 'zero-trust-privacy',
     targetId: 'nav-grievances',
     routeId: 'grievances',
     routePath: '/grievances',
-    title: 'Zero-Trust Privacy & Telemetry',
+    title: 'Private Support & Reporting',
     description:
-      'Confidential reports use SHA-256 reporter hashing while platform insights track strictly non-PII session telemetry.',
+      'Confidential student reporting and anonymous follow-up workflows built to protect trust across your school.',
   },
 ];
 

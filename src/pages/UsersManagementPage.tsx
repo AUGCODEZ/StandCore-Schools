@@ -452,8 +452,8 @@ export function UsersManagementPage({
               <EmptyModuleState
                 icon={Users}
                 title="Directory requires authentication"
-                description="Sign in with a verified administrator account to list school profiles."
-                statusLabel="AUTH REQUIRED"
+                description="Sign in with a school administrator account to view member profiles."
+                statusLabel="Sign in required"
               />
             </div>
           ) : listError ? (
@@ -820,7 +820,7 @@ export function UsersManagementPage({
                   icon={QrCode}
                   title="Class join codes require authentication"
                   description="Sign in as an administrator to manage live join codes."
-                  statusLabel="AUTH REQUIRED"
+                  statusLabel="Sign in required"
                 />
               </div>
             ) : inviteCodes.length === 0 ? (
@@ -1110,8 +1110,7 @@ export function UsersManagementPage({
                 Create School Account
               </h3>
               <p className="text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
-                Server-side provisioning bound to your verified school via{' '}
-                <code className="font-mono">admin-provision-user</code>.
+                Create an active member account linked directly to your school.
               </p>
             </div>
           </div>

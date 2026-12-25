@@ -236,7 +236,7 @@ export function PollsPage() {
             icon={BarChart3}
             title="Authentication required"
             description="Sign in with your school account to view and vote in polls."
-            statusLabel="AUTH REQUIRED"
+            statusLabel="Sign in required"
           />
         </Card>
       ) : polls.length === 0 ? (

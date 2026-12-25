@@ -101,7 +101,7 @@ export function TopNav({
         title: item.label,
         subtitle: item.description,
         targetRoute: item.id,
-        kind: 'PAGE' as const,
+        kind: 'Page' as const,
       }));
 
     const matchedActions = quickActions
@@ -116,7 +116,7 @@ export function TopNav({
         title: action.label,
         subtitle: action.description,
         targetRoute: action.targetRoute,
-        kind: 'ACTION' as const,
+        kind: 'Quick action' as const,
       }));
 
     return [...matchedRoutes, ...matchedActions].slice(0, 6);
@@ -187,14 +187,14 @@ export function TopNav({
     profile?.full_name?.trim() || profile?.email || `${roleMeta.label} Preview`;
 
   return (
-    <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm print:hidden dark:border-[#27272A] dark:bg-[#09090B]/95">
+    <header className="sticky top-0 z-20 border-b border-zinc-200/80 bg-white/85 pt-[env(safe-area-inset-top)] backdrop-blur-md print:hidden dark:border-white/[0.07] dark:bg-[#09090B]/80">
       <div className="flex h-14 items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={onOpenMobileSidebar}
             aria-label="Open navigation menu"
-            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 lg:hidden lg:h-8 lg:w-8 dark:border-[#27272A] dark:bg-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
+            className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-zinc-200/85 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 lg:hidden lg:h-8 lg:w-8 dark:border-white/[0.08] dark:bg-[#111113] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
           >
             <Menu className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -205,7 +205,7 @@ export function TopNav({
               initial={{ opacity: 0, y: 2 }}
               animate={{ opacity: 1, y: 0 }}
               transition={FAST_TRANSITION}
-              className="truncate text-sm font-semibold tracking-tight text-zinc-900 sm:text-base dark:text-[#FAFAFA]"
+              className="truncate text-sm font-semibold tracking-[-0.02em] text-zinc-900 sm:text-base dark:text-[#FAFAFA]"
             >
               {currentItem?.label ?? 'Dashboard'}
             </motion.h1>
@@ -218,7 +218,7 @@ export function TopNav({
 
             {IS_DEV_PREVIEW_ENABLED && isPreviewActive && (
               <Badge variant="amber" className="hidden sm:inline-flex">
-                DEV:{roleMeta.shortLabel.toUpperCase()}
+                Preview: {roleMeta.shortLabel}
               </Badge>
             )}
           </div>
@@ -243,9 +243,9 @@ export function TopNav({
                 }}
                 placeholder="Search…"
                 aria-label="Search workspace"
-                className="h-8 w-48 rounded-md border border-zinc-200 bg-zinc-50 pl-8 pr-10 text-xs text-zinc-900 placeholder:text-zinc-400 transition-[width,border-color,background-color] duration-150 focus:w-64 focus:border-zinc-400 focus:bg-white focus:outline-none dark:border-[#27272A] dark:bg-[#111113] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-zinc-600"
+                className="h-8 w-48 rounded-lg border border-zinc-200/90 bg-zinc-50/90 pl-8 pr-10 text-xs text-zinc-900 placeholder:text-zinc-400 transition-[width,border-color,background-color] duration-150 focus:w-64 focus:border-zinc-400 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/[0.16] dark:focus:bg-[#111113]"
               />
-              <kbd className="pointer-events-none absolute right-1.5 hidden rounded border border-zinc-200 bg-white px-1 py-0.5 font-mono text-[10px] text-zinc-400 lg:inline dark:border-[#27272A] dark:bg-[#18181B] dark:text-zinc-500">
+              <kbd className="pointer-events-none absolute right-1.5 hidden rounded border border-zinc-200 bg-white px-1 py-0.5 font-mono text-[10px] text-zinc-400 lg:inline dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-500">
                 ⌘K
               </kbd>
             </div>
@@ -257,7 +257,7 @@ export function TopNav({
                   initial="hidden"
                   animate="visible"
                   exit="exit"
-                  className="absolute right-0 mt-1.5 w-80 origin-top-right rounded-md border border-zinc-200 bg-white p-1 shadow-lg dark:border-[#27272A] dark:bg-[#111113]"
+                  className="absolute right-0 mt-1.5 w-80 origin-top-right rounded-xl border border-zinc-200/90 bg-white/95 p-1.5 shadow-2xl backdrop-blur-md dark:border-white/[0.09] dark:bg-[#111113]/95"
                 >
                   <div className="px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                     Jump to &middot; {roleMeta.label}
@@ -341,9 +341,9 @@ export function TopNav({
                   initial="hidden"
                   animate="visible"
                   exit="exit"
-                  className="absolute right-0 mt-1.5 w-80 max-w-[calc(100vw-1.5rem)] origin-top-right rounded-md border border-zinc-200 bg-white shadow-lg dark:border-[#27272A] dark:bg-[#111113]"
+                  className="absolute right-0 mt-1.5 w-80 max-w-[calc(100vw-1.5rem)] origin-top-right rounded-xl border border-zinc-200/90 bg-white/95 shadow-2xl backdrop-blur-md dark:border-white/[0.09] dark:bg-[#111113]/95"
                 >
-                  <div className="flex items-center justify-between border-b border-zinc-200 px-3 py-2 dark:border-[#27272A]">
+                  <div className="flex items-center justify-between border-b border-zinc-200/80 px-3 py-2 dark:border-white/[0.07]">
                     <span className="text-xs font-medium text-zinc-900 dark:text-[#FAFAFA]">
                       Notifications
                     </span>
@@ -420,15 +420,15 @@ export function TopNav({
                           : pushStatus.permission === 'denied'
                             ? 'Push alerts blocked in browser'
                             : pushStatus.isSubscribed
-                              ? 'Push alerts active'
+                              ? 'Push notifications'
                               : 'Enable Push Alerts'}
                       </span>
-                      <span className="font-mono text-[10px] text-zinc-400">
+                      <span className="text-[10px] font-medium text-zinc-400">
                         {pushBusy
-                          ? 'Saving...'
+                          ? 'Saving…'
                           : pushStatus.isSubscribed
-                            ? 'ON'
-                            : 'OFF'}
+                            ? 'Enabled'
+                            : 'Off'}
                       </span>
                     </button>
                     {pushNotice && (
@@ -480,16 +480,22 @@ export function TopNav({
                   initial="hidden"
                   animate="visible"
                   exit="exit"
-                  className="absolute right-0 mt-1.5 w-64 max-w-[calc(100vw-1.5rem)] origin-top-right rounded-md border border-zinc-200 bg-white p-1 shadow-lg dark:border-[#27272A] dark:bg-[#111113]"
+                  className="absolute right-0 mt-1.5 w-64 max-w-[calc(100vw-1.5rem)] origin-top-right rounded-xl border border-zinc-200/90 bg-white/95 p-1.5 shadow-2xl backdrop-blur-md dark:border-white/[0.09] dark:bg-[#111113]/95"
                 >
-                  <div className="border-b border-zinc-200 px-2.5 py-2 dark:border-[#27272A]">
+                  <div className="border-b border-zinc-200/80 px-2.5 py-2 dark:border-white/[0.07]">
                     <div className="truncate text-xs font-medium text-zinc-900 dark:text-[#FAFAFA]">
                       {displayName}
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-zinc-500 dark:text-[#A1A1AA]">
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-zinc-500 dark:text-[#A1A1AA]">
                       <span>{roleMeta.label}</span>
-                      <span>&middot;</span>
-                      <span>{isAuthenticated ? 'VERIFIED' : 'DEV PREVIEW'}</span>
+                      {(school?.school_code || !isAuthenticated) && (
+                        <>
+                          <span>&middot;</span>
+                          <span className="font-mono">
+                            {isAuthenticated ? (school?.school_code ?? 'Campus') : 'Preview'}
+                          </span>
+                        </>
+                      )}
                     </div>
                   </div>
 

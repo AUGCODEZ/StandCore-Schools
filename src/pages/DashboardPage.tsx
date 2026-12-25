@@ -132,7 +132,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       {/* Workspace Header */}
       <motion.div
         variants={staggerItemVariants}
-        className="flex flex-col justify-between gap-4 rounded-md border border-zinc-200 bg-white p-4 lg:flex-row lg:items-center dark:border-[#27272A] dark:bg-[#111113]"
+        className="flex flex-col justify-between gap-4 rounded-xl border border-zinc-200/85 bg-white p-4 shadow-[0_1px_2px_rgba(9,9,11,0.03)] sm:p-5 lg:flex-row lg:items-center dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]"
       >
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -146,7 +146,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
             )}
           </div>
 
-          <h2 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
+          <h2 className="text-lg font-semibold tracking-[-0.02em] text-zinc-900 dark:text-[#FAFAFA]">
             {greetingName}
             {displaySchoolName ? ` — ${displaySchoolName}` : ''}
           </h2>
@@ -221,7 +221,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
             <motion.div
               variants={staggerItemVariants}
               data-tour-id="tour-dashboard-metrics"
-              className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]"
+              className="grid grid-cols-1 divide-y divide-zinc-200/80 overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]"
             >
               <StatCard
                 label="Enrollment"
@@ -275,12 +275,12 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         <>
           <motion.div
             variants={staggerItemVariants}
-            className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]"
+            className="grid grid-cols-1 divide-y divide-zinc-200/80 overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4 dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]"
           >
             <StatCard
               label="School Code"
               value={school?.school_code ?? '—'}
-              sublabel={school?.name ?? 'School tenant'}
+              sublabel={school?.name ?? 'Active school'}
               icon={Building2}
               monoValue
             />
@@ -292,11 +292,10 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               monoValue
             />
             <StatCard
-              label="Grievance Queue"
-              value={permissions.canAccessGrievances ? 'AUTHORIZED' : 'RESTRICTED'}
-              sublabel="Profile permission"
+              label="Support Queue"
+              value={permissions.canAccessGrievances ? 'Enabled' : 'Restricted'}
+              sublabel="Profile access"
               icon={ShieldAlert}
-              monoValue
             />
             <StatCard
               label="Active Polls"
@@ -313,7 +312,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           >
             <div className="space-y-4 lg:col-span-8">
               <GrievanceStatusCard onNavigate={onNavigate} variant="admin" />
-              <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white md:grid-cols-2 md:divide-x md:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]">
+              <div className="grid grid-cols-1 divide-y divide-zinc-200/80 overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] md:grid-cols-2 md:divide-x md:divide-y-0 dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
                 <div className="p-3.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-zinc-900 dark:text-[#FAFAFA]">
@@ -393,7 +392,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           <motion.div
             variants={staggerItemVariants}
             data-tour-id="tour-dashboard-metrics"
-            className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]"
+            className="grid grid-cols-1 divide-y divide-zinc-200/80 overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]"
           >
             <StatCard
               label="School"
@@ -415,10 +414,9 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
             />
             <StatCard
               label="Oversight"
-              value={permissions.canAccessGrievances ? 'AUTHORIZED' : 'RESTRICTED'}
-              sublabel={isGuestMode ? 'Sample preview only' : 'Grievance permission'}
+              value={permissions.canAccessGrievances ? 'Enabled' : 'Restricted'}
+              sublabel={isGuestMode ? 'Sample preview only' : 'Support cases'}
               icon={ShieldAlert}
-              monoValue
             />
           </motion.div>
 
@@ -456,7 +454,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           <motion.div
             variants={staggerItemVariants}
             data-tour-id="tour-dashboard-metrics"
-            className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]"
+            className="grid grid-cols-1 divide-y divide-zinc-200/80 overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]"
           >
             <StatCard
               label="School"
@@ -517,14 +515,13 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         <>
           <motion.div
             variants={staggerItemVariants}
-            className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]"
+            className="grid grid-cols-1 divide-y divide-zinc-200/80 overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]"
           >
             <StatCard
               label="Case Queue"
-              value={permissions.canAccessGrievances ? 'AUTHORIZED' : 'RESTRICTED'}
+              value={permissions.canAccessGrievances ? 'Enabled' : 'Restricted'}
               sublabel="Support scope"
               icon={ShieldAlert}
-              monoValue
             />
             <StatCard
               label="Sessions"
@@ -565,28 +562,20 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         <>
           <motion.div
             variants={staggerItemVariants}
-            className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-md border border-zinc-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 dark:divide-[#27272A] dark:border-[#27272A] dark:bg-[#111113]"
+            className="grid grid-cols-1 divide-y divide-zinc-200/80 overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]"
           >
             <StatCard
-              label="Scope"
-              value="MULTI-TENANT"
-              sublabel={
-                summary
-                  ? `${summary.platformSchoolsCount} registered school${summary.platformSchoolsCount === 1 ? '' : 's'}`
-                  : 'All registered schools'
-              }
+              label="Registered Schools"
+              value={String(summary?.platformSchoolsCount ?? 0)}
+              sublabel="Active and pilot campuses"
               icon={Building2}
               monoValue
             />
             <StatCard
-              label="RLS"
-              value="ENFORCED"
-              sublabel={
-                summary
-                  ? `${summary.platformActiveUsersCount} active accounts`
-                  : 'Zero anon access'
-              }
-              icon={ShieldCheck}
+              label="Active Accounts"
+              value={String(summary?.platformActiveUsersCount ?? 0)}
+              sublabel="Across registered schools"
+              icon={Users}
               monoValue
             />
           </motion.div>
@@ -599,13 +588,13 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               <RecentActivityCard activities={summary?.recentActivities} />
             </div>
             <div className="space-y-4 lg:col-span-5">
-              <div className="rounded-md border border-zinc-200 bg-white p-4 dark:border-[#27272A] dark:bg-[#111113]">
+              <div className="rounded-xl border border-zinc-200/85 bg-white p-4 shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
                 <h3 className="text-xs font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
                   Platform Governance
                 </h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-zinc-500 dark:text-[#A1A1AA]">
-                  Register school tenants under Schools and provision school
-                  administrators under Tenant Accounts.
+                  Register campuses under Schools and manage administrator
+                  accounts under Tenant Accounts.
                 </p>
               </div>
             </div>

@@ -132,8 +132,8 @@ export function SettingsPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-7">
           {/* Theme & Notifications */}
-          <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
-            <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-[#27272A]">
+          <div className="overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            <div className="flex items-center justify-between border-b border-zinc-200/80 px-4 py-3 dark:border-white/[0.07]">
               <div>
                 <h3 className="text-xs font-semibold text-zinc-900 dark:text-[#FAFAFA]">
                   Appearance
@@ -199,17 +199,17 @@ export function SettingsPage() {
           </div>
 
           {/* Account Details */}
-          <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
-            <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-2.5 dark:border-[#27272A]">
+          <div className="overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            <div className="flex items-center justify-between border-b border-zinc-200/80 px-4 py-2.5 dark:border-white/[0.07]">
               <div className="flex items-center gap-2">
                 <User className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
                 <h3 className="text-xs font-semibold text-zinc-900 dark:text-[#FAFAFA]">
                   Account Information
                 </h3>
               </div>
-              <span className="font-mono text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
-                {isAuthenticated ? 'VERIFIED' : 'PREVIEW'}
-              </span>
+              {!isAuthenticated && (
+                <Badge variant="neutral">Preview</Badge>
+              )}
             </div>
 
             <dl className="divide-y divide-zinc-200 text-xs dark:divide-[#27272A]">
@@ -327,8 +327,8 @@ export function SettingsPage() {
 
         {/* Role Scope */}
         <div className="space-y-4 lg:col-span-5">
-          <div className="overflow-hidden rounded-md border border-zinc-200 bg-white dark:border-[#27272A] dark:bg-[#111113]">
-            <div className="flex items-center gap-2 border-b border-zinc-200 px-4 py-2.5 dark:border-[#27272A]">
+          <div className="overflow-hidden rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
+            <div className="flex items-center gap-2 border-b border-zinc-200/80 px-4 py-2.5 dark:border-white/[0.07]">
               <Shield className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
               <h3 className="text-xs font-semibold text-zinc-900 dark:text-[#FAFAFA]">
                 Role Permissions
@@ -343,8 +343,8 @@ export function SettingsPage() {
                   <Badge
                     variant={permissions.canAccessGrievances ? 'emerald' : 'neutral'}
                   >
-                    GRIEVANCES:{' '}
-                    {permissions.canAccessGrievances ? 'ALLOWED' : 'RESTRICTED'}
+                    Support Queue:{' '}
+                    {permissions.canAccessGrievances ? 'Enabled' : 'Restricted'}
                   </Badge>
                 )}
               </div>

@@ -37,11 +37,11 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
           transition={BASE_TRANSITION}
           className="w-full max-w-md space-y-4"
         >
-          <div className="rounded-md border border-zinc-200 bg-white p-6 dark:border-[#27272A] dark:bg-[#111113]">
+          <div className="rounded-2xl border border-zinc-200/85 bg-white p-6 shadow-[0_1px_2px_rgba(9,9,11,0.04),0_12px_32px_-8px_rgba(9,9,11,0.06)] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_20px_50px_-12px_rgba(0,0,0,0.65)]">
             <div className="mb-5 space-y-2.5">
               <BrandLogo size="md" />
               <div className="space-y-1">
-                <h1 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
+                <h1 className="text-lg font-semibold tracking-[-0.02em] text-zinc-900 dark:text-[#FAFAFA]">
                   {title}
                 </h1>
                 <p className="text-xs leading-relaxed text-zinc-500 dark:text-[#A1A1AA]">
@@ -53,9 +53,9 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
             {children}
           </div>
 
-          <div className="flex items-center justify-center gap-2 font-mono text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
+          <div className="flex items-center justify-center gap-2 text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-            <span>School-issued access &middot; RLS isolated</span>
+            <span>Private school workspace</span>
           </div>
         </motion.div>
       </main>

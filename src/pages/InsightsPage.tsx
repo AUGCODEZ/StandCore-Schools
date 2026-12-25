@@ -134,7 +134,7 @@ export function InsightsPage() {
             icon={LineChart}
             title="Authentication required"
             description="Sign in as Principal to view live school insights."
-            statusLabel="AUTH REQUIRED"
+            statusLabel="Sign in required"
           />
         </Card>
       ) : isLoading && !summary ? (

@@ -239,7 +239,7 @@ export function GrievanceDetailDrawer({
                       className="flex items-center gap-1.5 overflow-hidden text-xs text-emerald-600 dark:text-emerald-400"
                     >
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                      Status update logged to grievance_history.
+                      Status update recorded in case timeline.
                     </motion.p>
                   )}
                 </AnimatePresence>

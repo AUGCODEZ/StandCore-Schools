@@ -292,44 +292,6 @@ function DeviceIcon({ device }: { device: AnalyticsDeviceType }) {
   }
 }
 
-function ConnectionStatusBadge({
-  status,
-}: {
-  status: PlatformInsightsConnectionStatus;
-}) {
-  if (status === 'connected') {
-    return (
-      <Badge variant="emerald">
-        <span
-          className="h-1.5 w-1.5 rounded-full bg-emerald-400"
-          aria-hidden="true"
-        />
-        LIVE
-      </Badge>
-    );
-  }
-  if (status === 'reconnecting') {
-    return (
-      <Badge variant="amber">
-        <span
-          className="h-1.5 w-1.5 rounded-full bg-amber-400"
-          aria-hidden="true"
-        />
-        RECONNECTING
-      </Badge>
-    );
-  }
-  return (
-    <Badge variant="neutral">
-      <span
-        className="h-1.5 w-1.5 rounded-full bg-zinc-400"
-        aria-hidden="true"
-      />
-      DISCONNECTED
-    </Badge>
-  );
-}
-
 export function PlatformInsightsPage() {
   const { permissions, canMutateRealData, isPreviewActive } =
     useWorkspaceIdentity();
@@ -536,8 +498,8 @@ export function PlatformInsightsPage() {
         <EmptyModuleState
           icon={Activity}
           title="Authentication required"
-          description="Sign in with a verified Platform Super Admin account to view live platform telemetry."
-          statusLabel="AUTH REQUIRED"
+          description="Sign in with a Platform Super Admin account to view platform insights."
+          statusLabel="Sign in required"
         />
       </Card>
     );
@@ -556,17 +518,16 @@ export function PlatformInsightsPage() {
   return (
     <div className="space-y-4">
       {/* Header & Controls */}
-      <div className="flex flex-col justify-between gap-3 rounded-md border border-zinc-200 bg-white p-4 lg:flex-row lg:items-center dark:border-[#27272A] dark:bg-[#111113]">
+      <div className="flex flex-col justify-between gap-3 rounded-xl border border-zinc-200/85 bg-white p-4 shadow-[0_1px_2px_rgba(9,9,11,0.03)] sm:p-5 lg:flex-row lg:items-center dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
+            <h2 className="text-base font-semibold tracking-[-0.02em] text-zinc-900 dark:text-[#FAFAFA]">
               Platform Insights
             </h2>
-            <ConnectionStatusBadge status={connectionStatus} />
           </div>
           <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
-            Aggregate, privacy-safe platform telemetry across StandCore Schools
-            with zero individual user tracking or PII exposure.
+            Aggregate visitor activity, route engagement, and campus adoption
+            across StandCore Schools.
           </p>
         </div>
 
@@ -821,7 +782,7 @@ export function PlatformInsightsPage() {
 
             {deviceTotalSessions === 0 ? (
               <p className="py-4 text-xs text-zinc-500 dark:text-[#A1A1AA]">
-                No device telemetry recorded in this window.
+                No device activity recorded in this window.
               </p>
             ) : (
               <div className="mt-3 space-y-3">

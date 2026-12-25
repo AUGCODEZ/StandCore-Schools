@@ -268,7 +268,7 @@ export function GrievancesPage() {
         </p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-zinc-200 bg-white px-3.5 py-2.5 text-xs dark:border-[#27272A] dark:bg-[#111113]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/85 bg-white px-4 py-2.5 text-xs shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
         <div className="flex items-center gap-2.5">
           <ShieldCheck
             className="h-4 w-4 shrink-0 text-emerald-500"
@@ -276,14 +276,14 @@ export function GrievancesPage() {
           />
           <span className="text-zinc-600 dark:text-[#A1A1AA]">
             {isStudent
-              ? 'Submissions are isolated to your account (or your SHA-256 reporter hash when anonymous) and authorized support staff.'
+              ? 'Submissions stay private between you and authorized student support staff, even when sent anonymously.'
               : activeRole === 'administrator'
-                ? 'Administrator scope isolates sensitive categories (bullying/harassment and teacher-related) to Principal and Counsellor roles.'
-                : 'Sensitive reports are labeled Restricted and audited via grievance_history.'}
+                ? 'Sensitive categories are routed directly to your school Principal and Counsellor.'
+                : 'Confidential reports are visible only to authorized support leadership with a full activity timeline.'}
           </span>
         </div>
         {useDemoFallback && (
-          <Badge variant="neutral">PREVIEW STORE</Badge>
+          <Badge variant="neutral">Sample Mode</Badge>
         )}
       </div>
 

@@ -306,7 +306,7 @@ export function FeedbackPage() {
       )}
 
       {/* Category Privacy & Platform Boundary Notice */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-zinc-200 bg-white px-3.5 py-2.5 text-xs dark:border-[#27272A] dark:bg-[#111113]">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/85 bg-white px-4 py-2.5 text-xs shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]">
         <div className="flex items-center gap-2.5">
           <ShieldCheck
             className="h-4 w-4 shrink-0 text-emerald-500"
@@ -318,7 +318,7 @@ export function FeedbackPage() {
             general notes stay private to you and StandCore Platform Super Admins.
           </span>
         </div>
-        {usePreviewMode && <Badge variant="neutral">PREVIEW SESSION</Badge>}
+        {usePreviewMode && <Badge variant="neutral">Sample Mode</Badge>}
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
