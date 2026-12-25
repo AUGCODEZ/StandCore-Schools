@@ -19,6 +19,7 @@ import {
   GUEST_DASHBOARD_SUMMARY,
   GUEST_SAMPLE_SCHOOL,
 } from '../lib/guestDemoData';
+import { consumeWeeklyDigestIntent } from '../lib/workspaceIntents';
 import {
   FAST_TRANSITION,
   staggerContainerVariants,
@@ -68,6 +69,24 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
 
   const [summary, setSummary] = useState<DashboardCampusSummary | null>(null);
   const [isDigestOpen, setIsDigestOpen] = useState(false);
+
+  useEffect(() => {
+    const canExport = activeRole === 'administrator' || activeRole === 'principal';
+    if (!canExport) return;
+    if (consumeWeeklyDigestIntent()) {
+      setIsDigestOpen(true);
+    }
+    const handleDigestIntent = () => {
+      if (consumeWeeklyDigestIntent()) {
+        setIsDigestOpen(true);
+      } else {
+        setIsDigestOpen(true);
+      }
+    };
+    window.addEventListener('standcore:open-weekly-digest', handleDigestIntent);
+    return () =>
+      window.removeEventListener('standcore:open-weekly-digest', handleDigestIntent);
+  }, [activeRole]);
 
   useEffect(() => {
     if (isGuestMode) {

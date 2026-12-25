@@ -13,8 +13,17 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
   return (
-    <div className="flex min-h-dvh flex-col bg-[#FAFAFA] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-[#09090B] transition-colors duration-200 dark:bg-[#09090B] dark:text-[#FAFAFA]">
-      <header className="flex h-14 items-center justify-between border-b border-zinc-200 px-4 sm:px-6 dark:border-[#27272A]">
+    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-[#FAFAFA] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-[#09090B] transition-colors duration-200 dark:bg-[#09090B] dark:text-[#FAFAFA]">
+      {/* Architectural Hairline Grid & Subtle Ambient Depth */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 [mask-image:radial-gradient(ellipse_70%_55%_at_50%_20%,black_30%,transparent_100%)]"
+      >
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(9,9,11,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(9,9,11,0.035)_1px,transparent_1px)] bg-[size:48px_48px] dark:bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)]" />
+        <div className="absolute -top-32 left-1/2 h-[380px] w-[620px] -translate-x-1/2 rounded-full bg-emerald-500/[0.06] blur-3xl dark:bg-emerald-500/[0.08]" />
+      </div>
+
+      <header className="relative z-10 flex h-14 items-center justify-between border-b border-zinc-200/80 bg-white/70 px-4 backdrop-blur-md sm:px-6 dark:border-white/[0.07] dark:bg-[#09090B]/70">
         <div className="flex items-center gap-2.5">
           <BrandLogo size="sm" />
           <div className="flex items-center gap-1.5">
@@ -30,7 +39,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
         <ThemeToggle compact />
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6">
+      <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-8 sm:px-6">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}

@@ -253,10 +253,21 @@ test('authentication and status gate pages render required fields and states', a
     wrap(React.createElement(signInMod.SignInPage, { onNavigateForgotPassword: () => {} })),
   );
   assert.equal(signInHtml.includes('Welcome back'), true);
-  assert.equal(signInHtml.includes('School ID'), true);
-  assert.equal(signInHtml.includes('User ID or School Email'), true);
+  assert.equal(signInHtml.includes('Email'), true);
+  assert.equal(signInHtml.includes('Sign in with School ID instead'), true);
   assert.equal(signInHtml.includes('Forgot password?'), true);
   assert.equal(signInHtml.includes('Remember this session'), true);
+
+  const schoolIdSignInHtml = renderToStaticMarkup(
+    wrap(
+      React.createElement(signInMod.SignInPage, {
+        onNavigateForgotPassword: () => {},
+        initialUseSchoolId: true,
+      }),
+    ),
+  );
+  assert.equal(schoolIdSignInHtml.includes('School ID'), true);
+  assert.equal(schoolIdSignInHtml.includes('User ID'), true);
 
   const forgotHtml = renderToStaticMarkup(
     wrap(React.createElement(forgotMod.ForgotPasswordPage, { onBackToSignIn: () => {} })),
@@ -1108,7 +1119,7 @@ test('self-serve registration validation, optional school code email login, and 
   );
   assert.equal(signInHtml.includes('Sign In'), true);
   assert.equal(signInHtml.includes('Sign Up'), true);
-  assert.equal(signInHtml.includes('Optional with email'), true);
+  assert.equal(signInHtml.includes('Sign in with School ID instead'), true);
 });
 
 test('Phase 2 multi-tenant schools migration, edge functions, suspension gate, and Super Admin console', async () => {
@@ -2017,9 +2028,11 @@ test('GuestDemoTour renders 4 steps when isGuestMode=true, hides when false or d
     'utf8',
   );
   assert.equal(
-    tourSrc.includes('shadow-[0_0_0_9999px_rgba(2,6,23,0.78),0_0_24px_rgba(34,211,238,0.28)]'),
+    tourSrc.includes('shadow-[0_0_0_9999px_rgba(9,9,11,0.78),0_0_24px_rgba(16,185,129,0.22)]'),
     true,
   );
+  assert.equal(tourSrc.includes('slate-'), false);
+  assert.equal(tourSrc.includes('cyan-'), false);
   assert.equal(tourSrc.includes('guest-spotlight-cutout'), true);
   assert.equal(tourSrc.includes("event.key === 'Escape'"), true);
   assert.equal(tourSrc.includes('aria-hidden="true"\n          className="pointer-events-none fixed inset-0 z-40'), true);
@@ -3137,4 +3150,114 @@ test('Commit 1 design foundation: Inter/JetBrains Mono fonts, 6px desktop scroll
   );
   assert.equal(communitySrc.includes('<Badge variant="emerald">PINNED</Badge>'), false);
   assert.equal(communitySrc.includes('<Badge variant="emerald">Pinned</Badge>'), true);
+});
+
+test('Commit 2 navigation & auth craft: CommandPalette filtering/SSR, progressive-disclosure SignIn, and zinc+emerald GuestDemoTour', async () => {
+  const themeMod = await server.ssrLoadModule('/src/context/ThemeContext.tsx');
+  const authCtxMod = await server.ssrLoadModule('/src/context/AuthContext.tsx');
+  const guestCtxMod = await server.ssrLoadModule('/src/context/GuestModeContext.tsx');
+  const devCtxMod = await server.ssrLoadModule('/src/context/DevPreviewContext.tsx');
+  const cmdMod = await server.ssrLoadModule('/src/components/layout/CommandPalette.tsx');
+  const signInMod = await server.ssrLoadModule('/src/pages/auth/SignInPage.tsx');
+
+  // 1. CommandPalette pure filtering & full keyboard handler invariants
+  const filtered = cmdMod.filterCommandPaletteItems(
+    [
+      {
+        id: 'action-weekly-digest',
+        group: 'Quick Actions',
+        label: 'Export Weekly Digest',
+        subtitle: 'Open print-ready 7-day summary',
+        keywords: 'pdf report',
+        onSelect: () => {},
+      },
+      {
+        id: 'theme-dark',
+        group: 'Appearance',
+        label: 'Theme: Dark',
+        subtitle: 'Restrained obsidian workspace',
+        onSelect: () => {},
+      },
+    ],
+    'pdf',
+  );
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].id, 'action-weekly-digest');
+
+  const cmdHtml = renderToStaticMarkup(
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(
+          guestCtxMod.GuestModeProvider,
+          { initialGuestRequested: true },
+          React.createElement(
+            devCtxMod.DevPreviewProvider,
+            null,
+            React.createElement(cmdMod.CommandPalette, {
+              isOpen: true,
+              onClose: () => {},
+              activeRoute: 'dashboard',
+              onNavigate: () => {},
+            }),
+          ),
+        ),
+      ),
+    ),
+  );
+  assert.equal(cmdHtml.includes('role="dialog"'), true);
+  assert.equal(cmdHtml.includes('New Community Post'), true);
+  assert.equal(cmdHtml.includes('Submit New Grievance'), true);
+  assert.equal(cmdHtml.includes('Switch Guest View: Principal'), true);
+  assert.equal(cmdHtml.includes('Theme: Dark'), true);
+
+  const cmdSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/layout/CommandPalette.tsx'),
+    'utf8',
+  );
+  assert.equal(cmdSrc.includes("event.key === 'ArrowDown'"), true);
+  assert.equal(cmdSrc.includes("event.key === 'ArrowUp'"), true);
+  assert.equal(cmdSrc.includes("event.key === 'Enter'"), true);
+  assert.equal(cmdSrc.includes("event.key === 'Escape'"), true);
+  assert.equal(cmdSrc.includes('useReducedMotion'), true);
+
+  // 2. SignInPage progressive disclosure (Email+Password default, no SCH-TEST clutter) + Guest Demo CTA
+  const signInDefaultHtml = renderToStaticMarkup(
+    React.createElement(
+      themeMod.ThemeProvider,
+      null,
+      React.createElement(
+        authCtxMod.AuthProvider,
+        null,
+        React.createElement(
+          guestCtxMod.GuestModeProvider,
+          null,
+          React.createElement(
+            devCtxMod.DevPreviewProvider,
+            null,
+            React.createElement(signInMod.SignInPage, {
+              onNavigateForgotPassword: () => {},
+            }),
+          ),
+        ),
+      ),
+    ),
+  );
+  assert.equal(signInDefaultHtml.includes('id="signin-school-id"'), false);
+  assert.equal(signInDefaultHtml.includes('SCH-TEST'), false);
+  assert.equal(signInDefaultHtml.includes('Sign in with School ID instead'), true);
+  assert.equal(signInDefaultHtml.includes('Explore as Guest'), true);
+  assert.equal(signInDefaultHtml.includes('Preview the campus workspace with sample demo data'), true);
+  assert.equal(signInDefaultHtml.includes('Principal'), true);
+
+  // 3. TopNav wires CommandPalette trigger cleanly
+  const topNavSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/layout/TopNav.tsx'),
+    'utf8',
+  );
+  assert.equal(topNavSrc.includes('<CommandPalette'), true);
+  assert.equal(topNavSrc.includes('aria-label="Open command palette"'), true);
 });

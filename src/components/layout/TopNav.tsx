@@ -12,10 +12,10 @@ import {
 } from 'lucide-react';
 import {
   getNavigationForPermissions,
-  getQuickActionsForRole,
   PREVIEWABLE_ROLES,
   ROLE_META,
 } from '../../config/navigation';
+import { CommandPalette } from './CommandPalette';
 import { useAuth } from '../../context/AuthContext';
 import { IS_DEV_PREVIEW_ENABLED, useDevPreview } from '../../context/DevPreviewContext';
 import { useWorkspaceIdentity } from '../../hooks/useWorkspaceIdentity';
@@ -56,8 +56,7 @@ export function TopNav({
   const { activeRole, permissions, isAuthenticated, isPreviewActive } =
     useWorkspaceIdentity();
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [pushStatus, setPushStatus] = useState<PushSubscriptionStatus>({
@@ -70,57 +69,16 @@ export function TopNav({
   const [pushBusy, setPushBusy] = useState(false);
   const [pushNotice, setPushNotice] = useState<string | null>(null);
 
-  const searchRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const navItems = useMemo(
     () => getNavigationForPermissions(permissions),
     [permissions],
   );
-  const quickActions = useMemo(
-    () => getQuickActionsForRole(activeRole, permissions.canAccessGrievances),
-    [activeRole, permissions.canAccessGrievances],
-  );
   const currentItem =
     navItems.find((item) => item.id === activeRoute) ?? navItems[0];
   const roleMeta = ROLE_META[activeRole];
-
-  const searchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const matchedRoutes = navItems
-      .filter(
-        (item) =>
-          !q ||
-          item.label.toLowerCase().includes(q) ||
-          item.description.toLowerCase().includes(q),
-      )
-      .map((item) => ({
-        key: `route-${item.id}`,
-        title: item.label,
-        subtitle: item.description,
-        targetRoute: item.id,
-        kind: 'Page' as const,
-      }));
-
-    const matchedActions = quickActions
-      .filter(
-        (action) =>
-          !q ||
-          action.label.toLowerCase().includes(q) ||
-          action.description.toLowerCase().includes(q),
-      )
-      .map((action) => ({
-        key: `action-${action.id}`,
-        title: action.label,
-        subtitle: action.description,
-        targetRoute: action.targetRoute,
-        kind: 'Quick action' as const,
-      }));
-
-    return [...matchedRoutes, ...matchedActions].slice(0, 6);
-  }, [navItems, quickActions, searchQuery]);
 
   useEffect(() => {
     if (!isNotificationsOpen) return;
@@ -151,9 +109,6 @@ export function TopNav({
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node;
-      if (searchRef.current && !searchRef.current.contains(target)) {
-        setIsSearchOpen(false);
-      }
       if (notificationsRef.current && !notificationsRef.current.contains(target)) {
         setIsNotificationsOpen(false);
       }
@@ -165,11 +120,11 @@ export function TopNav({
     const handleKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        searchInputRef.current?.focus();
-        setIsSearchOpen(true);
+        setIsCommandOpen((prev) => !prev);
+        setIsNotificationsOpen(false);
+        setIsProfileMenuOpen(false);
       }
       if (event.key === 'Escape') {
-        setIsSearchOpen(false);
         setIsNotificationsOpen(false);
         setIsProfileMenuOpen(false);
       }
@@ -225,80 +180,27 @@ export function TopNav({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* Search */}
-          <div ref={searchRef} className="relative hidden md:block">
-            <div className="relative flex items-center">
-              <Search
-                className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500"
-                aria-hidden="true"
-              />
-              <input
-                ref={searchInputRef}
-                type="search"
-                value={searchQuery}
-                onFocus={() => setIsSearchOpen(true)}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setIsSearchOpen(true);
-                }}
-                placeholder="Search…"
-                aria-label="Search workspace"
-                className="h-8 w-48 rounded-lg border border-zinc-200/90 bg-zinc-50/90 pl-8 pr-10 text-xs text-zinc-900 placeholder:text-zinc-400 transition-[width,border-color,background-color] duration-150 focus:w-64 focus:border-zinc-400 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/[0.16] dark:focus:bg-[#111113]"
-              />
-              <kbd className="pointer-events-none absolute right-1.5 hidden rounded border border-zinc-200 bg-white px-1 py-0.5 font-mono text-[10px] text-zinc-400 lg:inline dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-500">
-                ⌘K
-              </kbd>
-            </div>
-
-            <AnimatePresence>
-              {isSearchOpen && (
-                <motion.div
-                  variants={dropdownVariants}
-                  initial="hidden"
-                  animate="visible"
-                  exit="exit"
-                  className="absolute right-0 mt-1.5 w-80 origin-top-right rounded-xl border border-zinc-200/90 bg-white/95 p-1.5 shadow-2xl backdrop-blur-md dark:border-white/[0.09] dark:bg-[#111113]/95"
-                >
-                  <div className="px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                    Jump to &middot; {roleMeta.label}
-                  </div>
-                  {searchResults.length === 0 ? (
-                    <p className="px-2 py-3 text-xs text-zinc-500 dark:text-[#A1A1AA]">
-                      No results for &ldquo;{searchQuery}&rdquo;.
-                    </p>
-                  ) : (
-                    <ul className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
-                      {searchResults.map((result) => (
-                        <li key={result.key}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onNavigate(result.targetRoute);
-                              setSearchQuery('');
-                              setIsSearchOpen(false);
-                            }}
-                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm px-2 py-2 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-[#18181B]"
-                          >
-                            <div className="min-w-0">
-                              <div className="truncate text-xs font-medium text-zinc-900 dark:text-[#FAFAFA]">
-                                {result.title}
-                              </div>
-                              <div className="truncate text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
-                                {result.subtitle}
-                              </div>
-                            </div>
-                            <span className="shrink-0 font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
-                              {result.kind}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+          {/* Quick Command Trigger (mobile icon + desktop ⌘K pill) */}
+          <button
+            type="button"
+            onClick={() => {
+              setIsCommandOpen(true);
+              setIsNotificationsOpen(false);
+              setIsProfileMenuOpen(false);
+            }}
+            aria-label="Open command palette"
+            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-zinc-200/85 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 md:h-8 md:w-52 md:justify-between md:px-2.5 lg:h-8 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#A1A1AA] dark:hover:border-white/[0.14] dark:hover:bg-white/[0.07] dark:hover:text-[#FAFAFA]"
+          >
+            <span className="flex items-center gap-2">
+              <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden text-xs text-zinc-400 md:inline dark:text-zinc-500">
+                Search or jump…
+              </span>
+            </span>
+            <kbd className="hidden rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400 md:inline dark:border-white/[0.09] dark:bg-[#18181B] dark:text-zinc-500">
+              ⌘K
+            </kbd>
+          </button>
 
           {/* Notifications */}
           <div ref={notificationsRef} className="relative">
@@ -568,6 +470,13 @@ export function TopNav({
           </div>
         </div>
       </div>
+
+      <CommandPalette
+        isOpen={isCommandOpen}
+        onClose={() => setIsCommandOpen(false)}
+        activeRoute={activeRoute}
+        onNavigate={onNavigate}
+      />
     </header>
   );
 }

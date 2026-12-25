@@ -14,6 +14,7 @@ import { useAuth } from '../context/AuthContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import { cn } from '../lib/cn';
 import { GUEST_READONLY_NOTICE } from '../lib/guestDemoData';
+import { consumeNewGrievanceIntent } from '../lib/workspaceIntents';
 import { tabContentVariants } from '../lib/motion';
 import {
   getGrievanceCategoryLabel,
@@ -147,6 +148,20 @@ export function GrievancesPage() {
       void loadGrievances();
     });
   }, [useDemoFallback, loadGrievances]);
+
+  useEffect(() => {
+    if (!canMutateRealData || isGuestMode) return;
+    if (consumeNewGrievanceIntent()) {
+      setIsIntakeOpen(true);
+    }
+    const handleIntent = () => {
+      consumeNewGrievanceIntent();
+      setIsIntakeOpen(true);
+    };
+    window.addEventListener('standcore:new-grievance', handleIntent);
+    return () =>
+      window.removeEventListener('standcore:new-grievance', handleIntent);
+  }, [canMutateRealData, isGuestMode]);
 
   const counts = useMemo(() => {
     let submitted = 0;

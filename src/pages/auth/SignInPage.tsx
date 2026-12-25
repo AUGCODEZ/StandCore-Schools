@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
+  ArrowRight,
   Building2,
   CheckCircle2,
   Eye,
@@ -42,6 +43,7 @@ interface SignInPageProps {
   initialRegisterTrack?: RegisterTrackMode;
   initialInviteCode?: string;
   initialInvitePreview?: SchoolInvitePreview | null;
+  initialUseSchoolId?: boolean;
 }
 
 type AuthTabMode = 'signin' | 'signup';
@@ -65,6 +67,7 @@ export function SignInPage({
   initialRegisterTrack = 'student',
   initialInviteCode,
   initialInvitePreview = null,
+  initialUseSchoolId = false,
 }: SignInPageProps) {
   const {
     signIn,
@@ -88,7 +91,8 @@ export function SignInPage({
     hasLockedUrlInvite ? 'student' : initialRegisterTrack,
   );
 
-  // Sign In state
+  // Sign In state (progressive disclosure: clean Email + Password by default)
+  const [useSchoolIdLogin, setUseSchoolIdLogin] = useState(initialUseSchoolId);
   const [schoolCode, setSchoolCode] = useState('');
   const [userIdentifier, setUserIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -153,6 +157,7 @@ export function SignInPage({
   const trimmedIdentifier = userIdentifier.trim();
   const identifierNeedsSchoolCode =
     trimmedIdentifier.length > 0 && !isEmailFormat(trimmedIdentifier);
+  const showSchoolIdFields = useSchoolIdLogin || identifierNeedsSchoolCode;
 
   const switchMode = (nextMode: AuthTabMode) => {
     setMode(nextMode);
@@ -329,7 +334,9 @@ export function SignInPage({
       }
       subtitle={
         mode === 'signin'
-          ? 'Sign in with your email address or school-issued User ID.'
+          ? showSchoolIdFields
+            ? 'Enter your school code and school-issued User ID.'
+            : 'Sign in with your school email address.'
           : registerTrack === 'school'
             ? 'Set up a dedicated workspace and principal account for your school.'
             : invitePreview
@@ -395,59 +402,87 @@ export function SignInPage({
             className="space-y-3.5"
             noValidate
           >
+            {showSchoolIdFields && (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="signin-school-id"
+                    className="block text-xs font-medium text-zinc-700 dark:text-[#FAFAFA]"
+                  >
+                    School ID
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUseSchoolIdLogin(false);
+                      setSchoolCode('');
+                      if (identifierNeedsSchoolCode) {
+                        setUserIdentifier('');
+                      }
+                    }}
+                    className="cursor-pointer text-[11px] font-medium text-emerald-600 transition-colors hover:text-emerald-500 dark:text-emerald-400"
+                  >
+                    Use email instead
+                  </button>
+                </div>
+                <div className="relative">
+                  <Building2
+                    className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="signin-school-id"
+                    type="text"
+                    autoComplete="organization"
+                    required={identifierNeedsSchoolCode || useSchoolIdLogin}
+                    value={schoolCode}
+                    onChange={(e) => setSchoolCode(e.target.value)}
+                    placeholder="e.g. SCH-SPS"
+                    className="h-9 w-full rounded-lg border border-zinc-200/90 bg-white pr-3 pl-8 font-mono text-xs text-zinc-900 placeholder:font-sans placeholder:text-zinc-400 transition-colors focus:border-emerald-500/70 focus:outline-none focus:ring-2 focus:ring-emerald-500/15 dark:border-white/[0.09] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-600 dark:focus:border-emerald-500/60"
+                  />
+                </div>
+              </div>
+            )}
+
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <label
-                  htmlFor="signin-school-id"
+                  htmlFor="signin-user-id"
                   className="block text-xs font-medium text-zinc-700 dark:text-[#FAFAFA]"
                 >
-                  School ID
+                  {showSchoolIdFields ? 'User ID' : 'Email'}
                 </label>
-                <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                  {identifierNeedsSchoolCode
-                    ? 'Required for User IDs'
-                    : 'Optional with email'}
-                </span>
+                {!showSchoolIdFields && (
+                  <button
+                    type="button"
+                    onClick={() => setUseSchoolIdLogin(true)}
+                    className="cursor-pointer text-[11px] font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]"
+                  >
+                    Sign in with School ID instead
+                  </button>
+                )}
               </div>
               <div className="relative">
-                <Building2
-                  className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
-                  aria-hidden="true"
-                />
-                <input
-                  id="signin-school-id"
-                  type="text"
-                  autoComplete="organization"
-                  required={identifierNeedsSchoolCode}
-                  value={schoolCode}
-                  onChange={(e) => setSchoolCode(e.target.value)}
-                  placeholder="SCH-TEST (leave blank for email)"
-                  className="h-9 w-full rounded-md border border-zinc-200 bg-white pr-3 pl-8 font-mono text-xs text-zinc-900 placeholder:font-sans placeholder:text-zinc-400 transition-colors focus:border-zinc-400 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-600 dark:focus:border-zinc-600"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label
-                htmlFor="signin-user-id"
-                className="block text-xs font-medium text-zinc-700 dark:text-[#FAFAFA]"
-              >
-                User ID or School Email
-              </label>
-              <div className="relative">
-                <User
-                  className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
-                  aria-hidden="true"
-                />
+                {showSchoolIdFields ? (
+                  <User
+                    className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Mail
+                    className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400"
+                    aria-hidden="true"
+                  />
+                )}
                 <input
                   id="signin-user-id"
-                  type="text"
+                  type={showSchoolIdFields ? 'text' : 'email'}
                   required
-                  autoComplete="username"
+                  autoComplete={showSchoolIdFields ? 'username' : 'email'}
                   value={userIdentifier}
                   onChange={(e) => setUserIdentifier(e.target.value)}
-                  placeholder="name@example.com or STU-001"
-                  className="h-9 w-full rounded-md border border-zinc-200 bg-white pr-3 pl-8 text-xs text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-zinc-400 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-600 dark:focus:border-zinc-600"
+                  placeholder={showSchoolIdFields ? 'STU-001' : 'you@school.edu'}
+                  className="h-9 w-full rounded-lg border border-zinc-200/90 bg-white pr-3 pl-8 text-xs text-zinc-900 placeholder:text-zinc-400 transition-colors focus:border-emerald-500/70 focus:outline-none focus:ring-2 focus:ring-emerald-500/15 dark:border-white/[0.09] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-600 dark:focus:border-emerald-500/60"
                 />
               </div>
             </div>
@@ -765,8 +800,8 @@ export function SignInPage({
                   </div>
                 </div>
 
-                <div className="flex items-start gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-[11px] text-zinc-500 dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#A1A1AA]">
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-500" aria-hidden="true" />
+                <div className="flex items-start gap-2 rounded-lg border border-zinc-200/85 bg-zinc-50 px-3 py-2 text-[11px] text-zinc-500 dark:border-white/[0.08] dark:bg-[#09090B] dark:text-[#A1A1AA]">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" aria-hidden="true" />
                   <span>
                     Sets up your school workspace and creates your Principal account (PRI-1001).
                   </span>
@@ -780,7 +815,7 @@ export function SignInPage({
                       initial="hidden"
                       animate="visible"
                       exit="exit"
-                      className="overflow-hidden rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                      className="overflow-hidden rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
                     >
                       {errorMessage}
                     </motion.p>
@@ -790,7 +825,7 @@ export function SignInPage({
                 <Button
                   type="submit"
                   size="lg"
-                  className="w-full bg-cyan-500 text-slate-950 hover:bg-cyan-400 dark:bg-cyan-400 dark:text-slate-950 dark:hover:bg-cyan-300"
+                  className="w-full"
                   isLoading={isSubmitting}
                   loadingText="Creating School Workspace…"
                 >
@@ -1052,25 +1087,47 @@ export function SignInPage({
           </div>
         )}
 
-        <p className="border-t border-zinc-200 pt-3.5 text-center text-[11px] text-zinc-500 dark:border-[#27272A] dark:text-[#A1A1AA]">
-          {mode === 'signin'
-            ? 'Email sign-in works without a School ID. User ID sign-in requires your School ID.'
-            : 'Teacher and staff accounts are provisioned by your school Principal or Administrator.'}
-        </p>
-
-        <div className="space-y-1.5 border-t border-zinc-200 pt-3.5 dark:border-[#27272A]">
-          <Button
-            type="button"
-            variant="secondary"
-            size="lg"
-            className="w-full"
-            onClick={() => enterGuestMode()}
-          >
-            Explore as Guest
-          </Button>
-          <p className="text-center text-[11px] text-zinc-500 dark:text-[#A1A1AA]">
-            Preview the campus workspace with sample demo data
+        {mode === 'signup' && (
+          <p className="border-t border-zinc-200/80 pt-3.5 text-center text-[11px] text-zinc-500 dark:border-white/[0.07] dark:text-[#A1A1AA]">
+            Teacher and staff accounts are provisioned by your school Principal or Administrator.
           </p>
+        )}
+
+        <div className="border-t border-zinc-200/80 pt-3.5 dark:border-white/[0.07]">
+          <button
+            type="button"
+            onClick={() => enterGuestMode()}
+            className="group w-full cursor-pointer rounded-xl border border-zinc-200/85 bg-zinc-50/75 p-3.5 text-left transition-[background-color,border-color,box-shadow] duration-150 hover:border-emerald-500/40 hover:bg-zinc-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-emerald-500/35 dark:hover:bg-white/[0.06]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                />
+                <span className="text-xs font-semibold text-zinc-900 dark:text-[#FAFAFA]">
+                  Explore as Guest
+                </span>
+              </div>
+              <ArrowRight
+                className="h-3.5 w-3.5 text-zinc-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-emerald-500"
+                aria-hidden="true"
+              />
+            </div>
+            <p className="mt-1 text-[11px] leading-relaxed text-zinc-500 dark:text-[#A1A1AA]">
+              Preview the campus workspace with sample demo data
+            </p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+              {['Student', 'Teacher', 'Principal'].map((roleLabel) => (
+                <span
+                  key={roleLabel}
+                  className="rounded-full border border-zinc-200/80 bg-white px-2 py-0.5 text-[10px] font-medium text-zinc-600 dark:border-white/[0.08] dark:bg-[#09090B] dark:text-zinc-400"
+                >
+                  {roleLabel}
+                </span>
+              ))}
+            </div>
+          </button>
         </div>
 
         {IS_DEV_PREVIEW_ENABLED && (

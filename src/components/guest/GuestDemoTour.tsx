@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { GUEST_TOUR_STEPS, useGuestMode } from '../../context/GuestModeContext';
 import { cn } from '../../lib/cn';
@@ -144,6 +145,7 @@ export function GuestDemoTour({ onNavigate }: GuestDemoTourProps) {
   const currentStep = GUEST_TOUR_STEPS[safeIndex];
   const isFirst = safeIndex === 0;
   const isLast = safeIndex === GUEST_TOUR_STEPS.length - 1;
+  const prefersReducedMotion = useReducedMotion();
 
   const [targetRect, setTargetRect] = useState<TargetRect | null>(null);
   const [viewport, setViewport] = useState<{ width: number; height: number }>(
@@ -291,12 +293,16 @@ export function GuestDemoTour({ onNavigate }: GuestDemoTourProps) {
             width: `${spotlightRect.width}px`,
             height: `${spotlightRect.height}px`,
           }}
-          className="pointer-events-none fixed z-50 rounded-xl border border-cyan-400/80 shadow-[0_0_0_9999px_rgba(2,6,23,0.78),0_0_24px_rgba(34,211,238,0.28)] transition-[top,left,width,height] duration-200 ease-out"
+          className={cn(
+            'pointer-events-none fixed z-50 rounded-xl border border-emerald-500/75 shadow-[0_0_0_9999px_rgba(9,9,11,0.78),0_0_24px_rgba(16,185,129,0.22)]',
+            !prefersReducedMotion &&
+              'transition-[top,left,width,height] duration-200 ease-out',
+          )}
         />
       ) : (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-40 bg-slate-950/55"
+          className="pointer-events-none fixed inset-0 z-40 bg-[#09090B]/65"
         />
       )}
 
@@ -312,7 +318,8 @@ export function GuestDemoTour({ onNavigate }: GuestDemoTourProps) {
             : undefined
         }
         className={cn(
-          'pointer-events-auto fixed z-[60] w-[340px] max-w-[calc(100vw-2rem)] rounded-xl border border-slate-800/90 bg-slate-950/95 p-4 text-slate-100 shadow-2xl backdrop-blur-md transition-[top,left] duration-200 ease-out',
+          'pointer-events-auto fixed z-[60] w-[340px] max-w-[calc(100vw-2rem)] rounded-2xl border border-zinc-800/90 bg-[#111113]/95 p-4 text-[#FAFAFA] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_24px_48px_-12px_rgba(0,0,0,0.8)] backdrop-blur-md dark:border-white/[0.1]',
+          !prefersReducedMotion && 'transition-[top,left] duration-200 ease-out',
           placement.mode === 'fallback-bottom' &&
             'inset-x-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] mx-auto md:bottom-4',
         )}
@@ -320,25 +327,25 @@ export function GuestDemoTour({ onNavigate }: GuestDemoTourProps) {
         {placement.mode === 'anchored-right' && (
           <span
             aria-hidden="true"
-            className="absolute top-5 -left-1.5 h-3 w-3 rotate-45 border-b border-l border-slate-800/90 bg-slate-950/95"
+            className="absolute top-5 -left-1.5 h-3 w-3 rotate-45 border-b border-l border-zinc-800/90 bg-[#111113]/95 dark:border-white/[0.1]"
           />
         )}
 
         {/* Top Row: Step Pill, ESC hint & Close */}
         <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full border border-cyan-500/30 bg-cyan-950/60 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wider text-cyan-400">
+          <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wider text-emerald-400">
             STEP {safeIndex + 1} OF {GUEST_TOUR_STEPS.length}
           </span>
 
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-medium text-slate-500">
+            <span className="text-[10px] font-medium text-zinc-500">
               ESC to skip
             </span>
             <button
               type="button"
               onClick={dismissTour}
               aria-label="Close demo tour"
-              className="inline-flex cursor-pointer items-center justify-center rounded p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-slate-100"
+              className="inline-flex cursor-pointer items-center justify-center rounded-md p-1 text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-[#FAFAFA]"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -346,10 +353,10 @@ export function GuestDemoTour({ onNavigate }: GuestDemoTourProps) {
         </div>
 
         {/* Title & Description */}
-        <h3 className="mt-2.5 text-sm font-semibold text-slate-100">
+        <h3 className="mt-2.5 text-sm font-semibold tracking-[-0.01em] text-[#FAFAFA]">
           {currentStep.title}
         </h3>
-        <p className="mt-1 text-xs leading-relaxed text-slate-400">
+        <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
           {currentStep.description}
         </p>
 
@@ -371,7 +378,7 @@ export function GuestDemoTour({ onNavigate }: GuestDemoTourProps) {
                 onClick={() => goToStep(idx)}
                 className={cn(
                   'h-1.5 flex-1 cursor-pointer rounded-full transition-colors',
-                  active ? 'bg-cyan-400' : 'bg-slate-800 hover:bg-slate-700',
+                  active ? 'bg-emerald-500' : 'bg-zinc-800 hover:bg-zinc-700',
                 )}
               />
             );
@@ -379,11 +386,11 @@ export function GuestDemoTour({ onNavigate }: GuestDemoTourProps) {
         </div>
 
         {/* Footer Controls */}
-        <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
+        <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/[0.08] pt-3">
           <button
             type="button"
             onClick={dismissTour}
-            className="cursor-pointer text-xs font-medium text-slate-400 transition-colors hover:text-slate-200"
+            className="cursor-pointer text-xs font-medium text-zinc-400 transition-colors hover:text-[#FAFAFA]"
           >
             Skip Tour
           </button>
@@ -393,7 +400,7 @@ export function GuestDemoTour({ onNavigate }: GuestDemoTourProps) {
               type="button"
               disabled={isFirst}
               onClick={() => goToStep(safeIndex - 1)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ArrowLeft className="h-3 w-3" aria-hidden="true" />
               Previous
@@ -403,7 +410,7 @@ export function GuestDemoTour({ onNavigate }: GuestDemoTourProps) {
               <button
                 type="button"
                 onClick={dismissTour}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-medium text-slate-950 transition-colors hover:bg-cyan-400"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-medium text-zinc-950 transition-colors hover:bg-emerald-400"
               >
                 Finish Tour
               </button>
@@ -411,7 +418,7 @@ export function GuestDemoTour({ onNavigate }: GuestDemoTourProps) {
               <button
                 type="button"
                 onClick={() => goToStep(safeIndex + 1)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-medium text-slate-950 transition-colors hover:bg-cyan-400"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-medium text-zinc-950 transition-colors hover:bg-emerald-400"
               >
                 Next Step
                 <ArrowRight className="h-3 w-3" aria-hidden="true" />
