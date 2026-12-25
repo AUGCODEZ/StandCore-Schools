@@ -302,9 +302,9 @@ export function CommunityThreadView({
                 <Hash className="h-3 w-3 text-emerald-500" aria-hidden="true" />
                 <span>{channelSlug}</span>
               </span>
-              {thread.is_pinned && <Badge variant="emerald">PINNED</Badge>}
-              {thread.is_locked && <Badge variant="amber">LOCKED</Badge>}
-              {thread.is_hidden && <Badge variant="rose">HIDDEN</Badge>}
+              {thread.is_pinned && <Badge variant="emerald">Pinned</Badge>}
+              {thread.is_locked && <Badge variant="amber">Locked</Badge>}
+              {thread.is_hidden && <Badge variant="rose">Hidden</Badge>}
             </div>
 
             <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">

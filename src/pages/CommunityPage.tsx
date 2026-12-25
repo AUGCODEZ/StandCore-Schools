@@ -777,9 +777,9 @@ export function CommunityPage() {
                             <Hash className="h-2.5 w-2.5 text-emerald-500" aria-hidden="true" />
                             <span>{currentChannel?.slug ?? 'general'}</span>
                           </span>
-                          {thread.is_pinned && <Badge variant="emerald">PINNED</Badge>}
-                          {thread.is_locked && <Badge variant="amber">LOCKED</Badge>}
-                          {thread.is_hidden && <Badge variant="rose">HIDDEN</Badge>}
+                          {thread.is_pinned && <Badge variant="emerald">Pinned</Badge>}
+                          {thread.is_locked && <Badge variant="amber">Locked</Badge>}
+                          {thread.is_hidden && <Badge variant="rose">Hidden</Badge>}
                         </div>
 
                         <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">

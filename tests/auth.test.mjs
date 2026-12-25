@@ -3088,3 +3088,53 @@ test('Web Push client helper, Service Worker, migration 0017 RLS, send-push scaf
   );
   assert.equal(html.includes('Enable Push Alerts'), true);
 });
+
+test('Commit 1 design foundation: Inter/JetBrains Mono fonts, 6px desktop scrollbars, sentence-case pills, and Toast stack', async () => {
+  const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+  assert.equal(indexHtml.includes('Inter'), true);
+  assert.equal(indexHtml.includes('JetBrains+Mono'), true);
+
+  const indexCss = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/styles/index.css'),
+    'utf8',
+  );
+  assert.equal(indexCss.includes('"cv02", "cv03", "cv04", "cv11"'), true);
+  assert.equal(indexCss.includes('@media (pointer: fine)'), true);
+  assert.equal(indexCss.includes('width: 6px;'), true);
+  assert.equal(indexCss.includes('@media (hover: hover) and (pointer: fine)'), true);
+  assert.equal(indexCss.includes('.sc-page-title'), true);
+  assert.equal(indexCss.includes('.sc-surface'), true);
+  assert.equal(indexCss.includes('.sc-input'), true);
+
+  const toastCtxMod = await server.ssrLoadModule('/src/context/ToastContext.tsx');
+  const toastViewportMod = await server.ssrLoadModule('/src/components/ui/ToastViewport.tsx');
+
+  // ToastViewport renders cleanly with and without ToastProvider (no SSR crash)
+  const bareViewportHtml = renderToStaticMarkup(
+    React.createElement(toastViewportMod.ToastViewport),
+  );
+  assert.equal(bareViewportHtml.includes('aria-label="Notifications"'), true);
+
+  const wrappedViewportHtml = renderToStaticMarkup(
+    React.createElement(
+      toastCtxMod.ToastProvider,
+      null,
+      React.createElement(toastViewportMod.ToastViewport),
+    ),
+  );
+  assert.equal(wrappedViewportHtml.includes('fixed inset-x-3'), true);
+
+  const toastViewportSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/ui/ToastViewport.tsx'),
+    'utf8',
+  );
+  assert.equal(toastViewportSrc.includes('useReducedMotion'), true);
+  assert.equal(toastViewportSrc.includes('FAST_TRANSITION'), true);
+
+  const communitySrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/pages/CommunityPage.tsx'),
+    'utf8',
+  );
+  assert.equal(communitySrc.includes('<Badge variant="emerald">PINNED</Badge>'), false);
+  assert.equal(communitySrc.includes('<Badge variant="emerald">Pinned</Badge>'), true);
+});

@@ -10,6 +10,8 @@ import {
 } from './context/DevPreviewContext';
 import { GuestModeProvider } from './context/GuestModeContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { ToastProvider } from './context/ToastContext';
+import { ToastViewport } from './components/ui/ToastViewport';
 import { useWorkspaceIdentity } from './hooks/useWorkspaceIdentity';
 import { trackAnalyticsEvent } from './lib/analyticsTracker';
 import { pageTransitionVariants } from './lib/motion';
@@ -401,13 +403,16 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <ThemeProvider>
-        <AuthProvider>
-          <GuestModeProvider>
-            <DevPreviewProvider>
-              <ApplicationRouter />
-            </DevPreviewProvider>
-          </GuestModeProvider>
-        </AuthProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <GuestModeProvider>
+              <DevPreviewProvider>
+                <ApplicationRouter />
+              </DevPreviewProvider>
+            </GuestModeProvider>
+          </AuthProvider>
+          <ToastViewport />
+        </ToastProvider>
       </ThemeProvider>
     </MotionConfig>
   );

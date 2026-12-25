@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Shield, User } from 'lucide-react';
 import { ROLE_META } from '../config/navigation';
 import { useAuth } from '../context/AuthContext';
+import { toast } from '../context/ToastContext';
 import { useWorkspaceIdentity } from '../hooks/useWorkspaceIdentity';
 import { feedbackVariants } from '../lib/motion';
 import {
@@ -36,7 +37,6 @@ export function SettingsPage() {
   } = useWorkspaceIdentity();
 
   const [fullNameInput, setFullNameInput] = useState(profile?.full_name ?? '');
-  const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
@@ -51,10 +51,6 @@ export function SettingsPage() {
     endpoint: null,
   });
   const [pushBusy, setPushBusy] = useState(false);
-  const [pushFeedback, setPushFeedback] = useState<{
-    tone: 'ok' | 'err';
-    message: string;
-  } | null>(null);
 
   useEffect(() => {
     setFullNameInput(profile?.full_name ?? '');
@@ -75,7 +71,6 @@ export function SettingsPage() {
   const handleTogglePushAlerts = async (enable: boolean) => {
     if (!isAuthenticated || !profile?.id) return;
     setPushBusy(true);
-    setPushFeedback(null);
 
     const result = enable
       ? await subscribeUserToPush(profile.id)
@@ -84,17 +79,17 @@ export function SettingsPage() {
     const latest = await getPushSubscriptionStatus();
     setPushStatus(latest);
     setPushBusy(false);
-    setPushFeedback({
-      tone: result.ok ? 'ok' : 'err',
-      message: result.message,
-    });
+    if (result.ok) {
+      toast.success(enable ? 'Push alerts enabled' : 'Push alerts disabled', result.message);
+    } else {
+      toast.error('Push notification update failed', result.message);
+    }
   };
 
   const roleMeta = ROLE_META[activeRole];
 
   const handleProfileSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSaveMessage(null);
     setSaveError(null);
     setIsSaved(false);
 
@@ -109,11 +104,12 @@ export function SettingsPage() {
 
     if (result.error) {
       setSaveError(result.error.message);
+      toast.error('Could not save display name', result.error.message);
       return;
     }
 
     setIsSaved(true);
-    setSaveMessage('Display name saved.');
+    toast.success('Display name saved');
     await reloadProfile();
     globalThis.setTimeout(() => setIsSaved(false), 2000);
   };
@@ -121,10 +117,8 @@ export function SettingsPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#FAFAFA]">
-          Settings
-        </h2>
-        <p className="text-xs text-zinc-500 dark:text-[#A1A1AA]">
+        <h2 className="sc-page-title">Settings</h2>
+        <p className="sc-page-subtitle">
           Display preferences, account profile, and role permissions.
         </p>
       </div>
@@ -183,17 +177,6 @@ export function SettingsPage() {
                           : 'Receive background alerts when notices or updates arrive.'
                   }
                 />
-                {pushFeedback && (
-                  <p
-                    className={
-                      pushFeedback.tone === 'ok'
-                        ? 'text-[11px] text-emerald-600 dark:text-emerald-400'
-                        : 'text-[11px] text-rose-600 dark:text-rose-400'
-                    }
-                  >
-                    {pushFeedback.message}
-                  </p>
-                )}
               </div>
             </div>
           </div>
@@ -283,7 +266,7 @@ export function SettingsPage() {
                     value={fullNameInput}
                     onChange={(e) => setFullNameInput(e.target.value)}
                     placeholder="Full name"
-                    className="h-8 flex-1 rounded-md border border-zinc-200 bg-white px-3 text-xs text-zinc-900 focus:border-zinc-400 focus:outline-none dark:border-[#27272A] dark:bg-[#09090B] dark:text-[#FAFAFA]"
+                    className="sc-input flex-1"
                   />
                   <Button
                     type="submit"
@@ -297,17 +280,6 @@ export function SettingsPage() {
                 </div>
 
                 <AnimatePresence>
-                  {saveMessage && (
-                    <motion.p
-                      variants={feedbackVariants}
-                      initial="hidden"
-                      animate="visible"
-                      exit="exit"
-                      className="overflow-hidden text-xs text-emerald-600 dark:text-emerald-400"
-                    >
-                      {saveMessage}
-                    </motion.p>
-                  )}
                   {saveError && (
                     <motion.p
                       variants={feedbackVariants}

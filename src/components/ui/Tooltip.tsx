@@ -50,7 +50,7 @@ export function Tooltip({
             exit={offsetInitial}
             transition={FAST_TRANSITION}
             className={cn(
-              'pointer-events-none absolute z-50 whitespace-nowrap rounded-md border border-zinc-200 bg-zinc-900 px-2 py-1 text-[11px] font-medium text-[#FAFAFA] shadow-md dark:border-[#27272A] dark:bg-[#18181B]',
+              'pointer-events-none absolute z-50 whitespace-nowrap rounded-lg border border-zinc-200/85 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-[#FAFAFA] shadow-lg dark:border-white/[0.1] dark:bg-[#18181B]',
               positionClasses,
             )}
           >

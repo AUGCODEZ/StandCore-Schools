@@ -5,10 +5,22 @@
 @layer base {
   :root {
     color-scheme: light;
+    --sc-canvas: #fafafa;
+    --sc-surface: #ffffff;
+    --sc-surface-elevated: #f4f4f5;
+    --sc-border: rgba(9, 9, 11, 0.08);
+    --sc-border-strong: rgba(9, 9, 11, 0.16);
+    --sc-specular: rgba(255, 255, 255, 0.8);
   }
 
   .dark {
     color-scheme: dark;
+    --sc-canvas: #09090b;
+    --sc-surface: #111113;
+    --sc-surface-elevated: #18181b;
+    --sc-border: rgba(255, 255, 255, 0.08);
+    --sc-border-strong: rgba(255, 255, 255, 0.16);
+    --sc-specular: rgba(255, 255, 255, 0.04);
   }
 
   html {
@@ -23,8 +35,11 @@
       "Helvetica Neue",
       Arial,
       sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
   }
 
   body {
@@ -32,8 +47,22 @@
     overflow-x: clip;
   }
 
-  html {
-    overflow-x: clip;
+  code,
+  kbd,
+  samp,
+  pre,
+  .font-mono {
+    font-family:
+      "JetBrains Mono",
+      ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      Monaco,
+      Consolas,
+      "Liberation Mono",
+      "Courier New",
+      monospace;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Prevent iOS Safari auto-zoom on form field focus on phones (< 640px) */
@@ -45,20 +74,60 @@
     }
   }
 
-  /* Hide scrollbars across all pages, tabs, and containers while keeping scroll/swipe gestures active */
-  html,
-  body,
-  * {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+  /* Refined 6px translucent scrollbars on fine-pointer desktop devices */
+  @media (pointer: fine) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(113, 113, 122, 0.28) transparent;
+    }
+
+    .dark * {
+      scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+    }
+
+    *::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      border-radius: 9999px;
+      background-color: rgba(113, 113, 122, 0.26);
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      background-color: rgba(113, 113, 122, 0.44);
+    }
+
+    .dark *::-webkit-scrollbar-thumb {
+      background-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .dark *::-webkit-scrollbar-thumb:hover {
+      background-color: rgba(255, 255, 255, 0.26);
+    }
   }
 
-  html::-webkit-scrollbar,
-  body::-webkit-scrollbar,
-  *::-webkit-scrollbar {
-    display: none;
-    width: 0;
-    height: 0;
+  /* Keep touch scroll areas clean and distraction-free on coarse-pointer mobile devices */
+  @media (pointer: coarse) {
+    html,
+    body,
+    * {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    *::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
   }
 
   header,
@@ -96,6 +165,40 @@
 
     * {
       box-shadow: none !important;
+    }
+  }
+}
+
+@layer components {
+  .sc-page-title {
+    @apply text-xl font-semibold tracking-[-0.025em] text-zinc-900 dark:text-[#FAFAFA];
+  }
+
+  .sc-page-subtitle {
+    @apply text-[13px] leading-relaxed text-zinc-500 dark:text-[#A1A1AA];
+  }
+
+  .sc-section-title {
+    @apply text-xs font-semibold tracking-[-0.01em] text-zinc-900 dark:text-[#FAFAFA];
+  }
+
+  .sc-surface {
+    @apply rounded-xl border border-zinc-200/85 bg-white shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:border-white/[0.08] dark:bg-[#111113] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)];
+  }
+
+  .sc-input {
+    @apply h-9 w-full rounded-lg border border-zinc-200/90 bg-white px-3 text-xs text-zinc-900 placeholder:text-zinc-400 transition-[border-color,box-shadow,background-color] duration-150 focus:border-emerald-500/70 focus:outline-none focus:ring-2 focus:ring-emerald-500/15 dark:border-white/[0.09] dark:bg-[#09090B] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-emerald-500/60 dark:focus:ring-emerald-500/15;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sc-hover-actions {
+      opacity: 0;
+      transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .group:hover .sc-hover-actions,
+    .group:focus-within .sc-hover-actions {
+      opacity: 1;
     }
   }
 }
